@@ -1856,21 +1856,58 @@ textarea { resize: vertical; }
   font-size: 0.8rem;
 }
 
-/* Thought of the day — compact floating widget (bottom-right) */
+/* Thought of the day — collapsed chip by default; expands on hover/tap */
 .thought-widget {
   position: fixed;
   right: 1.1rem;
   bottom: 1.1rem;
   z-index: 40;
+  animation: rise-in 420ms ease both;
+}
+.thought-widget.is-collapsed {
+  width: auto;
+  max-width: min(220px, calc(100vw - 1.6rem));
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.thought-widget.is-expanded {
   width: min(248px, calc(100vw - 1.6rem));
   padding: 0.75rem 0.85rem 0.7rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 140, 0, 0.35);
   background: linear-gradient(165deg, #2a2a2a 0%, #1c1c1c 100%);
   box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255, 95, 0, 0.08);
+}
+.thought-widget-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 140, 0, 0.4);
+  background: linear-gradient(165deg, #2a2a2a 0%, #1c1c1c 100%);
+  box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255, 95, 0, 0.08);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.thought-widget-chip:hover,
+.thought-widget-chip:focus-visible {
+  background: linear-gradient(165deg, #323232 0%, #222 100%);
+  border-color: rgba(255, 140, 0, 0.55);
+  filter: none;
+  transform: none;
+  box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255, 95, 0, 0.12);
+}
+.thought-widget-panel {
   display: grid;
   gap: 0.45rem;
-  animation: rise-in 420ms ease both;
 }
 .thought-widget-head {
   display: flex;
@@ -2074,6 +2111,11 @@ textarea { resize: vertical; }
   .thought-widget {
     right: 0.7rem;
     bottom: max(0.7rem, env(safe-area-inset-bottom));
+  }
+  .thought-widget.is-collapsed {
+    max-width: min(200px, calc(100vw - 1.2rem));
+  }
+  .thought-widget.is-expanded {
     width: min(220px, calc(100vw - 1.2rem));
     padding: 0.65rem 0.7rem;
   }
