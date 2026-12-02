@@ -6,6 +6,7 @@ const MAX_LEN = 180;
 export default function ThoughtOfTheDay() {
   const [thoughts, setThoughts] = useState([]);
   const [index, setIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -13,6 +14,8 @@ export default function ThoughtOfTheDay() {
   const [loaded, setLoaded] = useState(false);
   const lastCycleAt = useRef(0);
   const lastPointer = useRef({ x: 0, y: 0 });
+  const rootRef = useRef(null);
+  const hoverExpand = useRef(false);
 
   async function refresh() {
     try {
@@ -39,6 +42,21 @@ export default function ThoughtOfTheDay() {
     return () => clearInterval(timer);
   }, []);
 
+  // Outside tap/click collapses when idle (esp. touch), unless composing.
+  useEffect(() => {
+    if (!expanded || composing) return undefined;
+
+    function onPointerDown(e) {
+      if (!rootRef.current?.contains(e.target)) {
+        hoverExpand.current = false;
+        setExpanded(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [expanded, composing]);
+
   function cycleThought(e) {
     if (thoughts.length <= 1) return;
     const now = Date.now();
@@ -57,6 +75,33 @@ export default function ThoughtOfTheDay() {
     }
     lastCycleAt.current = now;
     setIndex((i) => (i + 1) % thoughts.length);
+  }
+
+  function openExpanded(e) {
+    setExpanded(true);
+    if (e) cycleThought(e);
+  }
+
+  function collapseIfIdle() {
+    if (composing) return;
+    hoverExpand.current = false;
+    setExpanded(false);
+  }
+
+  function onMouseEnter(e) {
+    hoverExpand.current = true;
+    openExpanded(e);
+  }
+
+  function onMouseLeave() {
+    hoverExpand.current = false;
+    collapseIfIdle();
+  }
+
+  function onChipActivate(e) {
+    // Touch / keyboard / click when collapsed — expand; hover path uses mouseenter.
+    e.preventDefault();
+    openExpanded(e);
   }
 
   async function submit(e) {
@@ -79,82 +124,103 @@ export default function ThoughtOfTheDay() {
   }
 
   const current = thoughts[index] || null;
+  const isOpen = expanded || composing;
 
   return (
     <aside
-      className="thought-widget"
-      onMouseEnter={(e) => cycleThought(e)}
-      onMouseMove={(e) => cycleThought(e)}
+      ref={rootRef}
+      className={`thought-widget${isOpen ? ' is-expanded' : ' is-collapsed'}`}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onMouseMove={isOpen ? (e) => cycleThought(e) : undefined}
       aria-label="Thought of the day"
+      aria-expanded={isOpen}
     >
-      <div className="thought-widget-head">
-        <span className="thought-widget-label">Thought of the day</span>
-        {thoughts.length > 1 && (
-          <span className="thought-widget-count" aria-hidden="true">
-            {index + 1}/{thoughts.length}
-          </span>
-        )}
-      </div>
-
-      {composing ? (
-        <form className="thought-compose" onSubmit={submit}>
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.slice(0, MAX_LEN))}
-            placeholder="Share a one- or two-liner…"
-            rows={2}
-            maxLength={MAX_LEN}
-            autoFocus
-            disabled={busy}
-          />
-          <div className="thought-compose-meta">
-            <span className="muted">{draft.length}/{MAX_LEN}</span>
-            <div className="thought-compose-actions">
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => {
-                  setComposing(false);
-                  setDraft('');
-                  setError('');
-                }}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button type="submit" disabled={busy || !draft.trim()}>
-                Post
-              </button>
-            </div>
-          </div>
-        </form>
+      {!isOpen ? (
+        <button
+          type="button"
+          className="thought-widget-chip"
+          onClick={onChipActivate}
+          aria-expanded={false}
+          aria-controls="thought-widget-panel"
+        >
+          Thought of the day
+        </button>
       ) : (
-        <>
-          <div className="thought-body">
-            {!loaded ? (
-              <p className="muted thought-text">Loading…</p>
-            ) : current ? (
-              <>
-                <p className="thought-text">“{current.body}”</p>
-                <p className="thought-author">
-                  — {current.author?.displayName || current.author?.email || 'Someone'}
-                </p>
-              </>
-            ) : (
-              <p className="muted thought-text">No thoughts yet today. Be the first.</p>
+        <div id="thought-widget-panel" className="thought-widget-panel">
+          <div className="thought-widget-head">
+            <span className="thought-widget-label">Thought of the day</span>
+            {thoughts.length > 1 && (
+              <span className="thought-widget-count" aria-hidden="true">
+                {index + 1}/{thoughts.length}
+              </span>
             )}
           </div>
-          <button
-            type="button"
-            className="thought-share-btn"
-            onClick={() => setComposing(true)}
-          >
-            Share yours
-          </button>
-        </>
-      )}
 
-      {error && <p className="error thought-error">{error}</p>}
+          {composing ? (
+            <form className="thought-compose" onSubmit={submit}>
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.slice(0, MAX_LEN))}
+                placeholder="Share a one- or two-liner…"
+                rows={2}
+                maxLength={MAX_LEN}
+                autoFocus
+                disabled={busy}
+              />
+              <div className="thought-compose-meta">
+                <span className="muted">
+                  {draft.length}/{MAX_LEN}
+                </span>
+                <div className="thought-compose-actions">
+                  <button
+                    type="button"
+                    className="linkish"
+                    onClick={() => {
+                      setComposing(false);
+                      setDraft('');
+                      setError('');
+                      if (!hoverExpand.current) setExpanded(false);
+                    }}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={busy || !draft.trim()}>
+                    Post
+                  </button>
+                </div>
+              </div>
+            </form>
+          ) : (
+            <>
+              <div className="thought-body">
+                {!loaded ? (
+                  <p className="muted thought-text">Loading…</p>
+                ) : current ? (
+                  <>
+                    <p className="thought-text">“{current.body}”</p>
+                    <p className="thought-author">
+                      — {current.author?.displayName || current.author?.email || 'Someone'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="muted thought-text">No thoughts yet today. Be the first.</p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="thought-share-btn"
+                onClick={() => setComposing(true)}
+              >
+                Share yours
+              </button>
+            </>
+          )}
+
+          {error && <p className="error thought-error">{error}</p>}
+        </div>
+      )}
     </aside>
   );
 }
