@@ -1294,6 +1294,94 @@ app.get('/api/attachments/:id', authRequired, async (req, res) => {
   res.download(filePath, att.original_name);
 });
 
+/**
+ * Thought of the day — scoped to the current UTC calendar day.
+ * "Today" means [00:00:00Z, 24:00:00Z) based on UTC (not server local timezone).
+ * SQLite stores datetime('now') as UTC text; Postgres uses TIMESTAMPTZ.
+ */
+const THOUGHT_MAX_LEN = 180;
+
+function utcDayLabel() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function mapThought(row) {
+  return {
+    id: row.id,
+    body: row.body,
+    createdAt: row.created_at,
+    author: {
+      id: row.author_id,
+      displayName: row.author_display_name,
+      email: row.author_email,
+    },
+  };
+}
+
+async function listTodaysThoughts() {
+  const select = `SELECT t.id, t.body, t.created_at, t.author_id,
+              u.display_name AS author_display_name,
+              u.email AS author_email
+       FROM thoughts t
+       JOIN users u ON u.id = t.author_id`;
+  if (db.driver === 'sqlite') {
+    // date('now') is UTC in SQLite; matches datetime('now') storage.
+    return await db
+      .prepare(
+        `${select}
+         WHERE date(t.created_at) = date('now')
+         ORDER BY t.created_at ASC, t.id ASC`,
+      )
+      .all();
+  }
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return await db
+    .prepare(
+      `${select}
+       WHERE t.created_at >= ? AND t.created_at < ?
+       ORDER BY t.created_at ASC, t.id ASC`,
+    )
+    .all(start.toISOString(), end.toISOString());
+}
+
+app.get('/api/thoughts/today', authRequired, async (_req, res) => {
+  const rows = await listTodaysThoughts();
+  res.json({
+    thoughts: rows.map(mapThought),
+    day: utcDayLabel(),
+    timezone: 'UTC',
+  });
+});
+
+app.post('/api/thoughts', authRequired, async (req, res) => {
+  const body = String(req.body?.body || '').trim();
+  if (!body) {
+    return res.status(400).json({ error: 'Thought text required' });
+  }
+  if (body.length > THOUGHT_MAX_LEN) {
+    return res.status(400).json({
+      error: `Thought must be ${THOUGHT_MAX_LEN} characters or fewer`,
+    });
+  }
+
+  const result = await db
+    .prepare(`INSERT INTO thoughts (author_id, body) VALUES (?, ?)`)
+    .run(req.user.id, body);
+  const row = await db
+    .prepare(
+      `SELECT t.id, t.body, t.created_at, t.author_id,
+              u.display_name AS author_display_name,
+              u.email AS author_email
+       FROM thoughts t
+       JOIN users u ON u.id = t.author_id
+       WHERE t.id = ?`,
+    )
+    .get(result.lastInsertRowid);
+  res.status(201).json({ thought: mapThought(row) });
+});
+
 app.get('/api/account', authRequired, async (req, res) => {
   const uid = req.user.id;
   const started = await Promise.all((await db

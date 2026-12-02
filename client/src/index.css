@@ -1856,6 +1856,113 @@ textarea { resize: vertical; }
   font-size: 0.8rem;
 }
 
+/* Thought of the day — compact floating widget (bottom-right) */
+.thought-widget {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 40;
+  width: min(248px, calc(100vw - 1.6rem));
+  padding: 0.75rem 0.85rem 0.7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 140, 0, 0.35);
+  background: linear-gradient(165deg, #2a2a2a 0%, #1c1c1c 100%);
+  box-shadow: var(--shadow-soft), 0 0 0 1px rgba(255, 95, 0, 0.08);
+  display: grid;
+  gap: 0.45rem;
+  animation: rise-in 420ms ease both;
+}
+.thought-widget-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.thought-widget-label {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.thought-widget-count {
+  font-size: 0.65rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.thought-body {
+  min-height: 2.6rem;
+}
+.thought-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: #f0f0f0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.thought-author {
+  margin: 0.35rem 0 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #b8b8b8;
+  text-align: right;
+  letter-spacing: 0.01em;
+}
+.thought-share-btn {
+  justify-self: start;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  box-shadow: none;
+  background: rgba(255, 140, 0, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(255, 140, 0, 0.35);
+}
+.thought-share-btn:hover:not(:disabled) {
+  background: rgba(255, 140, 0, 0.24);
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+.thought-compose {
+  display: grid;
+  gap: 0.4rem;
+}
+.thought-compose textarea {
+  min-height: 3.2rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  border-radius: 10px;
+  resize: none;
+}
+.thought-compose-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.thought-compose-meta .muted {
+  font-size: 0.68rem;
+}
+.thought-compose-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.thought-compose-actions button[type='submit'] {
+  padding: 0.28rem 0.75rem;
+  font-size: 0.72rem;
+  box-shadow: none;
+}
+.thought-error {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
 @media (max-width: 640px) {
   html {
     -webkit-text-size-adjust: 100%;
@@ -1963,5 +2070,15 @@ textarea { resize: vertical; }
   }
   .mobile-feed-tabs {
     top: 5.6rem;
+  }
+  .thought-widget {
+    right: 0.7rem;
+    bottom: max(0.7rem, env(safe-area-inset-bottom));
+    width: min(220px, calc(100vw - 1.2rem));
+    padding: 0.65rem 0.7rem;
+  }
+  .thought-share-btn,
+  .thought-compose-actions button[type='submit'] {
+    min-height: 2rem;
   }
 }

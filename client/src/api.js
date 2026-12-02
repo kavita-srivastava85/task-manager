@@ -153,6 +153,12 @@ export const api = {
     request(`/api/notifications/${id}/read`, { method: 'POST' }),
   markAllNotificationsRead: () =>
     request('/api/notifications/read-all', { method: 'POST' }),
+  listTodaysThoughts: () => request('/api/thoughts/today'),
+  createThought: (body) =>
+    request('/api/thoughts', {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
   attachmentUrl: (id, { inline = false } = {}) =>
     `/api/attachments/${id}${inline ? '?inline=1' : ''}`,
 };

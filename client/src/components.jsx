@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { getToken, api } from './api';
 import { IconChat, IconLogout, IconPaperclip, IconShield, IconUsers } from './icons';
 import NotificationBell from './NotificationBell';
+import ThoughtOfTheDay from './ThoughtOfTheDay';
 import UserChip from './UserChip';
 
 export function formatWhen(iso) {
@@ -173,6 +174,7 @@ export function Shell({ user, onLogout, children }) {
         </div>
       </header>
       <main className="main">{children}</main>
+      <ThoughtOfTheDay />
     </div>
   );
 }
