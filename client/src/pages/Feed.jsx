@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
+import { ChatBubblesArt, DeskScene } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
@@ -16,9 +17,14 @@ function ChatRow({ post, active }) {
         to={`/posts/${post.id}`}
         className={`side-chat-link${active ? ' is-active' : ''}`}
       >
-        <span className="side-chat-title">{post.title}</span>
-        <span className="muted side-chat-meta">
-          {post.author.displayName} · {formatWhen(post.updatedAt || post.createdAt)}
+        <span className="side-chat-icon" aria-hidden="true">
+          <IconChat size={14} />
+        </span>
+        <span className="side-chat-copy">
+          <span className="side-chat-title">{post.title}</span>
+          <span className="muted side-chat-meta">
+            {post.author.displayName} · {formatWhen(post.updatedAt || post.createdAt)}
+          </span>
         </span>
       </Link>
     </li>
@@ -43,11 +49,10 @@ function EmptyMine({ onStart }) {
   return (
     <div className="mine-empty">
       <div className="mine-empty-art" aria-hidden="true">
-        <span className="bubble bubble-a" />
-        <span className="bubble bubble-b" />
+        <ChatBubblesArt className="mine-bubbles-svg" />
       </div>
       <p className="mine-empty-title">No discussions yet</p>
-      <p className="muted">Share a question or update with your team.</p>
+      <p className="muted mine-empty-sub">Share a question or update with your team.</p>
       <button type="button" className="mine-empty-cta" onClick={onStart}>
         Start your first discussion
       </button>
@@ -184,11 +189,7 @@ export default function Feed() {
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <div className="hero-desk">
-            <span className="hero-laptop" />
-            <span className="hero-mug" />
-            <span className="hero-plant" />
-          </div>
+          <DeskScene className="hero-desk-svg" />
         </div>
         <div className="feed-search-bar hero-search">
           <label className="feed-search-wrap">
@@ -381,22 +382,30 @@ export default function Feed() {
         <aside
           className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}`}
         >
-          <h2 className="side-heading">
-            <IconChat size={16} /> Mine
+          <h2 className="side-heading mine-heading">
+            <span className="mine-heading-icon" aria-hidden="true">
+              <IconChat size={15} />
+            </span>
+            Mine
             <span className="count-badge soft">{myChats.length}</span>
           </h2>
           {loading && <p className="muted">Loading…</p>}
           {!loading && myChats.length === 0 && (
             <EmptyMine onStart={openComposer} />
           )}
-          <ul className="side-chat-list">
+          <ul className="side-chat-list mine-chat-list">
             {myChats.map((post) => (
               <li key={post.id}>
-                <Link to={`/posts/${post.id}`} className="side-chat-link">
-                  <span className="side-chat-title">{post.title}</span>
-                  <span className="muted side-chat-meta">
-                    {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
-                    {formatWhen(post.updatedAt || post.createdAt)}
+                <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
+                  <span className="side-chat-icon mine" aria-hidden="true">
+                    <IconChat size={14} />
+                  </span>
+                  <span className="side-chat-copy">
+                    <span className="side-chat-title">{post.title}</span>
+                    <span className="muted side-chat-meta">
+                      {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
+                      {formatWhen(post.updatedAt || post.createdAt)}
+                    </span>
                   </span>
                 </Link>
               </li>

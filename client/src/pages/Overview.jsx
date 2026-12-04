@@ -10,6 +10,7 @@ import {
   IconPlus,
   IconSpark,
 } from '../icons';
+import { DeskScene } from '../illustrations';
 
 export default function Overview() {
   const { user } = useAuth();
@@ -52,11 +53,7 @@ export default function Overview() {
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <div className="hero-desk">
-            <span className="hero-laptop" />
-            <span className="hero-mug" />
-            <span className="hero-plant" />
-          </div>
+          <DeskScene className="hero-desk-svg" />
         </div>
       </section>
 
@@ -164,13 +161,18 @@ export default function Overview() {
             </li>
           </ul>
           <h2 className="subhead">My Discussions</h2>
-          <ul className="side-chat-list">
+          <ul className="side-chat-list mine-chat-list">
             {myDiscussions.map((post) => (
               <li key={post.id}>
-                <Link to={`/posts/${post.id}`} className="side-chat-link">
-                  <span className="side-chat-title">{post.title}</span>
-                  <span className="muted side-chat-meta">
-                    {formatWhen(post.updatedAt || post.createdAt)}
+                <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
+                  <span className="side-chat-icon mine" aria-hidden="true">
+                    <IconChat size={14} />
+                  </span>
+                  <span className="side-chat-copy">
+                    <span className="side-chat-title">{post.title}</span>
+                    <span className="muted side-chat-meta">
+                      {formatWhen(post.updatedAt || post.createdAt)}
+                    </span>
                   </span>
                 </Link>
               </li>
