@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, MentionBody } from '../components';
+import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
@@ -121,8 +122,7 @@ export default function Articles() {
       {!loading && articles.length === 0 && (
         <div className="mine-empty articles-empty">
           <div className="mine-empty-art" aria-hidden="true">
-            <span className="bubble bubble-a" />
-            <span className="bubble bubble-b" />
+            <ChatBubblesArt className="mine-bubbles-svg" />
           </div>
           <p className="mine-empty-title">No articles yet</p>
           <p className="muted">Be the first to publish a short blog post.</p>
