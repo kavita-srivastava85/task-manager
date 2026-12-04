@@ -1,9 +1,18 @@
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { getToken, api } from './api';
-import { IconChat, IconLogout, IconPaperclip, IconShield, IconUsers } from './icons';
+import {
+  IconChat,
+  IconLogout,
+  IconPaperclip,
+  IconShield,
+  IconSpark,
+  IconUsers,
+} from './icons';
 import NotificationBell from './NotificationBell';
 import ThoughtOfTheDay from './ThoughtOfTheDay';
 import UserChip from './UserChip';
+import { looksLikeHtml, plainTextFromHtml, sanitizeHtml } from './sanitizeHtml';
 
 export function formatWhen(iso) {
   if (!iso) return '';
@@ -18,6 +27,16 @@ export function formatWhen(iso) {
 
 export function MentionBody({ text, mentions = [] }) {
   if (!text) return null;
+
+  if (looksLikeHtml(text)) {
+    return (
+      <div
+        className="body-text rich-body"
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
+      />
+    );
+  }
+
   const tokens = mentions
     .flatMap((m) => [m.email, m.email?.split('@')[0], m.displayName])
     .filter(Boolean);
@@ -55,55 +74,95 @@ async function fetchAttachmentBlob(a, { inline }) {
   return res.blob();
 }
 
-export function AttachmentList({ attachments = [] }) {
-  if (!attachments.length) return null;
+function isImageAttachment(a) {
+  return String(a.mimeType || '').startsWith('image/');
+}
 
-  async function openAttachment(a) {
+function AttachmentItem({ a }) {
+  const [previewUrl, setPreviewUrl] = useState(null);
+
+  useEffect(() => {
+    if (!isImageAttachment(a)) return undefined;
+    let revoked = false;
+    let objectUrl = null;
+    (async () => {
+      try {
+        const blob = await fetchAttachmentBlob(a, { inline: true });
+        if (revoked) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreviewUrl(objectUrl);
+      } catch {
+        // ignore preview errors
+      }
+    })();
+    return () => {
+      revoked = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [a.id, a.mimeType]);
+
+  async function openAttachment() {
     const blob = await fetchAttachmentBlob(a, { inline: true });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank', 'noopener,noreferrer');
     setTimeout(() => URL.revokeObjectURL(url), 120_000);
   }
 
-  async function downloadAttachment(a) {
-    const blob = await fetchAttachmentBlob(a, { inline: false });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = a.originalName;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  async function downloadAttachment() {
+    // Brief: download/open should open the file in a new tab.
+    await openAttachment();
   }
 
   return (
+    <li className={`attach-item${isImageAttachment(a) ? ' is-image' : ''}`}>
+      {isImageAttachment(a) && previewUrl && (
+        <button
+          type="button"
+          className="attach-thumb-btn"
+          onClick={() => {
+            void openAttachment().catch(() => {});
+          }}
+          aria-label={`Open ${a.originalName}`}
+        >
+          <img src={previewUrl} alt={a.originalName} className="attach-thumb" />
+        </button>
+      )}
+      <div className="attach-meta-row">
+        <span className="attach-icon">
+          <IconPaperclip />
+        </span>
+        <button
+          type="button"
+          className="attach-open-btn"
+          onClick={() => {
+            void openAttachment().catch(() => {});
+          }}
+        >
+          {a.originalName}
+        </button>
+        <span className="muted">
+          ({Math.max(1, Math.round(a.size / 1024))} KB)
+        </span>
+        <button
+          type="button"
+          className="linkish attach-download-btn"
+          onClick={() => {
+            void downloadAttachment().catch(() => {});
+          }}
+        >
+          Download
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function AttachmentList({ attachments = [] }) {
+  if (!attachments.length) return null;
+  return (
     <ul className="attachments">
       {attachments.map((a) => (
-        <li key={a.id}>
-          <span className="attach-icon">
-            <IconPaperclip />
-          </span>
-          <button
-            type="button"
-            className="attach-open-btn"
-            onClick={() => {
-              void openAttachment(a).catch(() => {});
-            }}
-          >
-            {a.originalName}
-          </button>
-          <span className="muted">
-            ({Math.max(1, Math.round(a.size / 1024))} KB)
-          </span>
-          <button
-            type="button"
-            className="linkish attach-download-btn"
-            onClick={() => {
-              void downloadAttachment(a).catch(() => {});
-            }}
-          >
-            Download
-          </button>
-        </li>
+        <AttachmentItem key={a.id} a={a} />
       ))}
     </ul>
   );
@@ -120,7 +179,11 @@ export function MentionChips({ mentions = [] }) {
           user={{
             id: m.id || m.userId,
             displayName: m.displayName || m.email,
-            avatarUrl: m.avatarUrl || (m.id || m.userId ? `/api/users/${m.id || m.userId}/avatar` : null),
+            avatarUrl:
+              m.avatarUrl ||
+              (m.id || m.userId
+                ? `/api/users/${m.id || m.userId}/avatar`
+                : null),
           }}
           className="mention-chip"
         />
@@ -129,18 +192,62 @@ export function MentionChips({ mentions = [] }) {
   );
 }
 
+export function snippetText(text, max = 120) {
+  const clean = plainTextFromHtml(text).replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max)}…`;
+}
+
+function BrandMark({ className = '' }) {
+  return (
+    <span className={`brand brand-static ${className}`.trim()}>
+      <span className="brand-icon">
+        <IconChat size={18} />
+      </span>
+      <span className="brand-text">
+        <span className="brand-word">Discussions</span>{' '}
+        <span className="brand-word">App</span>
+      </span>
+    </span>
+  );
+}
+
 export function Shell({ user, onLogout, children }) {
   const isAdmin = user?.role === 'admin';
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand brand-static">
-          <span className="brand-icon">
-            <IconChat size={18} />
-          </span>
-          Discussions App
-        </span>
-        <nav className="topbar-nav-right">
+        <BrandMark />
+        <nav className="topbar-nav" aria-label="Primary">
+          <NavLink
+            to="/discussions"
+            end
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            <IconChat size={16} />
+            Home
+          </NavLink>
+          <NavLink
+            to="/overview"
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            <IconSpark size={16} />
+            Overview
+          </NavLink>
+          <NavLink
+            to="/articles"
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            <IconPaperclip size={16} />
+            Articles
+          </NavLink>
+          <NavLink
+            to="/rewards"
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            <IconSpark size={16} />
+            Rewards
+          </NavLink>
           {isAdmin && (
             <>
               <NavLink

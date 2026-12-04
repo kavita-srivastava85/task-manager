@@ -159,6 +159,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ body }),
     }),
+  getOverview: () => request('/api/overview'),
+  listArticles: () => request('/api/articles'),
+  createArticle: (payload) =>
+    request('/api/articles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteArticle: (id) =>
+    request(`/api/articles/${id}`, { method: 'DELETE' }),
+  getRewards: () => request('/api/rewards'),
   attachmentUrl: (id, { inline = false } = {}) =>
     `/api/attachments/${id}${inline ? '?inline=1' : ''}`,
 };
