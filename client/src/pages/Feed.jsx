@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
-import { IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
+import { IconBookmark, IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
 import { ChatBubblesArt, DeskScene } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
@@ -52,7 +52,6 @@ function EmptyMine({ onStart }) {
         <ChatBubblesArt className="mine-bubbles-svg" />
       </div>
       <p className="mine-empty-title">No discussions yet</p>
-      <p className="muted mine-empty-sub">Share a question or update with your team.</p>
       <button type="button" className="mine-empty-cta" onClick={onStart}>
         Start your first discussion
       </button>
@@ -383,8 +382,8 @@ export default function Feed() {
           className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}`}
         >
           <h2 className="side-heading mine-heading">
-            <span className="mine-heading-icon" aria-hidden="true">
-              <IconChat size={15} />
+            <span className="mine-heading-icon outline" aria-hidden="true">
+              <IconBookmark size={15} />
             </span>
             Mine
             <span className="count-badge soft">{myChats.length}</span>

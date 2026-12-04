@@ -40,5 +40,5 @@ export default function AdminHome() {
     return <Navigate to="/admin/signup" replace />;
   }
 
-  return <Navigate to="/admin/login" replace />;
+  return <Navigate to="/" replace />;
 }

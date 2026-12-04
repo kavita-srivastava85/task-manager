@@ -86,7 +86,7 @@ export default function AdminSignup() {
           <span className="brand-icon">
             <IconChat size={20} />
           </span>
-          Discussions App
+          <span className="brand-name">Discussions App</span>
         </p>
         <p className="auth-subtitle">Create the first admin account</p>
         <form onSubmit={onSubmit} className="stack tight">

@@ -1,104 +1,116 @@
-/** Royalty-safe inline SVG illustrations for home hero + Mine empty state. */
+/** Royalty-safe inline SVG illustrations for home hero + Mine empty state.
+ * Desk scene is intentionally a different composition from the photo ref
+ * (angled laptop, notepad, white mug, plant) — same spirit, not a copy.
+ */
 
 export function DeskScene({ className = '' }) {
   return (
     <svg
       className={className}
-      viewBox="0 0 280 180"
-      width="280"
-      height="180"
+      viewBox="0 0 300 188"
+      width="300"
+      height="188"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* soft backdrop blob */}
-      <ellipse cx="168" cy="118" rx="98" ry="48" fill="#ddd6fe" opacity="0.55" />
-      <ellipse cx="210" cy="56" rx="52" ry="36" fill="#ede9fe" opacity="0.7" />
-
-      {/* desk surface */}
+      {/* soft window light / backdrop */}
+      <ellipse cx="210" cy="78" rx="86" ry="58" fill="#ede9fe" opacity="0.85" />
+      <ellipse cx="118" cy="126" rx="110" ry="42" fill="#ddd6fe" opacity="0.45" />
       <path
-        d="M18 138c24-10 62-16 122-16s98 6 122 16v10c-24 8-62 14-122 14S42 156 18 148v-10Z"
+        d="M188 18c28 8 48 28 52 58"
+        stroke="#c4b5fd"
+        strokeWidth="10"
+        strokeLinecap="round"
+        opacity="0.35"
+      />
+
+      {/* desk surface — shallow perspective */}
+      <path
+        d="M12 148c28-12 78-20 138-20s110 8 138 20v14c-28 10-78 16-138 16S40 172 12 162v-14Z"
         fill="#c4b5fd"
-        opacity="0.45"
+        opacity="0.4"
       />
       <path
-        d="M28 136c22-8 56-13 112-13s90 5 112 13v6c-22 7-56 12-112 12S50 149 28 142v-6Z"
-        fill="#f5f3ff"
+        d="M22 146c26-10 72-16 128-16s102 6 128 16v8c-26 8-72 14-128 14S48 162 22 154v-8Z"
+        fill="#faf8ff"
       />
 
-      {/* books stack */}
-      <g transform="translate(28 92)">
-        <rect x="0" y="28" width="58" height="12" rx="3" fill="#6d28d9" />
-        <rect x="4" y="16" width="54" height="12" rx="3" fill="#a78bfa" />
-        <rect x="8" y="4" width="50" height="12" rx="3" fill="#fbbf24" />
-        <rect x="12" y="7" width="18" height="2.5" rx="1" fill="#fef3c7" opacity="0.8" />
-        <rect x="12" y="19" width="14" height="2.5" rx="1" fill="#ede9fe" opacity="0.85" />
-        <rect x="8" y="31" width="16" height="2.5" rx="1" fill="#ddd6fe" opacity="0.7" />
+      {/* notepad + pen (instead of colorful book stack on the left) */}
+      <g transform="translate(26 96)">
+        <rect x="2" y="8" width="62" height="48" rx="5" fill="#ffffff" stroke="#c4b5fd" strokeWidth="2" />
+        <rect x="0" y="6" width="62" height="48" rx="5" fill="#f5f3ff" stroke="#a78bfa" strokeWidth="1.5" />
+        <path d="M12 20h38M12 30h34M12 40h28" stroke="#c4b5fd" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="48" y="0" width="6" height="38" rx="3" fill="#7c3aed" transform="rotate(18 51 19)" />
+        <rect x="49.5" y="-2" width="3" height="8" rx="1.5" fill="#fbbf24" transform="rotate(18 51 2)" />
       </g>
 
-      {/* laptop */}
-      <g transform="translate(88 48)">
-        {/* screen back */}
-        <rect x="18" y="0" width="108" height="72" rx="8" fill="#4c1d95" />
-        <rect x="24" y="6" width="96" height="58" rx="4" fill="#efe8ff" />
-        {/* soft UI on screen */}
-        <rect x="32" y="16" width="42" height="6" rx="3" fill="#c4b5fd" />
-        <rect x="32" y="28" width="64" height="4" rx="2" fill="#ddd6fe" />
-        <rect x="32" y="36" width="52" height="4" rx="2" fill="#ddd6fe" />
-        <rect x="32" y="44" width="36" height="4" rx="2" fill="#e9d5ff" />
-        <circle cx="104" cy="20" r="8" fill="#ddd6fe" />
-        <circle cx="104" cy="20" r="4.5" fill="#a78bfa" />
-        {/* base / keyboard deck */}
+      {/* angled open laptop — lid tilted back, base foreshortened */}
+      <g transform="translate(96 42)">
+        {/* lid / screen */}
         <path
-          d="M0 74h144c2.5 0 4 2.2 3.2 4.4L143 90H5L.8 78.4C0 76.2 1.5 74 4 74Z"
+          d="M38 8 148 0l6 68-114 12z"
+          fill="#4c1d95"
+        />
+        <path
+          d="M46 14 140 7.2l4.2 52.5-98.5 10.2z"
+          fill="#efe8ff"
+        />
+        {/* soft UI on screen */}
+        <path d="M58 28h36" stroke="#c4b5fd" strokeWidth="5" strokeLinecap="round" />
+        <path d="M58 40h48" stroke="#ddd6fe" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M58 50h40" stroke="#ddd6fe" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx="128" cy="28" r="7" fill="#ddd6fe" />
+        <circle cx="128" cy="28" r="4" fill="#a78bfa" />
+        {/* hinge / keyboard deck */}
+        <path
+          d="M18 82h148c3 0 5 2.4 4.2 5.1L164 104H22l-5.8-16.9C15.4 84.4 17.2 82 20 82Z"
           fill="#5b21b6"
         />
-        <rect x="48" y="80" width="48" height="3" rx="1.5" fill="#7c3aed" opacity="0.7" />
+        <path d="M58 90h68" stroke="#7c3aed" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+        {/* front edge highlight */}
+        <path d="M24 102h138" stroke="#8b5cf6" strokeWidth="1.5" opacity="0.45" />
       </g>
 
-      {/* plant */}
-      <g transform="translate(208 58)">
-        <ellipse cx="22" cy="62" rx="18" ry="7" fill="#c4b5fd" opacity="0.5" />
-        <path d="M10 48h24l-3 18H13l-3-18Z" fill="#a78bfa" />
-        <path d="M12 48h20l-1.5 8H13.5L12 48Z" fill="#c4b5fd" />
-        <path
-          d="M22 48c-2-14 8-22 8-22s8 10 2 22"
-          fill="#4ade80"
-        />
-        <path
-          d="M22 48c2-16-10-24-10-24s-6 12 2 24"
-          fill="#22c55e"
-        />
-        <path
-          d="M22 46c-6-10 0-22 0-22s10 8 6 22"
-          fill="#86efac"
-        />
+      {/* two hardcover books — blue + warm tan, tucked under right edge */}
+      <g transform="translate(78 128) rotate(-4)">
+        <rect x="0" y="10" width="54" height="10" rx="2.5" fill="#d6b98c" />
+        <rect x="2" y="2" width="50" height="10" rx="2.5" fill="#93c5fd" />
+        <path d="M8 6h16" stroke="#dbeafe" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
+        <path d="M6 14h14" stroke="#f5e6c8" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
       </g>
 
-      {/* coffee mug */}
-      <g transform="translate(214 108)">
+      {/* plant in white pot — behind / right of desk cluster */}
+      <g transform="translate(250 52)">
+        <ellipse cx="20" cy="68" rx="16" ry="6" fill="#c4b5fd" opacity="0.35" />
+        <path d="M8 52h24l-2.5 20H10.5L8 52Z" fill="#ffffff" stroke="#c4b5fd" strokeWidth="1.6" />
+        <path d="M10 52h20l-1 8H11l-1-8Z" fill="#f5f3ff" />
+        <path d="M20 52c-3-16 9-26 9-26s9 12 1 26" fill="#4ade80" />
+        <path d="M20 52c3-18-11-28-11-28s-7 14 2 28" fill="#22c55e" />
+        <path d="M20 50c-7-12-1-26-1-26s12 10 7 26" fill="#86efac" />
+        <path d="M20 48c4-10 12-14 12-14s2 12-6 18" fill="#34d399" opacity="0.9" />
+      </g>
+
+      {/* white ceramic mug — plain, no heart; forward of the plant */}
+      <g transform="translate(214 112)">
+        <ellipse cx="18" cy="42" rx="16" ry="5" fill="#c4b5fd" opacity="0.35" />
         <path
-          d="M8 8h28c2 0 4 2 4 4v22c0 8-7 14-16 14s-16-6-16-14V12c0-2 2-4 4-4Z"
-          fill="#f5f3ff"
-          stroke="#8b5cf6"
-          strokeWidth="2.2"
+          d="M4 8h28c2.2 0 4 1.8 4 4v20c0 7.2-6 13-14 13s-14-5.8-14-13V12c0-2.2 1.8-4 4-4Z"
+          fill="#ffffff"
+          stroke="#a78bfa"
+          strokeWidth="2"
         />
         <path
-          d="M40 16h8c4 0 7 3 7 7s-3 7-7 7h-8"
-          stroke="#8b5cf6"
-          strokeWidth="2.2"
+          d="M36 14h7c3.6 0 6.5 2.9 6.5 6.5S46.6 27 43 27h-7"
+          stroke="#a78bfa"
+          strokeWidth="2"
           strokeLinecap="round"
         />
-        <ellipse cx="22" cy="12" rx="12" ry="4" fill="#ddd6fe" />
-        <path d="M16 0c0 4 2 5 2 8" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
-        <path d="M22 -2c0 5 2 6 2 10" stroke="#c4b5fd" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
-        <path d="M28 0c0 4 1.5 5 1.5 8" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" opacity="0.65" />
-        {/* heart accent on mug */}
-        <path
-          d="M22 28c-3.2-2.6-8-1-8 3.2 0 4.2 8 8.8 8 8.8s8-4.6 8-8.8c0-4.2-4.8-5.8-8-3.2Z"
-          fill="#f0abfc"
-          opacity="0.85"
-        />
+        <ellipse cx="18" cy="11" rx="11" ry="3.5" fill="#ede9fe" />
+        {/* steam */}
+        <path d="M12 2c0 3.5 1.5 4.5 1.5 7" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+        <path d="M18 0c0 4 1.5 5 1.5 8.5" stroke="#a78bfa" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
+        <path d="M24 2c0 3.5 1 4.5 1 7" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
       </g>
     </svg>
   );
@@ -108,55 +120,55 @@ export function ChatBubblesArt({ className = '' }) {
   return (
     <svg
       className={className}
-      viewBox="0 0 140 110"
-      width="140"
-      height="110"
+      viewBox="0 0 148 118"
+      width="148"
+      height="118"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* spark / dash accents */}
-      <path d="M18 28h10" stroke="#c026d3" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
-      <path d="M22 22v10" stroke="#c026d3" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
-      <path d="M118 24h12" stroke="#a21caf" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-      <path d="M124 18v12" stroke="#a21caf" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-      <path d="M28 78l8 4" stroke="#d946ef" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
-      <path d="M112 72l7-5" stroke="#c026d3" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-      <circle cx="42" cy="18" r="2.5" fill="#e879f9" opacity="0.8" />
-      <circle cx="108" cy="88" r="2.2" fill="#d946ef" opacity="0.7" />
+      {/* diagonal spark / motion dashes — like the purple ref */}
+      <path d="M14 34l10-6" stroke="#c026d3" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M16 42l10-4" stroke="#d946ef" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
+      <path d="M20 48l8-2" stroke="#a21caf" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+      <path d="M126 30l10 5" stroke="#c026d3" strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
+      <path d="M128 38l9 3" stroke="#d946ef" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
+      <path d="M130 46l7 2" stroke="#a21caf" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
 
-      {/* back bubble — deep purple */}
+      {/* back bubble — vibrant purple gradient with avatar + message bars */}
       <path
-        d="M28 22c0-8.8 8.3-16 18.5-16H86c10.2 0 18.5 7.2 18.5 16v22c0 8.8-8.3 16-18.5 16H58l-14 12v-12H46.5C36.3 60 28 52.8 28 44V22Z"
+        d="M22 20c0-9.4 8.8-17 19.6-17H92c10.8 0 19.6 7.6 19.6 17v24c0 9.4-8.8 17-19.6 17H56l-14 13v-13h-.4C30.8 61 22 53.4 22 44V20Z"
         fill="url(#bubbleGradA)"
         filter="url(#bubbleShadow)"
       />
-      <circle cx="52" cy="36" r="3.2" fill="#ede9fe" opacity="0.95" />
-      <circle cx="66" cy="36" r="3.2" fill="#ede9fe" opacity="0.95" />
-      <circle cx="80" cy="36" r="3.2" fill="#ede9fe" opacity="0.95" />
+      <circle cx="48" cy="34" r="6" fill="#ede9fe" opacity="0.95" />
+      <path d="M60 30h28" stroke="#f5f3ff" strokeWidth="4.5" strokeLinecap="round" opacity="0.95" />
+      <path d="M60 40h20" stroke="#e9d5ff" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
 
-      {/* front bubble — soft lavender */}
+      {/* front bubble — soft translucent lavender, overlapping */}
       <path
-        d="M48 48c0-7.2 6.5-13 14.5-13H98c8 0 14.5 5.8 14.5 13v18c0 7.2-6.5 13-14.5 13H78l-11 10v-10h-4.5C54.5 79 48 73.2 48 66V48Z"
+        d="M54 48c0-7.6 6.8-13.8 15.2-13.8H108c8.4 0 15.2 6.2 15.2 13.8v20c0 7.6-6.8 13.8-15.2 13.8H86l-12 11v-11h-4.8C60.8 81.8 54 75.6 54 68V48Z"
         fill="url(#bubbleGradB)"
         stroke="#c4b5fd"
-        strokeWidth="1.5"
+        strokeWidth="1.6"
+        opacity="0.96"
       />
-      <circle cx="70" cy="58" r="2.6" fill="#7c3aed" opacity="0.75" />
-      <circle cx="81" cy="58" r="2.6" fill="#7c3aed" opacity="0.75" />
-      <circle cx="92" cy="58" r="2.6" fill="#7c3aed" opacity="0.75" />
+      <circle cx="76" cy="60" r="4.5" fill="#ffffff" opacity="0.95" />
+      <path d="M86 56h22" stroke="#ffffff" strokeWidth="3.8" strokeLinecap="round" opacity="0.92" />
+      <path d="M86 65h16" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" opacity="0.85" />
 
       <defs>
-        <linearGradient id="bubbleGradA" x1="28" y1="6" x2="104" y2="72" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#8b5cf6" />
+        <linearGradient id="bubbleGradA" x1="22" y1="3" x2="112" y2="74" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#a78bfa" />
+          <stop offset="0.45" stopColor="#8b5cf6" />
           <stop offset="1" stopColor="#6d28d9" />
         </linearGradient>
-        <linearGradient id="bubbleGradB" x1="48" y1="35" x2="112" y2="92" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#f5f3ff" />
-          <stop offset="1" stopColor="#ddd6fe" />
+        <linearGradient id="bubbleGradB" x1="54" y1="34" x2="124" y2="96" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#f3e8ff" stopOpacity="0.92" />
+          <stop offset="1" stopColor="#ddd6fe" stopOpacity="0.88" />
         </linearGradient>
-        <filter id="bubbleShadow" x="16" y="0" width="100" height="84" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#6d28d9" floodOpacity="0.28" />
+        <filter id="bubbleShadow" x="10" y="-4" width="116" height="96" filterUnits="userSpaceOnUse">
+          <feDropShadow dx="0" dy="7" stdDeviation="5" floodColor="#6d28d9" floodOpacity="0.3" />
         </filter>
       </defs>
     </svg>

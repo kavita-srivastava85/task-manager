@@ -69,7 +69,7 @@ export default function ResetPassword() {
           <span className="brand-icon">
             <IconChat size={20} />
           </span>
-          Discussions App
+          <span className="brand-name">Discussions App</span>
         </p>
         <p className="auth-subtitle">Choose a new password</p>
         <form onSubmit={onSubmit} className="stack tight">

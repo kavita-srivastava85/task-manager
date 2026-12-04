@@ -204,10 +204,7 @@ function BrandMark({ className = '' }) {
       <span className="brand-icon">
         <IconChat size={18} />
       </span>
-      <span className="brand-text">
-        <span className="brand-word">Discussions</span>{' '}
-        <span className="brand-word">App</span>
-      </span>
+      <span className="brand-text brand-name">Discussions App</span>
     </span>
   );
 }

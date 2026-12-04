@@ -13,7 +13,8 @@ import { IconChat } from '../icons';
 export default function Welcome() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
-  const [needsAdminSignup, setNeedsAdminSignup] = useState(null);
+  const [needsAdminSignup, setNeedsAdminSignup] = useState(false);
+  const [statusReady, setStatusReady] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,9 +25,11 @@ export default function Welcome() {
     (async () => {
       try {
         const status = await api.authStatus();
-        if (!cancelled) setNeedsAdminSignup(status.needsAdminSignup);
+        if (!cancelled) setNeedsAdminSignup(Boolean(status.needsAdminSignup));
       } catch {
         if (!cancelled) setNeedsAdminSignup(false);
+      } finally {
+        if (!cancelled) setStatusReady(true);
       }
     })();
     return () => {
@@ -40,7 +43,8 @@ export default function Welcome() {
     if (last?.email) setEmail(last.email);
   }, []);
 
-  if (loading || needsAdminSignup === null) {
+  // Only wait on session restore — never gate the entry form behind a spinner screen.
+  if (loading) {
     return (
       <div className="auth-page compact">
         <p className="muted">Loading…</p>
@@ -80,15 +84,14 @@ export default function Welcome() {
             <IconChat size={28} />
           </span>
           <h1 className="welcome-brand-title">
-            <span className="welcome-brand-main">Discussions</span>
-            <span className="welcome-brand-app">App</span>
+            <span className="welcome-brand-name">Discussions App</span>
           </h1>
         </div>
         <p className="welcome-tagline italic-appeal">
           Team conversations in one place
         </p>
 
-        {needsAdminSignup ? (
+        {statusReady && needsAdminSignup ? (
           <div className="portal-actions single-col">
             <Link className="portal-card primary welcome-cta" to="/admin/signup">
               <span className="portal-title">Get started</span>
