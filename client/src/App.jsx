@@ -11,6 +11,9 @@ import Feed from './pages/Feed';
 import Thread from './pages/Thread';
 import Employees from './pages/Employees';
 import Profile from './pages/Profile';
+import Overview from './pages/Overview';
+import Articles from './pages/Articles';
+import Rewards from './pages/Rewards';
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading, logout } = useAuth();
@@ -50,6 +53,30 @@ export default function App() {
             element={
               <Protected>
                 <Feed />
+              </Protected>
+            }
+          />
+          <Route
+            path="/overview"
+            element={
+              <Protected>
+                <Overview />
+              </Protected>
+            }
+          />
+          <Route
+            path="/articles"
+            element={
+              <Protected>
+                <Articles />
+              </Protected>
+            }
+          />
+          <Route
+            path="/rewards"
+            element={
+              <Protected>
+                <Rewards />
               </Protected>
             }
           />

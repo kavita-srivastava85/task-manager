@@ -16,12 +16,13 @@ import {
   IconSend,
   IconTrash,
 } from '../icons';
-import MentionTextarea from '../MentionTextarea';
+import RichTextEditor from '../RichTextEditor';
 import ReactionBar from '../ReactionBar';
 import UserChip from '../UserChip';
+import { plainTextFromHtml } from '../sanitizeHtml';
 
 function firstFiveWords(text) {
-  const words = String(text || '')
+  const words = plainTextFromHtml(text || '')
     .replace(/\s+/g, ' ')
     .trim()
     .split(' ')
@@ -34,7 +35,7 @@ function firstFiveWords(text) {
 }
 
 function previewText(text, max = 90) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const clean = plainTextFromHtml(text || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   return `${clean.slice(0, max)}…`;
 }
@@ -118,8 +119,8 @@ function ReplyNode({
   const [error, setError] = useState('');
 
   async function sendNested(rawText) {
-    const text = String(rawText ?? nestedBody).trim();
-    if (!text || busy) return;
+    const text = String(rawText ?? nestedBody);
+    if (!plainTextFromHtml(text) || busy) return;
     setError('');
     setBusy(true);
     try {
@@ -137,8 +138,8 @@ function ReplyNode({
   }
 
   async function saveEdit() {
-    const text = editBody.trim();
-    if (!text || busy) return;
+    const text = editBody;
+    if (!plainTextFromHtml(text) || busy) return;
     setError('');
     setBusy(true);
     try {
@@ -184,7 +185,7 @@ function ReplyNode({
           <span className="muted meta-when">· {formatWhen(reply.createdAt)}</span>
           {reply.isAccepted && (
             <span className="accepted-badge">
-              <IconCheck /> Accepted
+              <IconCheck /> Helpful
             </span>
           )}
           <button
@@ -216,7 +217,7 @@ function ReplyNode({
                     className={`accept-btn${reply.isAccepted ? ' on' : ''}`}
                     onClick={() => onAccept(reply.id)}
                   >
-                    <IconCheck /> {reply.isAccepted ? 'Accepted' : 'Accept'}
+                    <IconCheck /> {reply.isAccepted ? 'Helpful ✓' : 'Mark Helpful'}
                   </button>
                 )}
               </div>
@@ -224,7 +225,7 @@ function ReplyNode({
 
             {editing ? (
               <div className="edit-composer">
-                <MentionTextarea
+                <RichTextEditor
                   value={editBody}
                   onChange={setEditBody}
                   users={users}
@@ -247,7 +248,7 @@ function ReplyNode({
                   <button
                     type="button"
                     className="nested-send-btn btn-with-icon"
-                    disabled={busy || !editBody.trim()}
+                    disabled={busy || !plainTextFromHtml(editBody)}
                     onClick={() => {
                       void saveEdit();
                     }}
@@ -330,7 +331,7 @@ function ReplyNode({
 
             {showNested && !isClosed && (
               <div className="nested-composer">
-                <MentionTextarea
+                <RichTextEditor
                   value={nestedBody}
                   onChange={setNestedBody}
                   users={users}
@@ -345,7 +346,7 @@ function ReplyNode({
                   <button
                     type="button"
                     className="nested-send-btn btn-with-icon"
-                    disabled={busy || !nestedBody.trim()}
+                    disabled={busy || !plainTextFromHtml(nestedBody)}
                     onClick={() => {
                       void sendNested(nestedBody);
                     }}
@@ -468,9 +469,13 @@ export default function Thread() {
   async function onReply(e) {
     e.preventDefault();
     setError('');
+    if (!plainTextFromHtml(body)) {
+      setError('Write a reply first');
+      return;
+    }
     setBusy(true);
     try {
-      await submitReply({ body: body.trim(), files });
+      await submitReply({ body, files });
       setBody('');
       setFiles(null);
       e.target.reset?.();
@@ -509,8 +514,8 @@ export default function Thread() {
   }
 
   async function savePostEdit() {
-    const text = editPostBody.trim();
-    if (!text) return;
+    const text = editPostBody;
+    if (!plainTextFromHtml(text)) return;
     setBusy(true);
     setError('');
     try {
@@ -609,7 +614,7 @@ export default function Thread() {
                 maxLength={120}
               />
             </label>
-            <MentionTextarea
+            <RichTextEditor
               value={editPostBody}
               onChange={setEditPostBody}
               users={users}
@@ -632,7 +637,7 @@ export default function Thread() {
               <button
                 type="button"
                 className="nested-send-btn btn-with-icon"
-                disabled={busy || !editPostBody.trim()}
+                disabled={busy || !plainTextFromHtml(editPostBody)}
                 onClick={() => {
                   void savePostEdit();
                 }}
@@ -790,7 +795,7 @@ export default function Thread() {
               <form onSubmit={onReply} className="stack">
                 <label>
                   Message
-                  <MentionTextarea
+                  <RichTextEditor
                     value={body}
                     onChange={setBody}
                     users={users}

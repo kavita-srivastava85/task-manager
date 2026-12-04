@@ -22,6 +22,13 @@ import {
   notifyMentions,
   mapNotification,
 } from './notifications.js';
+import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
+
+function normalizeBody(raw) {
+  const sanitized = sanitizeHtml(String(raw || ''));
+  const plain = plainTextFromHtml(sanitized);
+  return { html: sanitized.trim(), plain: plain.trim() };
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4000;
@@ -127,7 +134,7 @@ async function mentionsFor(postId = null, replyId = null) {
 
 async function saveMentions({ postId = null, replyId = null, body }) {
   const users = await listUsersForMentions();
-  const mentioned = parseMentions(body, users);
+  const mentioned = parseMentions(plainTextFromHtml(body), users);
   const insert = db.prepare(
     `INSERT INTO mentions (post_id, reply_id, mentioned_user_id)
      VALUES (?, ?, ?)`,
@@ -643,7 +650,7 @@ app.get('/api/posts', authRequired, async (req, res) => {
 });
 
 function titleFromBody(body, maxWords = 5) {
-  const words = String(body || '')
+  const words = plainTextFromHtml(body)
     .replace(/\s+/g, ' ')
     .trim()
     .split(' ')
@@ -654,8 +661,8 @@ function titleFromBody(body, maxWords = 5) {
 }
 
 app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) => {
-  const body = String(req.body?.body || '').trim();
-  if (!body) {
+  const { html: body, plain } = normalizeBody(req.body?.body);
+  if (!plain) {
     return res.status(400).json({ error: 'Message required' });
   }
   const topic = String(req.body?.title || req.body?.topic || '')
@@ -836,8 +843,8 @@ app.patch(
     if ((post.status || 'open') === 'closed') {
       return res.status(400).json({ error: 'This discussion is closed' });
     }
-    const body = String(req.body?.body || '').trim();
-    if (!body) return res.status(400).json({ error: 'Message required' });
+    const { html: body, plain } = normalizeBody(req.body?.body);
+    if (!plain) return res.status(400).json({ error: 'Message required' });
     const topic = String(req.body?.title || req.body?.topic || '').trim();
     const title = topic || titleFromBody(body);
     const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
@@ -909,8 +916,8 @@ app.patch(
     if (!canModifyContent(req.user, reply.author_id)) {
       return res.status(403).json({ error: 'Not allowed to edit this message' });
     }
-    const body = String(req.body?.body || '').trim();
-    if (!body) return res.status(400).json({ error: 'Message required' });
+    const { html: body, plain } = normalizeBody(req.body?.body);
+    if (!plain) return res.status(400).json({ error: 'Message required' });
     const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
 
     await db.transaction(async () => {
@@ -1029,8 +1036,8 @@ app.post(
       return res.status(400).json({ error: 'This discussion is closed' });
     }
 
-    const body = String(req.body?.body || '').trim();
-    if (!body) return res.status(400).json({ error: 'Body required' });
+    const { html: body, plain } = normalizeBody(req.body?.body);
+    if (!plain) return res.status(400).json({ error: 'Body required' });
 
     let parentReplyId =
       req.body?.parentReplyId != null && String(req.body.parentReplyId) !== ''
@@ -1105,7 +1112,7 @@ app.post(
     if (!canAccept) {
       return res
         .status(403)
-        .json({ error: 'Only the thread author or an admin can accept a solution' });
+        .json({ error: 'Only the thread author or an admin can mark a reply as helpful' });
     }
 
     const reply = await db
@@ -1123,7 +1130,7 @@ app.post(
         nextAccepted,
         replyId,
       );
-      // Keep legacy column pointing at latest accepted reply (nullable if none)
+      // Keep legacy column pointing at latest helpful reply (nullable if none)
       if (nextAccepted === 1) {
         await db.prepare(
           `UPDATE posts SET accepted_reply_id = ?, updated_at = datetime('now') WHERE id = ?`,
@@ -1151,7 +1158,7 @@ app.post(
         postId,
         replyId,
         actorId: req.user.id,
-        message: 'Accepted',
+        message: 'Marked your reply as Helpful',
       });
     }
 
@@ -1493,6 +1500,233 @@ app.patch(
     res.json({ employee: publicUser(user) });
   },
 );
+
+function mapArticle(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    author: mapAuthor(row),
+  };
+}
+
+const REWARD_POINTS = {
+  discussion: 3,
+  reply: 2,
+  helpful: 10,
+  article: 15,
+};
+
+app.get('/api/overview', authRequired, async (req, res) => {
+  const uid = req.user.id;
+  const openCount = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'open' OR status IS NULL`).get())
+      ?.c || 0,
+  );
+  const closedCount = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'closed'`).get())?.c || 0,
+  );
+  const mineCount = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+  const repliedCount = Number(
+    (await db
+      .prepare(`SELECT COUNT(DISTINCT post_id) AS c FROM replies WHERE author_id = ?`)
+      .get(uid))?.c || 0,
+  );
+  const mentionCount = Number(
+    (await db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM notifications
+         WHERE user_id = ? AND type = 'mention' AND read_at IS NULL`,
+      )
+      .get(uid))?.c || 0,
+  );
+  const likesReceived = Number(
+    (await db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM reactions r
+         WHERE r.kind = 'heart' AND (
+           r.post_id IN (SELECT id FROM posts WHERE author_id = ?)
+           OR r.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
+         )`,
+      )
+      .get(uid, uid))?.c || 0,
+  );
+  const recent = await Promise.all(
+    (
+      await db
+        .prepare(
+          `SELECT p.*,
+                  u.email AS author_email,
+                  u.display_name AS author_display_name,
+                  u.role AS author_role,
+                  u.avatar_path AS author_avatar_path,
+                  (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+           FROM posts p
+           JOIN users u ON u.id = p.author_id
+           ORDER BY p.updated_at DESC
+           LIMIT 8`,
+        )
+        .all()
+    ).map(async (row) => await mapPost(row, uid)),
+  );
+  const myPosts = await Promise.all(
+    (
+      await db
+        .prepare(
+          `SELECT p.*,
+                  u.email AS author_email,
+                  u.display_name AS author_display_name,
+                  u.role AS author_role,
+                  u.avatar_path AS author_avatar_path,
+                  (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+           FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.author_id = ?
+           ORDER BY p.updated_at DESC
+           LIMIT 6`,
+        )
+        .all(uid)
+    ).map(async (row) => await mapPost(row, uid)),
+  );
+  const articleCount = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
+  );
+
+  res.json({
+    stats: {
+      openCount,
+      closedCount,
+      mineCount,
+      repliedCount,
+      mentionCount,
+      likesReceived,
+      articleCount,
+      totalCount: openCount + closedCount,
+    },
+    recent,
+    myDiscussions: myPosts,
+  });
+});
+
+app.get('/api/articles', authRequired, async (_req, res) => {
+  const rows = await db
+    .prepare(
+      `SELECT a.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       ORDER BY a.created_at DESC`,
+    )
+    .all();
+  res.json({ articles: rows.map(mapArticle) });
+});
+
+app.post('/api/articles', authRequired, async (req, res) => {
+  const title = String(req.body?.title || '').trim().slice(0, 160);
+  const { html: body, plain } = normalizeBody(req.body?.body);
+  if (!title) return res.status(400).json({ error: 'Title required' });
+  if (!plain) return res.status(400).json({ error: 'Article body required' });
+
+  const result = await db
+    .prepare(`INSERT INTO articles (author_id, title, body) VALUES (?, ?, ?)`)
+    .run(req.user.id, title, body);
+  const row = await db
+    .prepare(
+      `SELECT a.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ?`,
+    )
+    .get(result.lastInsertRowid);
+  res.status(201).json({ article: mapArticle(row) });
+});
+
+app.delete('/api/articles/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const row = await db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
+  if (!row) return res.status(404).json({ error: 'Article not found' });
+  if (
+    Number(row.author_id) !== Number(req.user.id) &&
+    req.user.role !== 'admin'
+  ) {
+    return res.status(403).json({ error: 'Not allowed to delete this article' });
+  }
+  await db.prepare('DELETE FROM articles WHERE id = ?').run(id);
+  res.json({ ok: true });
+});
+
+app.get('/api/rewards', authRequired, async (req, res) => {
+  const uid = req.user.id;
+  const discussions = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+  const replies = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+  const helpful = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ? AND is_accepted = 1`)
+      .get(uid))?.c || 0,
+  );
+  const articles = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM articles WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+
+  const breakdown = [
+    {
+      key: 'discussions',
+      label: 'Discussions started',
+      count: discussions,
+      pointsEach: REWARD_POINTS.discussion,
+      points: discussions * REWARD_POINTS.discussion,
+    },
+    {
+      key: 'replies',
+      label: 'Replies posted',
+      count: replies,
+      pointsEach: REWARD_POINTS.reply,
+      points: replies * REWARD_POINTS.reply,
+    },
+    {
+      key: 'helpful',
+      label: 'Replies marked Helpful',
+      count: helpful,
+      pointsEach: REWARD_POINTS.helpful,
+      points: helpful * REWARD_POINTS.helpful,
+    },
+    {
+      key: 'articles',
+      label: 'Articles published',
+      count: articles,
+      pointsEach: REWARD_POINTS.article,
+      points: articles * REWARD_POINTS.article,
+    },
+  ];
+  const totalPoints = breakdown.reduce((sum, row) => sum + row.points, 0);
+
+  res.json({
+    totalPoints,
+    breakdown,
+    rules: [
+      `Start a discussion: +${REWARD_POINTS.discussion} pts`,
+      `Post a reply: +${REWARD_POINTS.reply} pts`,
+      `Reply marked Helpful: +${REWARD_POINTS.helpful} pts`,
+      `Publish an article/blog: +${REWARD_POINTS.article} pts`,
+      'Likes (hearts) are for warmth and do not award points.',
+    ],
+  });
+});
 
 app.use((err, _req, res, _next) => {
   console.error(err);
