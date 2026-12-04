@@ -237,6 +237,19 @@ export function IconSearch({ size = 16 }) {
   );
 }
 
+export function IconBookmark({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v13.2c0 .7-.8 1.1-1.3.7L12 16.2l-5.2 3.7c-.5.4-1.3 0-1.3-.7V6A1.5 1.5 0 0 1 7 4.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function IconCamera({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">

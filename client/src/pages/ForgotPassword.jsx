@@ -51,7 +51,7 @@ export default function ForgotPassword() {
           <span className="brand-icon">
             <IconChat size={20} />
           </span>
-          Discussions App
+          <span className="brand-name">Discussions App</span>
         </p>
         <p className="auth-subtitle">Reset your password</p>
         <form onSubmit={onSubmit} className="stack tight">
