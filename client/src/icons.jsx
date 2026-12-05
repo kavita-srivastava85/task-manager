@@ -11,6 +11,58 @@ export function IconChat({ size = 18 }) {
   );
 }
 
+/** Colorful filled message bubble for My Activity → Replied */
+export function IconMessageBox({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 5.2A2.7 2.7 0 0 1 7.2 2.5h9.6A2.7 2.7 0 0 1 19.5 5.2v7.1a2.7 2.7 0 0 1-2.7 2.7H10.2l-4.2 3.4c-.75.6-1.85.08-1.85-.9V5.2Z"
+        fill="#79558C"
+        stroke="#E6D18A"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <rect x="7.5" y="7.2" width="9" height="2" rx="1" fill="#E6D18A" />
+      <rect x="7.5" y="10.6" width="6" height="2" rx="1" fill="#F3EAF7" />
+    </svg>
+  );
+}
+
+/** @ mention glyph for My Activity → Mentions */
+export function IconAt({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#79558C" />
+      <text
+        x="12"
+        y="16.2"
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fontFamily="system-ui,Segoe UI,sans-serif"
+        fill="#E6D18A"
+      >
+        @
+      </text>
+    </svg>
+  );
+}
+
+/** Filled red heart for My Activity → Likes received */
+export function IconHeartFilled({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20Z"
+        fill="#E11D48"
+        stroke="#BE123C"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function IconUsers({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -185,6 +237,55 @@ export function IconHeart({ size = 16 }) {
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Broken heart — Soft Plum dislike beside like */
+export function IconBrokenHeart({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 8c0 0-1.4-2.6-3.9-2.6A3.7 3.7 0 0 0 5 9.1C5 13.6 12 20 12 20s3.2-2.9 5.2-5.6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 8c1.1-1.7 2.7-2.6 4.1-2.6A3.7 3.7 0 0 1 19 9.1c0 1.1-.3 2.2-.8 3.3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 8.2 10.2 11.2 13 13.4 11.1 16.2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function IconDownload({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 4v10m0 0 3.5-3.5M12 14 8.5 10.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 18h14"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
       />
     </svg>
   );

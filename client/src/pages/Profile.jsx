@@ -19,11 +19,16 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [pwdMsg, setPwdMsg] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [nameMsg, setNameMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function load() {
     const next = await api.getProfile(id);
     setData(next);
+    setFirstName(next.user?.firstName || '');
+    setLastName(next.user?.lastName || '');
     return next;
   }
 
@@ -86,6 +91,27 @@ export default function Profile() {
     } finally {
       setBusy(false);
       e.target.value = '';
+    }
+  }
+
+  async function onSaveName(e) {
+    e.preventDefault();
+    setNameMsg('');
+    setError('');
+    setBusy(true);
+    try {
+      const { user } = await api.updateProfile({ firstName, lastName });
+      setData((prev) => (prev ? { ...prev, user: { ...prev.user, ...user } } : prev));
+      setFirstName(user.firstName || '');
+      setLastName(user.lastName || '');
+      if (isSelf && me) {
+        acceptSession(getToken(), { ...me, ...user });
+      }
+      setNameMsg('Name saved.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -158,62 +184,106 @@ export default function Profile() {
 
       <section className="account-card">
         <h2 className="section-title">Details</h2>
-        <dl className="cred-grid">
-          <div>
-            <dt>Name</dt>
-            <dd>{profile.displayName}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{profile.email}</dd>
-          </div>
-          <div>
-            <dt>Password</dt>
-            <dd className="password-dd">
-              <span className="password-mask">
-                {pwdVisible && isSelf
-                  ? currentPassword || newPassword || '••••••••'
-                  : '••••••••'}
-              </span>
-              {isSelf && (
-                <button
-                  type="button"
-                  className="eye-btn profile-eye"
-                  onClick={() => {
-                    setPwdVisible((v) => !v);
-                    setPwdOpen(true);
-                  }}
-                  aria-label={pwdVisible ? 'Hide password' : 'Show password'}
-                  title={pwdVisible ? 'Hide password' : 'Show password'}
-                >
-                  {pwdVisible ? (
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path
-                        fill="currentColor"
-                        d="M12 6c-5 0-9.3 3.1-11 7.5 1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5C21.3 9.1 17 6 12 6zm0 12.5c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"
-                      />
-                      <path
-                        fill="currentColor"
-                        d="M3.2 3.2 20.8 20.8l-1.4 1.4L1.8 4.6z"
-                      />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path
-                        fill="currentColor"
-                        d="M12 5c-5 0-9.3 3.1-11 7.5C2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"
-                      />
-                    </svg>
-                  )}
-                </button>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Account created</dt>
-            <dd>{formatWhen(profile.createdAt)}</dd>
-          </div>
-        </dl>
+        {isSelf ? (
+          <form className="stack tight profile-name-form" onSubmit={onSaveName}>
+            <div className="profile-name-grid">
+              <label>
+                First name
+                <input
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                  maxLength={80}
+                  autoComplete="given-name"
+                />
+              </label>
+              <label>
+                Last name
+                <input
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  maxLength={80}
+                  autoComplete="family-name"
+                />
+              </label>
+            </div>
+            <dl className="cred-grid">
+              <div>
+                <dt>Email</dt>
+                <dd>{profile.email}</dd>
+              </div>
+              <div>
+                <dt>Password</dt>
+                <dd className="password-dd">
+                  <span className="password-mask">
+                    {pwdVisible
+                      ? currentPassword || newPassword || '••••••••'
+                      : '••••••••'}
+                  </span>
+                  <button
+                    type="button"
+                    className="eye-btn profile-eye"
+                    onClick={() => {
+                      setPwdVisible((v) => !v);
+                      setPwdOpen(true);
+                    }}
+                    aria-label={pwdVisible ? 'Hide password' : 'Show password'}
+                    title={pwdVisible ? 'Hide password' : 'Show password'}
+                  >
+                    {pwdVisible ? (
+                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M12 6c-5 0-9.3 3.1-11 7.5 1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5C21.3 9.1 17 6 12 6zm0 12.5c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"
+                        />
+                        <path
+                          fill="currentColor"
+                          d="M3.2 3.2 20.8 20.8l-1.4 1.4L1.8 4.6z"
+                        />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M12 5c-5 0-9.3 3.1-11 7.5C2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Account created</dt>
+                <dd>{formatWhen(profile.createdAt)}</dd>
+              </div>
+            </dl>
+            <div className="profile-name-actions">
+              <button type="submit" className="btn-compact" disabled={busy || !firstName.trim()}>
+                {busy ? 'Saving…' : 'Save name'}
+              </button>
+              {nameMsg && <p className="ok">{nameMsg}</p>}
+            </div>
+          </form>
+        ) : (
+          <dl className="cred-grid">
+            <div>
+              <dt>First name</dt>
+              <dd>{profile.firstName || '—'}</dd>
+            </div>
+            <div>
+              <dt>Last name</dt>
+              <dd>{profile.lastName || '—'}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{profile.email}</dd>
+            </div>
+            <div>
+              <dt>Account created</dt>
+              <dd>{formatWhen(profile.createdAt)}</dd>
+            </div>
+          </dl>
+        )}
         <p className="muted account-stats">
           Started {data?.stats?.startedCount ?? 0} · Replies{' '}
           {data?.stats?.replyCount ?? 0}

@@ -40,7 +40,7 @@ export default function AdminSignup() {
   }
 
   if (user) {
-    return <Navigate to="/discussions" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (needsAdminSignup === false) {
@@ -67,7 +67,7 @@ export default function AdminSignup() {
         role: 'admin',
       });
       acceptSession(result.token, result.user);
-      window.location.assign('/discussions');
+      window.location.assign('/home');
     } catch (err) {
       setError(err.message || 'Signup failed');
       setBusy(false);

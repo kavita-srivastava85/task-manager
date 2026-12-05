@@ -52,13 +52,44 @@ export function adminRequired(req, res, next) {
   next();
 }
 
+export function splitDisplayName(displayName = '') {
+  const raw = String(displayName || '').trim().replace(/\s+/g, ' ');
+  if (!raw) return { firstName: '', lastName: '' };
+  const space = raw.indexOf(' ');
+  if (space < 0) return { firstName: raw, lastName: '' };
+  return {
+    firstName: raw.slice(0, space),
+    lastName: raw.slice(space + 1).trim(),
+  };
+}
+
+export function composeDisplayName(firstName, lastName) {
+  return [String(firstName || '').trim(), String(lastName || '').trim()]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function publicUser(row) {
   if (!row) return null;
+  const firstName =
+    row.first_name != null && String(row.first_name).trim()
+      ? String(row.first_name).trim()
+      : splitDisplayName(row.display_name).firstName;
+  const lastName =
+    row.last_name != null && String(row.last_name).trim()
+      ? String(row.last_name).trim()
+      : splitDisplayName(row.display_name).lastName;
+  const displayName =
+    composeDisplayName(firstName, lastName) || row.display_name || '';
   return {
     id: row.id,
     email: row.email,
     role: row.role,
-    displayName: row.display_name,
+    displayName,
+    firstName,
+    lastName,
     createdAt: row.created_at,
     avatarUrl: row.avatar_path ? `/api/users/${row.id}/avatar` : null,
   };

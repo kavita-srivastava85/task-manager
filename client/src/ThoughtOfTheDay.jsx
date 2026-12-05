@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from './api';
 
 const MAX_LEN = 180;
 
 export default function ThoughtOfTheDay() {
+  const navigate = useNavigate();
   const [thoughts, setThoughts] = useState([]);
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -98,10 +100,10 @@ export default function ThoughtOfTheDay() {
     collapseIfIdle();
   }
 
-  function onChipActivate(e) {
-    // Touch / keyboard / click when collapsed — expand; hover path uses mouseenter.
-    e.preventDefault();
-    openExpanded(e);
+  function goToThoughtsPage(e) {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    navigate('/thoughts');
   }
 
   async function submit(e) {
@@ -140,16 +142,22 @@ export default function ThoughtOfTheDay() {
         <button
           type="button"
           className="thought-widget-chip"
-          onClick={onChipActivate}
-          aria-expanded={false}
-          aria-controls="thought-widget-panel"
+          onClick={goToThoughtsPage}
+          aria-label="Open all thoughts of the day"
         >
           Thought of the day
         </button>
       ) : (
         <div id="thought-widget-panel" className="thought-widget-panel">
           <div className="thought-widget-head">
-            <span className="thought-widget-label">Thought of the day</span>
+            <button
+              type="button"
+              className="thought-widget-label thought-widget-label-btn"
+              onClick={goToThoughtsPage}
+              title="View all thoughts"
+            >
+              Thought of the day
+            </button>
             {thoughts.length > 1 && (
               <span className="thought-widget-count" aria-hidden="true">
                 {index + 1}/{thoughts.length}
@@ -208,13 +216,22 @@ export default function ThoughtOfTheDay() {
                   <p className="muted thought-text">No thoughts yet today. Be the first.</p>
                 )}
               </div>
-              <button
-                type="button"
-                className="thought-share-btn"
-                onClick={() => setComposing(true)}
-              >
-                Share yours
-              </button>
+              <div className="thought-widget-actions">
+                <button
+                  type="button"
+                  className="linkish thought-view-all"
+                  onClick={goToThoughtsPage}
+                >
+                  View all →
+                </button>
+                <button
+                  type="button"
+                  className="thought-share-btn"
+                  onClick={() => setComposing(true)}
+                >
+                  Share yours
+                </button>
+              </div>
             </>
           )}
 

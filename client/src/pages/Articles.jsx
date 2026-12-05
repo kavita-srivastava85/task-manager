@@ -76,17 +76,30 @@ export default function Articles() {
 
   return (
     <div className="page articles-page">
-      <div className="page-header-row">
-        <div>
-          <h1>Articles / Blog</h1>
-          <p className="muted">
-            Publish what you learned. Publishing earns reward points.
+      <section className="home-hero page-hero articles-hero">
+        <div className="home-hero-copy">
+          <h1 className="page-hero-title">Articles / Blog</h1>
+          <p className="muted hero-sub">
+            Publish what you learned. Short write-ups earn reward points and help the team.
           </p>
+          <button
+            type="button"
+            className="page-hero-cta"
+            onClick={() => setShowComposer((v) => !v)}
+          >
+            {showComposer ? 'Cancel' : 'Write article'}
+          </button>
         </div>
-        <button type="button" onClick={() => setShowComposer((v) => !v)}>
-          {showComposer ? 'Cancel' : 'Write article'}
-        </button>
-      </div>
+        <div className="home-hero-visual" aria-hidden="true">
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-articles-book.png"
+            alt=""
+            width={340}
+            height={340}
+          />
+        </div>
+      </section>
 
       {showComposer && (
         <form onSubmit={onPublish} className="stack composer article-composer">

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { IconSpark } from '../icons';
 
 export default function Rewards() {
   const [data, setData] = useState(null);
@@ -31,19 +30,27 @@ export default function Rewards() {
 
   return (
     <div className="page rewards-page">
-      <div className="rewards-hero">
-        <span className="rewards-badge" aria-hidden="true">
-          <IconSpark size={22} />
-        </span>
-        <div>
-          <h1>Rewards</h1>
-          <p className="muted">Earn points for helpful collaboration.</p>
+      <section className="home-hero page-hero rewards-hero">
+        <div className="home-hero-copy">
+          <h1 className="page-hero-title">Rewards</h1>
+          <p className="muted hero-sub">
+            Earn points for helpful collaboration — discussions, replies, and articles.
+          </p>
+          <p className="rewards-total-inline">
+            <strong>{data.totalPoints}</strong>
+            <span className="muted">total points</span>
+          </p>
         </div>
-        <div className="rewards-total">
-          <strong>{data.totalPoints}</strong>
-          <span>total points</span>
+        <div className="home-hero-visual" aria-hidden="true">
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-rewards-trophy.png"
+            alt=""
+            width={342}
+            height={340}
+          />
         </div>
-      </div>
+      </section>
 
       <div className="rewards-grid">
         <section className="overview-card">

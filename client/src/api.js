@@ -88,6 +88,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateProfile: (payload) =>
+    request('/api/account/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   listUsers: () => request('/api/users'),
   listPosts: (params = {}) => {
     const qs = new URLSearchParams();

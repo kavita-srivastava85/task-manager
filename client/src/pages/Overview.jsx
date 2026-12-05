@@ -4,13 +4,15 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import {
+  IconAt,
   IconChat,
   IconCheck,
   IconHeart,
+  IconHeartFilled,
+  IconMessageBox,
   IconPlus,
   IconSpark,
 } from '../icons';
-import { DeskScene } from '../illustrations';
 
 export default function Overview() {
   const { user } = useAuth();
@@ -35,7 +37,7 @@ export default function Overview() {
     };
   }, []);
 
-  if (loading) return <p className="muted">Loading overview…</p>;
+  if (loading) return <p className="muted">Loading home…</p>;
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
 
@@ -45,20 +47,27 @@ export default function Overview() {
     <div className="overview-page">
       <section className="home-hero overview-hero">
         <div className="home-hero-copy">
-          <h1>
-            Welcome Back, <span className="hero-name">{user?.displayName}!</span>
+          <h1 className="home-hero-title">
+            <span className="hero-greeting">Welcome Back,</span>
+            <span className="hero-name">{user?.displayName}!</span>
           </h1>
-          <p className="muted">
+          <p className="muted hero-sub">
             Share ideas, ask questions, and discuss what matters with your team.
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <DeskScene className="hero-desk-svg" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-home-desk.png"
+            alt=""
+            width={340}
+            height={340}
+          />
         </div>
       </section>
 
       <div className="stat-row">
-        <div className="stat-card purple">
+        <div className="stat-card open">
           <IconChat size={20} />
           <div>
             <strong>{stats.openCount}</strong>
@@ -151,13 +160,13 @@ export default function Overview() {
           <h2>My Activity</h2>
           <ul className="activity-list">
             <li>
-              <IconChat size={16} /> Replied in <strong>{stats.repliedCount}</strong>
+              <IconMessageBox size={18} /> Replied in <strong>{stats.repliedCount}</strong>
             </li>
             <li>
-              <IconSpark size={16} /> Mentions <strong>{stats.mentionCount}</strong>
+              <IconAt size={18} /> Mentions <strong>{stats.mentionCount}</strong>
             </li>
             <li>
-              <IconHeart size={16} /> Likes received <strong>{stats.likesReceived}</strong>
+              <IconHeartFilled size={18} /> Likes received <strong>{stats.likesReceived}</strong>
             </li>
           </ul>
           <h2 className="subhead">My Discussions</h2>

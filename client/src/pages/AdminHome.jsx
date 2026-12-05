@@ -33,7 +33,7 @@ export default function AdminHome() {
   }
 
   if (user) {
-    return <Navigate to="/discussions" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   if (needsAdminSignup) {

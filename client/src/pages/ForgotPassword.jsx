@@ -14,7 +14,7 @@ export default function ForgotPassword() {
   const [busy, setBusy] = useState(false);
 
   if (user) {
-    return <Navigate to="/discussions" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   async function onSubmit(e) {

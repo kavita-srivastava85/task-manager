@@ -15,6 +15,7 @@ import {
   verifyPassword,
   signToken,
   publicUser,
+  composeDisplayName,
 } from './auth.js';
 import { parseMentions } from './mentions.js';
 import {
@@ -177,6 +178,8 @@ async function saveAttachments({ postId = null, replyId = null, files = [] }) {
   return saved;
 }
 
+const REACTION_KINDS = new Set(['heart', 'broken_heart']);
+
 async function reactionsFor(postId = null, replyId = null, viewerId = null) {
   const rows =
     postId != null
@@ -184,7 +187,8 @@ async function reactionsFor(postId = null, replyId = null, viewerId = null) {
           .prepare(
             `SELECT kind, COUNT(*) AS count,
                     SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine
-             FROM reactions WHERE post_id = ? AND kind = 'heart'
+             FROM reactions
+             WHERE post_id = ? AND kind IN ('heart', 'broken_heart')
              GROUP BY kind`,
           )
           .all(viewerId ?? -1, postId)
@@ -192,17 +196,19 @@ async function reactionsFor(postId = null, replyId = null, viewerId = null) {
           .prepare(
             `SELECT kind, COUNT(*) AS count,
                     SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine
-             FROM reactions WHERE reply_id = ? AND kind = 'heart'
+             FROM reactions
+             WHERE reply_id = ? AND kind IN ('heart', 'broken_heart')
              GROUP BY kind`,
           )
           .all(viewerId ?? -1, replyId);
 
   const base = {
     heart: { count: 0, reacted: false },
+    broken_heart: { count: 0, reacted: false },
   };
   for (const row of rows) {
-    if (row.kind !== 'heart') continue;
-    base.heart = {
+    if (!REACTION_KINDS.has(row.kind)) continue;
+    base[row.kind] = {
       count: Number(row.count || 0),
       reacted: Number(row.mine || 0) > 0,
     };
@@ -977,8 +983,8 @@ app.post('/api/reactions', authRequired, async (req, res) => {
   const postId = req.body?.postId != null ? Number(req.body.postId) : null;
   const replyId = req.body?.replyId != null ? Number(req.body.replyId) : null;
 
-  if (kind !== 'heart') {
-    return res.status(400).json({ error: 'Only heart reactions are supported' });
+  if (!REACTION_KINDS.has(kind)) {
+    return res.status(400).json({ error: 'Unsupported reaction kind' });
   }
   if (
     (postId == null && replyId == null) ||
@@ -986,6 +992,8 @@ app.post('/api/reactions', authRequired, async (req, res) => {
   ) {
     return res.status(400).json({ error: 'Provide postId or replyId' });
   }
+
+  const opposite = kind === 'heart' ? 'broken_heart' : 'heart';
 
   if (postId != null) {
     const post = await db.prepare('SELECT id FROM posts WHERE id = ?').get(postId);
@@ -998,9 +1006,16 @@ app.post('/api/reactions', authRequired, async (req, res) => {
     if (existing) {
       await db.prepare(`DELETE FROM reactions WHERE id = ?`).run(existing.id);
     } else {
-      await db.prepare(
-        `INSERT INTO reactions (user_id, post_id, kind) VALUES (?, ?, ?)`,
-      ).run(req.user.id, postId, kind);
+      await db.transaction(async () => {
+        await db
+          .prepare(
+            `DELETE FROM reactions WHERE user_id = ? AND post_id = ? AND kind = ?`,
+          )
+          .run(req.user.id, postId, opposite);
+        await db
+          .prepare(`INSERT INTO reactions (user_id, post_id, kind) VALUES (?, ?, ?)`)
+          .run(req.user.id, postId, kind);
+      })();
     }
     return res.json({ reactions: await reactionsFor(postId, null, req.user.id) });
   }
@@ -1015,9 +1030,16 @@ app.post('/api/reactions', authRequired, async (req, res) => {
   if (existing) {
     await db.prepare(`DELETE FROM reactions WHERE id = ?`).run(existing.id);
   } else {
-    await db.prepare(
-      `INSERT INTO reactions (user_id, reply_id, kind) VALUES (?, ?, ?)`,
-    ).run(req.user.id, replyId, kind);
+    await db.transaction(async () => {
+      await db
+        .prepare(
+          `DELETE FROM reactions WHERE user_id = ? AND reply_id = ? AND kind = ?`,
+        )
+        .run(req.user.id, replyId, opposite);
+      await db
+        .prepare(`INSERT INTO reactions (user_id, reply_id, kind) VALUES (?, ?, ?)`)
+        .run(req.user.id, replyId, kind);
+    })();
   }
   res.json({ reactions: await reactionsFor(null, replyId, req.user.id) });
 });
@@ -1195,7 +1217,7 @@ app.get('/api/users/:id/profile', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db
     .prepare(
-      `SELECT id, email, role, display_name, created_at, avatar_path
+      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
        FROM users WHERE id = ?`,
     )
     .get(id);
@@ -1264,7 +1286,7 @@ app.post(
     }
     const user = await db
       .prepare(
-        `SELECT id, email, role, display_name, created_at, avatar_path
+        `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
          FROM users WHERE id = ?`,
       )
       .get(req.user.id);
@@ -1462,6 +1484,30 @@ app.post('/api/account/password', authRequired, async (req, res) => {
     req.user.id,
   );
   res.json({ ok: true });
+});
+
+app.patch('/api/account/profile', authRequired, async (req, res) => {
+  const firstName = String(req.body?.firstName ?? '').trim().slice(0, 80);
+  const lastName = String(req.body?.lastName ?? '').trim().slice(0, 80);
+  if (!firstName) {
+    return res.status(400).json({ error: 'First name is required' });
+  }
+  const displayName = composeDisplayName(firstName, lastName);
+  if (!displayName) {
+    return res.status(400).json({ error: 'Name is required' });
+  }
+  await db
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?, display_name = ? WHERE id = ?`,
+    )
+    .run(firstName, lastName, displayName, req.user.id);
+  const row = await db
+    .prepare(
+      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
+       FROM users WHERE id = ?`,
+    )
+    .get(req.user.id);
+  res.json({ user: publicUser(row) });
 });
 
 app.patch(

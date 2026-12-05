@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { IconBookmark, IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
-import { ChatBubblesArt, DeskScene } from '../illustrations';
+import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
@@ -180,15 +180,22 @@ export default function Feed() {
     <div className="home-layout">
       <section className="home-hero">
         <div className="home-hero-copy">
-          <h1>
-            Welcome Back, <span className="hero-name">{user?.displayName || 'there'}!</span>
+          <h1 className="home-hero-title">
+            <span className="hero-greeting">Welcome Back,</span>
+            <span className="hero-name">{user?.displayName || 'there'}!</span>
           </h1>
-          <p className="muted">
+          <p className="muted hero-sub">
             Start a discussion, share updates, ask questions, or collaborate with your team.
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <DeskScene className="hero-desk-svg" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-home-chat-workspace.png"
+            alt=""
+            width={512}
+            height={341}
+          />
         </div>
         <div className="feed-search-bar hero-search">
           <label className="feed-search-wrap">
@@ -346,7 +353,7 @@ export default function Feed() {
             <h2 className="center-recent-title">
               {isSearching ? 'Search results' : 'Recent Discussions'}
             </h2>
-            <Link to="/overview" className="view-all-link">
+            <Link to="/home" className="view-all-link">
               View All →
             </Link>
           </div>

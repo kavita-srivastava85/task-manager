@@ -53,7 +53,7 @@ export default function Welcome() {
   }
 
   if (user) {
-    return <Navigate to="/discussions" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   async function onSubmit(e) {
@@ -67,7 +67,7 @@ export default function Welcome() {
         displayName: next.displayName,
         role: next.role,
       });
-      navigate('/discussions', { replace: true });
+      navigate('/home', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
