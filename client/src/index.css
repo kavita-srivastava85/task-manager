@@ -516,8 +516,16 @@ textarea { resize: vertical; }
   font-size: 0.78rem;
 }
 .attach-download-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.25rem;
   font-size: 0.78rem !important;
   margin-left: 0.35rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--highlight);
+  background: #fffdf5;
+  color: var(--accent-deep);
 }
 .thread-topic {
   margin: 0 0 0.55rem;
@@ -1289,6 +1297,11 @@ textarea { resize: vertical; }
   background: rgba(244, 63, 94, 0.16);
   border-color: rgba(251, 113, 133, 0.45);
   color: #fb7185;
+}
+.react-btn.dislike.on {
+  background: rgba(121, 85, 140, 0.14);
+  border-color: rgba(121, 85, 140, 0.5);
+  color: var(--accent-deep);
 }
 
 .thread-nav {
@@ -2290,9 +2303,10 @@ textarea { resize: vertical; }
   display: grid;
   place-items: center;
   justify-self: end;
-  /* Inset from the far-right corner — not flush to the edge */
-  margin-right: clamp(0.85rem, 2.2vw, 1.75rem);
-  padding-right: 0.15rem;
+  /* Nudge left from the far-right edge (all page heroes) */
+  margin-right: clamp(2.25rem, 7vw, 5rem);
+  padding-right: 0.25rem;
+  transform: translateX(-0.65rem);
   min-height: 0;
   position: relative;
   z-index: 1;
@@ -2547,15 +2561,15 @@ textarea { resize: vertical; }
   font-size: 0.86rem;
   font-weight: 650;
 }
-/* Open: bright Soft Yellow (pairs with My yellow + Closed green) */
+/* Open: light blue wash, Soft Yellow border (Soft Plum palette) */
 .stat-card.open {
-  color: #6b4820;
-  background: linear-gradient(145deg, #fff9e0 0%, #f5e19a 45%, #e6d18a 100%);
+  color: #2f5f86;
+  background: linear-gradient(145deg, #eef6fc 0%, #d7ebf8 55%, #c5e0f4 100%);
   border-color: var(--highlight);
   border-width: var(--highlight-width);
 }
 .stat-card.open svg {
-  color: #79558C;
+  color: #4a7aa8;
 }
 .stat-card.yellow {
   color: #8a7340;

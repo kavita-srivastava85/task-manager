@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { getToken, api } from './api';
 import {
   IconChat,
+  IconDownload,
   IconLogout,
   IconPaperclip,
   IconShield,
@@ -149,7 +150,10 @@ function AttachmentItem({ a }) {
           onClick={() => {
             void downloadAttachment().catch(() => {});
           }}
+          title="Open in new tab"
+          aria-label={`Download ${a.originalName}`}
         >
+          <IconDownload size={14} />
           Download
         </button>
       </div>

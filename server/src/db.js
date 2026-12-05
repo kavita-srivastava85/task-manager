@@ -313,7 +313,7 @@ const sqliteSchema = `
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
     reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK(kind IN ('thumbs_up', 'heart')),
+    kind TEXT NOT NULL CHECK(kind IN ('thumbs_up', 'heart', 'broken_heart')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     CHECK (
       (post_id IS NOT NULL AND reply_id IS NULL) OR
@@ -442,13 +442,23 @@ const postgresSchema = [
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
     reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('thumbs_up', 'heart')),
+    kind TEXT NOT NULL CHECK (kind IN ('thumbs_up', 'heart', 'broken_heart')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (
       (post_id IS NOT NULL AND reply_id IS NULL) OR
       (post_id IS NULL AND reply_id IS NOT NULL)
     )
   )`,
+  `DO $$ BEGIN
+     ALTER TABLE reactions DROP CONSTRAINT IF EXISTS reactions_kind_check;
+   EXCEPTION WHEN undefined_object THEN NULL;
+   END $$`,
+  `DO $$ BEGIN
+     ALTER TABLE reactions
+       ADD CONSTRAINT reactions_kind_check
+       CHECK (kind IN ('thumbs_up', 'heart', 'broken_heart'));
+   EXCEPTION WHEN duplicate_object THEN NULL;
+   END $$`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_post_unique
      ON reactions(user_id, post_id, kind) WHERE post_id IS NOT NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_reply_unique
@@ -522,6 +532,41 @@ async function migrateSqlite() {
     .map((c) => c.name);
   if (!attachmentCols.includes('content')) {
     sqlite.exec(`ALTER TABLE attachments ADD COLUMN content BLOB`);
+  }
+
+  // Expand reactions.kind CHECK to allow broken_heart (dislike)
+  try {
+    const kindSql = sqlite
+      .prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='reactions'`)
+      .get()?.sql;
+    if (kindSql && !kindSql.includes('broken_heart')) {
+      sqlite.exec(`
+        BEGIN;
+        CREATE TABLE reactions_mig (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+          reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL CHECK(kind IN ('thumbs_up', 'heart', 'broken_heart')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (
+            (post_id IS NOT NULL AND reply_id IS NULL) OR
+            (post_id IS NULL AND reply_id IS NOT NULL)
+          )
+        );
+        INSERT INTO reactions_mig (id, user_id, post_id, reply_id, kind, created_at)
+          SELECT id, user_id, post_id, reply_id, kind, created_at FROM reactions;
+        DROP TABLE reactions;
+        ALTER TABLE reactions_mig RENAME TO reactions;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_post_unique
+          ON reactions(user_id, post_id, kind) WHERE post_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_reply_unique
+          ON reactions(user_id, reply_id, kind) WHERE reply_id IS NOT NULL;
+        COMMIT;
+      `);
+    }
+  } catch (err) {
+    console.warn('reactions kind migration skipped:', err.message);
   }
 
   sqlite.exec(`
