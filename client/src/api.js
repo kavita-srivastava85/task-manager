@@ -165,15 +165,36 @@ export const api = {
       body: JSON.stringify({ body }),
     }),
   getOverview: () => request('/api/overview'),
-  listArticles: () => request('/api/articles'),
-  createArticle: (payload) =>
-    request('/api/articles', {
+  listArticles: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.sort) qs.set('sort', params.sort);
+    if (params.category) qs.set('category', params.category);
+    const suffix = qs.toString() ? `?${qs}` : '';
+    return request(`/api/articles${suffix}`);
+  },
+  getArticle: (id) => request(`/api/articles/${id}`),
+  createArticle: (formDataOrPayload) => {
+    if (formDataOrPayload instanceof FormData) {
+      return request('/api/articles', {
+        method: 'POST',
+        body: formDataOrPayload,
+      });
+    }
+    return request('/api/articles', {
       method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+      body: JSON.stringify(formDataOrPayload),
+    });
+  },
+  likeArticle: (id) =>
+    request(`/api/articles/${id}/like`, { method: 'POST' }),
+  bookmarkArticle: (id) =>
+    request(`/api/articles/${id}/bookmark`, { method: 'POST' }),
+  downloadArticleUrl: (id) => `/api/articles/${id}/download`,
   deleteArticle: (id) =>
     request(`/api/articles/${id}`, { method: 'DELETE' }),
   getRewards: () => request('/api/rewards'),
   attachmentUrl: (id, { inline = false } = {}) =>
     `/api/attachments/${id}${inline ? '?inline=1' : ''}`,
+  articleAttachmentUrl: (id, { inline = false } = {}) =>
+    `/api/article-attachments/${id}${inline ? '?inline=1' : ''}`,
 };

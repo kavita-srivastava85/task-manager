@@ -13,6 +13,7 @@ import Employees from './pages/Employees';
 import Profile from './pages/Profile';
 import Overview from './pages/Overview';
 import Articles from './pages/Articles';
+import ArticleDetail from './pages/ArticleDetail';
 import Rewards from './pages/Rewards';
 import Thoughts from './pages/Thoughts';
 
@@ -71,6 +72,14 @@ export default function App() {
             element={
               <Protected>
                 <Articles />
+              </Protected>
+            }
+          />
+          <Route
+            path="/articles/:id"
+            element={
+              <Protected>
+                <ArticleDetail />
               </Protected>
             }
           />

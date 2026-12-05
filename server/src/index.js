@@ -105,6 +105,44 @@ async function attachmentsFor(postId = null, replyId = null) {
     .all(replyId);
 }
 
+async function articleAttachmentsFor(articleId) {
+  const rows = await db
+    .prepare(
+      `SELECT id, original_name AS originalName, mime_type AS mimeType,
+              size, stored_name AS storedName, created_at AS createdAt
+       FROM article_attachments WHERE article_id = ?`,
+    )
+    .all(articleId);
+  return rows.map((row) => ({ ...row, source: 'article' }));
+}
+
+async function saveArticleAttachments({ articleId, files = [] }) {
+  const insert = db.prepare(
+    `INSERT INTO article_attachments
+      (article_id, stored_name, original_name, mime_type, size, content)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  );
+  const saved = [];
+  for (const file of files) {
+    const info = await insert.run(
+      articleId,
+      file.filename,
+      file.originalname,
+      file.mimetype,
+      file.size,
+      fs.readFileSync(file.path),
+    );
+    saved.push({
+      id: info.lastInsertRowid,
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+      size: file.size,
+      storedName: file.filename,
+    });
+  }
+  return saved;
+}
+
 async function mentionsFor(postId = null, replyId = null) {
   const rows =
     postId != null
@@ -1294,10 +1332,7 @@ app.post(
   },
 );
 
-app.get('/api/attachments/:id', authRequired, async (req, res) => {
-  const id = Number(req.params.id);
-  const att = await db.prepare('SELECT * FROM attachments WHERE id = ?').get(id);
-  if (!att) return res.status(404).json({ error: 'Attachment not found' });
+async function sendStoredAttachment(att, req, res) {
   const filePath = path.join(UPLOAD_DIR, att.stored_name);
   if (!fs.existsSync(filePath)) {
     if (!att.content) {
@@ -1320,7 +1355,23 @@ app.get('/api/attachments/:id', authRequired, async (req, res) => {
     if (att.mime_type) res.type(att.mime_type);
     return res.sendFile(filePath);
   }
-  res.download(filePath, att.original_name);
+  return res.download(filePath, att.original_name);
+}
+
+app.get('/api/attachments/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const att = await db.prepare('SELECT * FROM attachments WHERE id = ?').get(id);
+  if (!att) return res.status(404).json({ error: 'Attachment not found' });
+  return sendStoredAttachment(att, req, res);
+});
+
+app.get('/api/article-attachments/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const att = await db
+    .prepare('SELECT * FROM article_attachments WHERE id = ?')
+    .get(id);
+  if (!att) return res.status(404).json({ error: 'Attachment not found' });
+  return sendStoredAttachment(att, req, res);
 });
 
 /**
@@ -1547,15 +1598,196 @@ app.patch(
   },
 );
 
-function mapArticle(row) {
+const ARTICLE_CATEGORIES = [
+  'Technology',
+  'Lifestyle',
+  'Learning',
+  'Career',
+  'Innovation',
+  'Other',
+];
+
+const ARTICLE_COVERS = [
+  '/covers/cover-1.svg',
+  '/covers/cover-2.svg',
+  '/covers/cover-3.svg',
+  '/covers/cover-4.svg',
+  '/covers/cover-5.svg',
+];
+
+function normalizeArticleCategory(raw) {
+  const value = String(raw || '').trim();
+  return ARTICLE_CATEGORIES.includes(value) ? value : null;
+}
+
+function normalizeArticleCover(raw) {
+  const value = String(raw || '').trim();
+  return ARTICLE_COVERS.includes(value) ? value : ARTICLE_COVERS[0];
+}
+
+async function mapArticle(row, viewerId = null, { includeAttachments = true } = {}) {
+  const liked =
+    row.liked_by_me != null
+      ? Number(row.liked_by_me) > 0
+      : viewerId
+        ? Number(
+            (
+              await db
+                .prepare(
+                  `SELECT COUNT(*) AS c FROM article_likes
+                   WHERE article_id = ? AND user_id = ?`,
+                )
+                .get(row.id, viewerId)
+            )?.c || 0,
+          ) > 0
+        : false;
+  const bookmarked =
+    row.bookmarked_by_me != null
+      ? Number(row.bookmarked_by_me) > 0
+      : viewerId
+        ? Number(
+            (
+              await db
+                .prepare(
+                  `SELECT COUNT(*) AS c FROM article_bookmarks
+                   WHERE article_id = ? AND user_id = ?`,
+                )
+                .get(row.id, viewerId)
+            )?.c || 0,
+          ) > 0
+        : false;
   return {
     id: row.id,
     title: row.title,
     body: row.body,
+    category: row.category || 'Other',
+    coverImage: row.cover_image || ARTICLE_COVERS[0],
+    views: Number(row.views || 0),
+    likes: Number(row.likes || 0),
+    liked,
+    bookmarked,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     author: mapAuthor(row),
+    attachments: includeAttachments ? await articleAttachmentsFor(row.id) : [],
   };
+}
+
+function articleSelectSql(viewerId) {
+  const uid = Number(viewerId) || -1;
+  return `SELECT a.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path,
+              (SELECT COUNT(*) FROM article_likes al
+                 WHERE al.article_id = a.id AND al.user_id = ${uid}) AS liked_by_me,
+              (SELECT COUNT(*) FROM article_bookmarks ab
+                 WHERE ab.article_id = a.id AND ab.user_id = ${uid}) AS bookmarked_by_me
+       FROM articles a
+       JOIN users u ON u.id = a.author_id`;
+}
+
+async function fetchArticleRow(id, viewerId) {
+  return await db
+    .prepare(`${articleSelectSql(viewerId)} WHERE a.id = ?`)
+    .get(id);
+}
+
+async function seedSampleArticles() {
+  const count = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
+  );
+  const covered = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM articles
+           WHERE cover_image IS NOT NULL AND trim(cover_image) != ''`,
+        )
+        .get()
+    )?.c || 0,
+  );
+  // Fresh DB, or legacy articles without covers — seed demo content once.
+  if (count > 0 && covered > 0) return;
+  if (count > 0 && covered === 0) {
+    await db.prepare(`DELETE FROM article_attachments`).run();
+    await db.prepare(`DELETE FROM article_likes`).run();
+    await db.prepare(`DELETE FROM article_bookmarks`).run();
+    await db.prepare(`DELETE FROM articles`).run();
+  }
+
+  const author =
+    (await db
+      .prepare(
+        `SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1`,
+      )
+      .get()) ||
+    (await db.prepare(`SELECT id FROM users ORDER BY id ASC LIMIT 1`).get());
+  if (!author) return;
+
+  const samples = [
+    {
+      title: 'Top 10 Productivity Tools for 2026',
+      category: 'Technology',
+      cover: ARTICLE_COVERS[0],
+      views: 1240,
+      likes: 245,
+      body: `<p>From focused writing apps to lightweight automation, these tools help teams ship faster without drowning in noise. Pick two, stick with them for a month, and measure the lift.</p><p>Start with a shared notes space, a calendar that respects deep work, and a chat habit that moves decisions into durable docs.</p>`,
+    },
+    {
+      title: 'How to Build Habits That Actually Stick',
+      category: 'Lifestyle',
+      cover: ARTICLE_COVERS[1],
+      views: 980,
+      likes: 188,
+      body: `<p>Small cues beat big resolutions. Tie a new habit to something you already do, keep the first version embarrassingly easy, and track streaks visually.</p><p>Miss a day? Restart the same day — consistency compounds faster than intensity.</p>`,
+    },
+    {
+      title: 'Learning in Public: A Practical Playbook',
+      category: 'Learning',
+      cover: ARTICLE_COVERS[2],
+      views: 1560,
+      likes: 312,
+      body: `<p>Share weekly notes on what you tried, what broke, and what you would do next. Public learning invites better feedback and builds a portfolio of thinking.</p><p>Keep posts short, link sources, and invite one question at the end.</p>`,
+    },
+    {
+      title: 'Career Growth Without Burning Out',
+      category: 'Career',
+      cover: ARTICLE_COVERS[3],
+      views: 720,
+      likes: 96,
+      body: `<p>Ship visible work, ask for stretch projects with a clear scope, and protect recovery time. Sustainable careers are paced, not perpetual sprints.</p>`,
+    },
+    {
+      title: 'Innovation Rituals for Small Teams',
+      category: 'Innovation',
+      cover: ARTICLE_COVERS[4],
+      views: 430,
+      likes: 54,
+      body: `<p>Reserve a recurring hour for experiments with a kill criteria. Capture learnings even when ideas fail — that archive becomes your next breakthrough.</p>`,
+    },
+  ];
+
+  for (const sample of samples) {
+    await db
+      .prepare(
+        `INSERT INTO articles
+           (author_id, title, body, category, cover_image, views, likes)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        author.id,
+        sample.title,
+        sample.body,
+        sample.category,
+        sample.cover,
+        sample.views,
+        sample.likes,
+      );
+  }
+
+  console.log(`Seeded ${samples.length} sample articles`);
 }
 
 const REWARD_POINTS = {
@@ -1658,44 +1890,189 @@ app.get('/api/overview', authRequired, async (req, res) => {
   });
 });
 
-app.get('/api/articles', authRequired, async (_req, res) => {
-  const rows = await db
-    .prepare(
-      `SELECT a.*,
-              u.email AS author_email,
-              u.display_name AS author_display_name,
-              u.role AS author_role,
-              u.avatar_path AS author_avatar_path
-       FROM articles a
-       JOIN users u ON u.id = a.author_id
-       ORDER BY a.created_at DESC`,
-    )
-    .all();
-  res.json({ articles: rows.map(mapArticle) });
+app.get('/api/articles/meta', authRequired, async (_req, res) => {
+  res.json({
+    categories: ARTICLE_CATEGORIES,
+    covers: ARTICLE_COVERS,
+  });
 });
 
-app.post('/api/articles', authRequired, async (req, res) => {
+app.get('/api/articles', authRequired, async (req, res) => {
+  const sort = String(req.query.sort || 'recent').toLowerCase();
+  const category = String(req.query.category || '').trim();
+  let orderBy = 'a.created_at DESC';
+  if (sort === 'liked' || sort === 'most_liked') {
+    orderBy = 'a.likes DESC, a.created_at DESC';
+  } else if (sort === 'read' || sort === 'most_read') {
+    orderBy = 'a.views DESC, a.created_at DESC';
+  } else if (sort === 'rising') {
+    // Rising: high views relative to age (recent velocity)
+    orderBy =
+      db.driver === 'postgres'
+        ? `(a.views::float / GREATEST(EXTRACT(EPOCH FROM (NOW() - a.created_at)) / 3600.0, 1)) DESC, a.views DESC`
+        : `(CAST(a.views AS REAL) / CASE
+             WHEN (julianday('now') - julianday(a.created_at)) * 24.0 < 1 THEN 1
+             ELSE (julianday('now') - julianday(a.created_at)) * 24.0
+           END) DESC, a.views DESC`;
+  }
+
+  const params = [];
+  let where = '';
+  if (category && category !== 'All Articles' && ARTICLE_CATEGORIES.includes(category)) {
+    where = ' WHERE a.category = ?';
+    params.push(category);
+  }
+
+  const rows = await db
+    .prepare(`${articleSelectSql(req.user.id)}${where} ORDER BY ${orderBy}`)
+    .all(...params);
+
+  res.json({
+    articles: await Promise.all(
+      rows.map((row) => mapArticle(row, req.user.id, { includeAttachments: false })),
+    ),
+    categories: ARTICLE_CATEGORIES,
+    covers: ARTICLE_COVERS,
+  });
+});
+
+app.get('/api/articles/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+
+  await db
+    .prepare(`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ?`)
+    .run(id);
+
+  const row = await fetchArticleRow(id, req.user.id);
+  if (!row) return res.status(404).json({ error: 'Article not found' });
+  res.json({ article: await mapArticle(row, req.user.id) });
+});
+
+app.post('/api/articles', authRequired, upload.array('files', 5), async (req, res) => {
   const title = String(req.body?.title || '').trim().slice(0, 160);
   const { html: body, plain } = normalizeBody(req.body?.body);
+  const category = normalizeArticleCategory(req.body?.category);
+  const coverImage = normalizeArticleCover(req.body?.coverImage);
   if (!title) return res.status(400).json({ error: 'Title required' });
   if (!plain) return res.status(400).json({ error: 'Article body required' });
+  if (!category) {
+    return res.status(400).json({
+      error: `Category required (${ARTICLE_CATEGORIES.join(', ')})`,
+    });
+  }
 
-  const result = await db
-    .prepare(`INSERT INTO articles (author_id, title, body) VALUES (?, ?, ?)`)
-    .run(req.user.id, title, body);
-  const row = await db
+  const create = db.transaction(async () => {
+    const result = await db
+      .prepare(
+        `INSERT INTO articles
+           (author_id, title, body, category, cover_image, views, likes)
+         VALUES (?, ?, ?, ?, ?, 0, 0)`,
+      )
+      .run(req.user.id, title, body, category, coverImage);
+    const articleId = result.lastInsertRowid;
+    await saveArticleAttachments({ articleId, files: req.files || [] });
+    return articleId;
+  });
+
+  const articleId = await create();
+  const row = await fetchArticleRow(articleId, req.user.id);
+  res.status(201).json({ article: await mapArticle(row, req.user.id) });
+});
+
+app.post('/api/articles/:id/like', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const existing = await db
+    .prepare(`SELECT * FROM articles WHERE id = ?`)
+    .get(id);
+  if (!existing) return res.status(404).json({ error: 'Article not found' });
+
+  const mine = await db
     .prepare(
-      `SELECT a.*,
-              u.email AS author_email,
-              u.display_name AS author_display_name,
-              u.role AS author_role,
-              u.avatar_path AS author_avatar_path
-       FROM articles a
-       JOIN users u ON u.id = a.author_id
-       WHERE a.id = ?`,
+      `SELECT 1 AS ok FROM article_likes WHERE article_id = ? AND user_id = ?`,
     )
-    .get(result.lastInsertRowid);
-  res.status(201).json({ article: mapArticle(row) });
+    .get(id, req.user.id);
+
+  if (mine) {
+    await db
+      .prepare(`DELETE FROM article_likes WHERE article_id = ? AND user_id = ?`)
+      .run(id, req.user.id);
+    await db
+      .prepare(
+        db.driver === 'postgres'
+          ? `UPDATE articles SET likes = GREATEST(COALESCE(likes, 0) - 1, 0) WHERE id = ?`
+          : `UPDATE articles SET likes = MAX(COALESCE(likes, 0) - 1, 0) WHERE id = ?`,
+      )
+      .run(id);
+  } else {
+    await db
+      .prepare(`INSERT INTO article_likes (user_id, article_id) VALUES (?, ?)`)
+      .run(req.user.id, id);
+    await db
+      .prepare(`UPDATE articles SET likes = COALESCE(likes, 0) + 1 WHERE id = ?`)
+      .run(id);
+  }
+
+  const row = await fetchArticleRow(id, req.user.id);
+  res.json({ article: await mapArticle(row, req.user.id) });
+});
+
+app.post('/api/articles/:id/bookmark', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const existing = await db
+    .prepare(`SELECT id FROM articles WHERE id = ?`)
+    .get(id);
+  if (!existing) return res.status(404).json({ error: 'Article not found' });
+
+  const mine = await db
+    .prepare(
+      `SELECT 1 AS ok FROM article_bookmarks WHERE article_id = ? AND user_id = ?`,
+    )
+    .get(id, req.user.id);
+
+  if (mine) {
+    await db
+      .prepare(
+        `DELETE FROM article_bookmarks WHERE article_id = ? AND user_id = ?`,
+      )
+      .run(id, req.user.id);
+  } else {
+    await db
+      .prepare(
+        `INSERT INTO article_bookmarks (user_id, article_id) VALUES (?, ?)`,
+      )
+      .run(req.user.id, id);
+  }
+
+  const row = await fetchArticleRow(id, req.user.id);
+  res.json({ article: await mapArticle(row, req.user.id) });
+});
+
+app.get('/api/articles/:id/download', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  const row = await fetchArticleRow(id, req.user.id);
+  if (!row) return res.status(404).json({ error: 'Article not found' });
+  const article = await mapArticle(row, req.user.id);
+  const plain = plainTextFromHtml(article.body);
+  const lines = [
+    article.title,
+    `Category: ${article.category}`,
+    `Author: ${article.author.displayName}`,
+    `Date: ${article.createdAt}`,
+    `Views: ${article.views}  Likes: ${article.likes}`,
+    '',
+    plain,
+  ];
+  const filename = `${String(article.title)
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80) || 'article'}.txt`;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="${filename}"`,
+  );
+  res.send(lines.join('\n'));
 });
 
 app.delete('/api/articles/:id', authRequired, async (req, res) => {
@@ -1708,6 +2085,9 @@ app.delete('/api/articles/:id', authRequired, async (req, res) => {
   ) {
     return res.status(403).json({ error: 'Not allowed to delete this article' });
   }
+  await db.prepare('DELETE FROM article_attachments WHERE article_id = ?').run(id);
+  await db.prepare('DELETE FROM article_likes WHERE article_id = ?').run(id);
+  await db.prepare('DELETE FROM article_bookmarks WHERE article_id = ?').run(id);
   await db.prepare('DELETE FROM articles WHERE id = ?').run(id);
   res.json({ ok: true });
 });
@@ -1793,4 +2173,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.listen(PORT, () => {
   console.log(`Discussions App API listening on http://localhost:${PORT}`);
   console.log(`Database storage: ${db.driver}`);
+  seedSampleArticles().catch((err) => {
+    console.warn('Sample article seed skipped:', err.message);
+  });
 });

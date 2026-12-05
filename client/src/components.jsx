@@ -68,7 +68,11 @@ export function MentionBody({ text, mentions = [] }) {
 }
 
 async function fetchAttachmentBlob(a, { inline }) {
-  const res = await fetch(api.attachmentUrl(a.id, { inline }), {
+  const url =
+    a.source === 'article'
+      ? api.articleAttachmentUrl(a.id, { inline })
+      : api.attachmentUrl(a.id, { inline });
+  const res = await fetch(url, {
     headers: { Authorization: `Bearer ${getToken()}` },
   });
   if (!res.ok) throw new Error('Could not open file');

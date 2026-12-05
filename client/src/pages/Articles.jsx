@@ -1,29 +1,113 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, getToken } from '../api';
 import { useAuth } from '../AuthContext';
-import { formatWhen, MentionBody } from '../components';
-import { ChatBubblesArt } from '../illustrations';
+import { snippetText } from '../components';
+import {
+  IconArrowRight,
+  IconBook,
+  IconBookmark,
+  IconBookmarkFilled,
+  IconBriefcase,
+  IconBulb,
+  IconCalendar,
+  IconEye,
+  IconFlame,
+  IconGradCap,
+  IconHeart,
+  IconLaptop,
+  IconMore,
+  IconPaperclip,
+  IconPlus,
+  IconRising,
+  IconSpark,
+} from '../icons';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
 
+const TRENDING = [
+  { id: 'liked', label: 'Most Liked', icon: IconHeart, sort: 'liked' },
+  { id: 'read', label: 'Most Read', icon: IconEye, sort: 'read' },
+  { id: 'rising', label: 'Rising Topics', icon: IconRising, sort: 'rising' },
+];
+
+const CATEGORY_META = [
+  { id: 'All Articles', label: 'All Articles', icon: null },
+  { id: 'Technology', label: 'Technology', icon: IconLaptop },
+  { id: 'Lifestyle', label: 'Lifestyle', icon: IconHeart },
+  { id: 'Learning', label: 'Learning', icon: IconGradCap },
+  { id: 'Career', label: 'Career', icon: IconBriefcase },
+  { id: 'Innovation', label: 'Innovation', icon: IconBulb },
+  { id: 'Other', label: 'Other', icon: IconSpark },
+];
+
+const DEFAULT_COVERS = [
+  '/covers/cover-1.svg',
+  '/covers/cover-2.svg',
+  '/covers/cover-3.svg',
+  '/covers/cover-4.svg',
+  '/covers/cover-5.svg',
+];
+
+function formatArticleDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`);
+  return d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatCount(n) {
+  const value = Number(n) || 0;
+  if (value >= 1000) {
+    const k = value / 1000;
+    return `${k >= 10 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, '')}K`;
+  }
+  return String(value);
+}
+
 export default function Articles() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const fileRef = useRef(null);
+  const menuRef = useRef(null);
+
   const [articles, setArticles] = useState([]);
+  const [covers, setCovers] = useState(DEFAULT_COVERS);
+  const [users, setUsers] = useState([]);
+  const [trending, setTrending] = useState('liked');
+  const [category, setCategory] = useState('All Articles');
+  const [showComposer, setShowComposer] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [users, setUsers] = useState([]);
+  const [articleCategory, setArticleCategory] = useState('Technology');
+  const [coverImage, setCoverImage] = useState(DEFAULT_COVERS[0]);
+  const [files, setFiles] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [showComposer, setShowComposer] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  const sort = useMemo(
+    () => TRENDING.find((t) => t.id === trending)?.sort || 'liked',
+    [trending],
+  );
 
   async function load() {
-    const [{ articles: next }, { users: directory }] = await Promise.all([
-      api.listArticles(),
-      api.listUsers(),
-    ]);
+    const params = { sort };
+    if (category && category !== 'All Articles') params.category = category;
+    const [{ articles: next, covers: nextCovers }, { users: directory }] =
+      await Promise.all([api.listArticles(params), api.listUsers()]);
     setArticles(next);
+    if (nextCovers?.length) {
+      setCovers(nextCovers);
+      setCoverImage((prev) =>
+        nextCovers.includes(prev) ? prev : nextCovers[0],
+      );
+    }
     setUsers(directory);
   }
 
@@ -31,6 +115,7 @@ export default function Articles() {
     let cancelled = false;
     (async () => {
       try {
+        setLoading(true);
         await load();
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -41,6 +126,15 @@ export default function Articles() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort, category]);
+
+  useEffect(() => {
+    function onDocClick(e) {
+      if (!menuRef.current?.contains(e.target)) setOpenMenuId(null);
+    }
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
   }, []);
 
   async function onPublish(e) {
@@ -50,11 +144,27 @@ export default function Articles() {
       setError('Title and body are required');
       return;
     }
+    if (!articleCategory) {
+      setError('Please select a category');
+      return;
+    }
     setBusy(true);
     try {
-      await api.createArticle({ title: title.trim(), body });
+      const fd = new FormData();
+      fd.append('title', title.trim());
+      fd.append('body', body);
+      fd.append('category', articleCategory);
+      fd.append('coverImage', coverImage);
+      if (files) {
+        for (const f of files) fd.append('files', f);
+      }
+      await api.createArticle(fd);
       setTitle('');
       setBody('');
+      setArticleCategory('Technology');
+      setCoverImage(covers[0] || DEFAULT_COVERS[0]);
+      setFiles(null);
+      if (fileRef.current) fileRef.current.value = '';
       setShowComposer(false);
       await load();
     } catch (err) {
@@ -68,7 +178,39 @@ export default function Articles() {
     if (!window.confirm('Delete this article?')) return;
     try {
       await api.deleteArticle(id);
+      setOpenMenuId(null);
       await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function onBookmark(article) {
+    try {
+      const { article: next } = await api.bookmarkArticle(article.id);
+      setArticles((list) =>
+        list.map((a) => (a.id === next.id ? { ...a, ...next } : a)),
+      );
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function downloadArticle(article) {
+    try {
+      const res = await fetch(api.downloadArticleUrl(article.id), {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${article.title.slice(0, 60)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (err) {
       setError(err.message);
     }
@@ -78,17 +220,16 @@ export default function Articles() {
     <div className="page articles-page">
       <section className="home-hero page-hero articles-hero">
         <div className="home-hero-copy">
-          <h1 className="page-hero-title">Articles / Blog</h1>
+          <span className="articles-hero-badge">
+            <IconBook size={14} /> Articles &amp; Blog
+          </span>
+          <h1 className="articles-hero-title">
+            Share Knowledge, <span className="hero-accent">Inspire Others</span>
+            <span className="hero-spark" aria-hidden="true" />
+          </h1>
           <p className="muted hero-sub">
-            Publish what you learned. Short write-ups earn reward points and help the team.
+            Read insightful articles, share your ideas and learn something new.
           </p>
-          <button
-            type="button"
-            className="page-hero-cta"
-            onClick={() => setShowComposer((v) => !v)}
-          >
-            {showComposer ? 'Cancel' : 'Write article'}
-          </button>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
           <img
@@ -100,6 +241,79 @@ export default function Articles() {
           />
         </div>
       </section>
+
+      <div className="articles-trending" role="tablist" aria-label="Trending topics">
+        <span className="articles-trending-label">
+          <IconFlame size={16} /> Trending Topics:
+        </span>
+        <div className="articles-trending-tabs">
+          {TRENDING.map((tab, index) => {
+            const Icon = tab.icon;
+            const active = trending === tab.id;
+            return (
+              <span key={tab.id} className="articles-trending-item">
+                {index > 0 && <span className="articles-trending-divider" />}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`articles-trend-btn${active ? ' active' : ''}`}
+                  onClick={() => setTrending(tab.id)}
+                >
+                  <Icon size={15} /> {tab.label}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="articles-toolbar">
+        <div className="articles-categories" role="tablist" aria-label="Categories">
+          {CATEGORY_META.map((cat) => {
+            const Icon = cat.icon;
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`articles-cat-chip${active ? ' active' : ''}`}
+                onClick={() => setCategory(cat.id)}
+              >
+                {Icon ? <Icon size={14} /> : null}
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="articles-toolbar-actions">
+          <button
+            type="button"
+            className="articles-attach-btn"
+            onClick={() => {
+              setShowComposer(true);
+              setTimeout(() => fileRef.current?.click(), 0);
+            }}
+          >
+            <IconPaperclip size={15} /> Attach File
+          </button>
+          <button
+            type="button"
+            className="articles-write-btn"
+            onClick={() => setShowComposer((v) => !v)}
+          >
+            {showComposer ? (
+              'Cancel'
+            ) : (
+              <>
+                <IconPlus size={15} /> Write Article
+              </>
+            )}
+          </button>
+        </div>
+      </div>
 
       {showComposer && (
         <form onSubmit={onPublish} className="stack composer article-composer">
@@ -114,6 +328,36 @@ export default function Articles() {
             />
           </label>
           <label>
+            Category
+            <select
+              value={articleCategory}
+              onChange={(e) => setArticleCategory(e.target.value)}
+              required
+            >
+              {CATEGORY_META.filter((c) => c.id !== 'All Articles').map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="cover-picker">
+            <legend>Cover image</legend>
+            <div className="cover-picker-grid">
+              {covers.map((src) => (
+                <button
+                  key={src}
+                  type="button"
+                  className={`cover-option${coverImage === src ? ' selected' : ''}`}
+                  onClick={() => setCoverImage(src)}
+                  aria-pressed={coverImage === src}
+                >
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label>
             Body
             <RichTextEditor
               value={body}
@@ -124,6 +368,31 @@ export default function Articles() {
               placeholder="Share a short write-up…"
             />
           </label>
+          <div className="articles-file-label">
+            <span className="articles-file-row">
+              <IconPaperclip size={15} /> Attachments
+            </span>
+            <div className="articles-file-input-wrap">
+              <button
+                type="button"
+                className="articles-file-btn"
+                onClick={() => fileRef.current?.click()}
+              >
+                Choose files
+              </button>
+              <span className="muted">
+                {files?.length
+                  ? `${files.length} file${files.length === 1 ? '' : 's'} selected`
+                  : 'No file chosen'}
+              </span>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                onChange={(e) => setFiles(e.target.files)}
+              />
+            </div>
+          </div>
           {error && <p className="error">{error}</p>}
           <button type="submit" disabled={busy}>
             {busy ? 'Publishing…' : 'Publish (+15 pts)'}
@@ -131,40 +400,128 @@ export default function Articles() {
         </form>
       )}
 
+      {error && !showComposer && <p className="error">{error}</p>}
       {loading && <p className="muted">Loading…</p>}
       {!loading && articles.length === 0 && (
         <div className="mine-empty articles-empty">
-          <div className="mine-empty-art" aria-hidden="true">
-            <ChatBubblesArt className="mine-bubbles-svg" />
-          </div>
           <p className="mine-empty-title">No articles yet</p>
           <p className="muted">Be the first to publish a short blog post.</p>
         </div>
       )}
 
-      <ul className="article-list">
+      <ul className="article-feed">
         {articles.map((article) => {
-          const canDelete =
-            user?.role === 'admin' || Number(user?.id) === Number(article.author.id);
+          const canManage =
+            user?.role === 'admin' ||
+            Number(user?.id) === Number(article.author.id);
           return (
-            <li key={article.id} className="article-card">
-              <div className="article-card-head">
-                <UserChip user={article.author} />
-                <span className="muted">{formatWhen(article.createdAt)}</span>
+            <li key={article.id} className="article-feed-card">
+              <div className="article-cover-wrap">
+                <img
+                  className="article-cover"
+                  src={article.coverImage || DEFAULT_COVERS[0]}
+                  alt=""
+                />
               </div>
-              <h2>{article.title}</h2>
-              <MentionBody text={article.body} />
-              {canDelete && (
+              <div className="article-feed-body">
+                <span className="article-cat-tag">{article.category}</span>
+                <h2 className="article-feed-title">{article.title}</h2>
+                <p className="article-excerpt muted">
+                  {snippetText(article.body, 140)}
+                </p>
+                <div className="article-meta-row">
+                  <UserChip user={article.author} />
+                  <span className="article-meta-item">
+                    <IconCalendar size={14} />
+                    {formatArticleDate(article.createdAt)}
+                  </span>
+                  <span className="article-meta-item">
+                    <IconEye size={14} />
+                    {formatCount(article.views)} views
+                  </span>
+                  <span className="article-meta-item">
+                    <IconHeart size={14} />
+                    {formatCount(article.likes)} likes
+                  </span>
+                </div>
+              </div>
+              <div className="article-feed-actions">
+                <Link
+                  to={`/articles/${article.id}`}
+                  className="article-read-more"
+                >
+                  Read More <IconArrowRight size={14} />
+                </Link>
                 <button
                   type="button"
-                  className="linkish"
+                  className={`article-icon-btn${article.bookmarked ? ' active' : ''}`}
+                  aria-label={article.bookmarked ? 'Remove bookmark' : 'Save article'}
                   onClick={() => {
-                    void onDelete(article.id);
+                    void onBookmark(article);
                   }}
                 >
-                  Delete
+                  {article.bookmarked ? (
+                    <IconBookmarkFilled size={16} />
+                  ) : (
+                    <IconBookmark size={16} />
+                  )}
                 </button>
-              )}
+                <div
+                  className="article-menu-wrap"
+                  ref={openMenuId === article.id ? menuRef : null}
+                >
+                  <button
+                    type="button"
+                    className="article-icon-btn"
+                    aria-label="Article menu"
+                    aria-expanded={openMenuId === article.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId((id) =>
+                        id === article.id ? null : article.id,
+                      );
+                    }}
+                  >
+                    <IconMore size={16} />
+                  </button>
+                  {openMenuId === article.id && (
+                    <div className="article-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          navigate(`/articles/${article.id}`);
+                        }}
+                      >
+                        Open
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          void downloadArticle(article);
+                        }}
+                      >
+                        Download
+                      </button>
+                      {canManage && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="danger"
+                          onClick={() => {
+                            void onDelete(article.id);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             </li>
           );
         })}
@@ -172,3 +529,5 @@ export default function Articles() {
     </div>
   );
 }
+
+export { formatArticleDate, formatCount, DEFAULT_COVERS };
