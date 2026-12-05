@@ -32,20 +32,18 @@ export function IconMessageBox({ size = 18 }) {
 export function IconAt({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9.25" fill="#F3EAF7" stroke="#79558C" strokeWidth="1.6" />
-      <path
-        d="M12 7.6a4.4 4.4 0 1 0 4.2 5.7"
-        stroke="#79558C"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="12" r="2.15" stroke="#79558C" strokeWidth="1.7" />
-      <path
-        d="M16.2 13.3c.15 1.35-.35 2.7-1.7 3.35"
-        stroke="#E6D18A"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
+      <circle cx="12" cy="12" r="10" fill="#79558C" />
+      <text
+        x="12"
+        y="16.2"
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fontFamily="system-ui,Segoe UI,sans-serif"
+        fill="#E6D18A"
+      >
+        @
+      </text>
     </svg>
   );
 }
