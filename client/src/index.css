@@ -2295,16 +2295,19 @@ textarea { resize: vertical; }
   z-index: 1;
 }
 .hero-desk-svg,
-.page-hero-art {
+.page-hero-art,
+.hero-illustration {
   width: min(168px, 100%);
   max-height: 118px;
   height: auto;
   display: block;
+  object-fit: contain;
   filter: drop-shadow(0 8px 16px rgba(95, 64, 110, 0.14));
   animation: hero-float 4.5s ease-in-out infinite;
 }
 .page-hero .hero-desk-svg,
-.page-hero .page-hero-art {
+.page-hero .page-hero-art,
+.page-hero .hero-illustration {
   width: min(156px, 100%);
   max-height: 110px;
 }
@@ -2803,8 +2806,10 @@ textarea { resize: vertical; }
   }
   .hero-desk-svg,
   .page-hero-art,
+  .hero-illustration,
   .page-hero .hero-desk-svg,
-  .page-hero .page-hero-art {
+  .page-hero .page-hero-art,
+  .page-hero .hero-illustration {
     width: min(120px, 28vw);
     max-height: 88px;
   }

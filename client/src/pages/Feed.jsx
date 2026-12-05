@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { IconBookmark, IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
-import { ChatBubblesArt, DeskScene } from '../illustrations';
+import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
@@ -189,7 +189,13 @@ export default function Feed() {
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <DeskScene className="hero-desk-svg" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-home-desk.png"
+            alt=""
+            width={340}
+            height={340}
+          />
         </div>
         <div className="feed-search-bar hero-search">
           <label className="feed-search-wrap">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, MentionBody } from '../components';
-import { BlogScene, ChatBubblesArt } from '../illustrations';
+import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
@@ -91,7 +91,13 @@ export default function Articles() {
           </button>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <BlogScene className="hero-desk-svg page-hero-art" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-articles-book.png"
+            alt=""
+            width={340}
+            height={340}
+          />
         </div>
       </section>
 

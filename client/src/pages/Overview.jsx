@@ -10,7 +10,6 @@ import {
   IconPlus,
   IconSpark,
 } from '../icons';
-import { DeskScene } from '../illustrations';
 
 export default function Overview() {
   const { user } = useAuth();
@@ -54,7 +53,13 @@ export default function Overview() {
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <DeskScene className="hero-desk-svg" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-home-desk.png"
+            alt=""
+            width={340}
+            height={340}
+          />
         </div>
       </section>
 

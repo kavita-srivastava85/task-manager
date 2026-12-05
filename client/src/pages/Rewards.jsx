@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { TrophyScene } from '../illustrations';
 
 export default function Rewards() {
   const [data, setData] = useState(null);
@@ -43,7 +42,13 @@ export default function Rewards() {
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
-          <TrophyScene className="hero-desk-svg page-hero-art" />
+          <img
+            className="hero-illustration"
+            src="/heroes/hero-rewards-trophy.png"
+            alt=""
+            width={342}
+            height={340}
+          />
         </div>
       </section>
 
