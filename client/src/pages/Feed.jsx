@@ -353,7 +353,7 @@ export default function Feed() {
             <h2 className="center-recent-title">
               {isSearching ? 'Search results' : 'Recent Discussions'}
             </h2>
-            <Link to="/overview" className="view-all-link">
+            <Link to="/home" className="view-all-link">
               View All →
             </Link>
           </div>

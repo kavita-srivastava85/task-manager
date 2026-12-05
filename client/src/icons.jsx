@@ -11,6 +11,61 @@ export function IconChat({ size = 18 }) {
   );
 }
 
+/** Colorful filled message bubble for My Activity → Replied */
+export function IconMessageBox({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 5.2A2.7 2.7 0 0 1 7.2 2.5h9.6A2.7 2.7 0 0 1 19.5 5.2v7.1a2.7 2.7 0 0 1-2.7 2.7H10.2l-4.2 3.4c-.75.6-1.85.08-1.85-.9V5.2Z"
+        fill="#79558C"
+      />
+      <path
+        d="M8 8.2h8M8 11.2h5.5"
+        stroke="#E6D18A"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** @ mention glyph for My Activity → Mentions */
+export function IconAt({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.25" fill="#F3EAF7" stroke="#79558C" strokeWidth="1.6" />
+      <path
+        d="M12 7.6a4.4 4.4 0 1 0 4.2 5.7"
+        stroke="#79558C"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="12" r="2.15" stroke="#79558C" strokeWidth="1.7" />
+      <path
+        d="M16.2 13.3c.15 1.35-.35 2.7-1.7 3.35"
+        stroke="#E6D18A"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Filled red heart for My Activity → Likes received */
+export function IconHeartFilled({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20Z"
+        fill="#E11D48"
+        stroke="#BE123C"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function IconUsers({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">

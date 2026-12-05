@@ -26,7 +26,7 @@ function Protected({ children, adminOnly = false }) {
   }
   if (!user) return <Navigate to="/" replace />;
   if (adminOnly && user.role !== 'admin') {
-    return <Navigate to="/discussions" replace />;
+    return <Navigate to="/home" replace />;
   }
   return (
     <Shell user={user} onLogout={logout}>
@@ -57,13 +57,14 @@ export default function App() {
             }
           />
           <Route
-            path="/overview"
+            path="/home"
             element={
               <Protected>
                 <Overview />
               </Protected>
             }
           />
+          <Route path="/overview" element={<Navigate to="/home" replace />} />
           <Route
             path="/articles"
             element={
@@ -89,7 +90,7 @@ export default function App() {
               </Protected>
             }
           />
-          <Route path="/account" element={<Navigate to="/discussions" replace />} />
+          <Route path="/account" element={<Navigate to="/home" replace />} />
           <Route
             path="/profile/:id"
             element={

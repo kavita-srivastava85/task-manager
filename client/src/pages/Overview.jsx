@@ -4,9 +4,12 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import {
+  IconAt,
   IconChat,
   IconCheck,
   IconHeart,
+  IconHeartFilled,
+  IconMessageBox,
   IconPlus,
   IconSpark,
 } from '../icons';
@@ -34,7 +37,7 @@ export default function Overview() {
     };
   }, []);
 
-  if (loading) return <p className="muted">Loading overview…</p>;
+  if (loading) return <p className="muted">Loading home…</p>;
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
 
@@ -64,7 +67,7 @@ export default function Overview() {
       </section>
 
       <div className="stat-row">
-        <div className="stat-card purple">
+        <div className="stat-card open">
           <IconChat size={20} />
           <div>
             <strong>{stats.openCount}</strong>
@@ -157,13 +160,13 @@ export default function Overview() {
           <h2>My Activity</h2>
           <ul className="activity-list">
             <li>
-              <IconChat size={16} /> Replied in <strong>{stats.repliedCount}</strong>
+              <IconMessageBox size={18} /> Replied in <strong>{stats.repliedCount}</strong>
             </li>
             <li>
-              <IconSpark size={16} /> Mentions <strong>{stats.mentionCount}</strong>
+              <IconAt size={18} /> Mentions <strong>{stats.mentionCount}</strong>
             </li>
             <li>
-              <IconHeart size={16} /> Likes received <strong>{stats.likesReceived}</strong>
+              <IconHeartFilled size={18} /> Likes received <strong>{stats.likesReceived}</strong>
             </li>
           </ul>
           <h2 className="subhead">My Discussions</h2>

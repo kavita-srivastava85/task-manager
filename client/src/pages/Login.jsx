@@ -4,6 +4,6 @@ import { useAuth } from '../AuthContext';
 /** Legacy /login and /admin/login routes funnel into the single entry at `/`. */
 export default function Login() {
   const { user } = useAuth();
-  if (user) return <Navigate to="/discussions" replace />;
+  if (user) return <Navigate to="/home" replace />;
   return <Navigate to="/" replace />;
 }

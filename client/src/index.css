@@ -2547,9 +2547,25 @@ textarea { resize: vertical; }
   font-size: 0.86rem;
   font-weight: 650;
 }
-.stat-card.purple { color: var(--accent-deep); background: #F3EAF7; border-color: var(--highlight); border-width: var(--highlight-width); }
-.stat-card.yellow { color: #8a7340; background: #faf3d8; border-color: var(--highlight); border-width: var(--highlight-width); }
-.stat-card.green { color: #047857; background: #d1fae5; border-color: #a7f3d0; }
+/* Open: warm Soft Yellow + Soft Plum wash (brighter than the old dull purple) */
+.stat-card.open {
+  color: #6b4820;
+  background: linear-gradient(145deg, #fff6d4 0%, #f0d98a 55%, #e8c9a8 100%);
+  border-color: var(--highlight);
+  border-width: var(--highlight-width);
+}
+.stat-card.yellow {
+  color: #8a7340;
+  background: #faf3d8;
+  border-color: var(--highlight);
+  border-width: var(--highlight-width);
+}
+.stat-card.green {
+  color: #047857;
+  background: linear-gradient(145deg, #e8f8ef 0%, #d1fae5 100%);
+  border-color: var(--highlight);
+  border-width: var(--highlight-width);
+}
 .overview-start {
   width: auto;
   align-self: center;

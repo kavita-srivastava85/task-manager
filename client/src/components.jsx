@@ -217,19 +217,19 @@ export function Shell({ user, onLogout, children }) {
         <BrandMark />
         <nav className="topbar-nav" aria-label="Primary">
           <NavLink
+            to="/home"
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            <IconSpark size={16} />
+            Home
+          </NavLink>
+          <NavLink
             to="/discussions"
             end
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
           >
             <IconChat size={16} />
-            Home
-          </NavLink>
-          <NavLink
-            to="/overview"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            <IconSpark size={16} />
-            Overview
+            Discussion
           </NavLink>
           <NavLink
             to="/articles"

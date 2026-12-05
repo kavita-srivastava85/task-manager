@@ -45,7 +45,7 @@ export default function Employees() {
     };
   }, [isAdmin]);
 
-  if (!isAdmin) return <Navigate to="/discussions" replace />;
+  if (!isAdmin) return <Navigate to="/home" replace />;
 
   async function refreshEmployees() {
     const { employees: next } = await api.listEmployees();
