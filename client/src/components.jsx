@@ -220,41 +220,64 @@ export function Shell({ user, onLogout, children }) {
       <header className="topbar">
         <BrandMark />
         <nav className="topbar-nav" aria-label="Primary">
-          <NavLink
-            to="/home"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            <IconSpark size={16} />
-            Home
-          </NavLink>
-          <NavLink
-            to="/discussions"
-            end
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            <IconChat size={16} />
-            Discussion
-          </NavLink>
-          <NavLink
-            to="/articles"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            <IconPaperclip size={16} />
-            Articles
-          </NavLink>
-          <NavLink
-            to="/rewards"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            <IconSpark size={16} />
-            Rewards
-          </NavLink>
+          <div className="topbar-nav-pill" role="presentation">
+            <NavLink
+              to="/home"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <img className="nav-clay-icon" src="/nav/nav-home.png" alt="" width={22} height={22} />
+              Home
+            </NavLink>
+            <span className="nav-sep" aria-hidden="true" />
+            <NavLink
+              to="/discussions"
+              end
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <img
+                className="nav-clay-icon"
+                src="/nav/nav-discussion.png"
+                alt=""
+                width={22}
+                height={22}
+              />
+              Discussion
+            </NavLink>
+            <span className="nav-sep" aria-hidden="true" />
+            <NavLink
+              to="/articles"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <img
+                className="nav-clay-icon"
+                src="/nav/nav-articles.png"
+                alt=""
+                width={22}
+                height={22}
+              />
+              Articles
+            </NavLink>
+            <span className="nav-sep" aria-hidden="true" />
+            <NavLink
+              to="/rewards"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              <img
+                className="nav-clay-icon"
+                src="/nav/nav-rewards.png"
+                alt=""
+                width={22}
+                height={22}
+              />
+              Rewards
+            </NavLink>
+          </div>
           {isAdmin && (
             <>
               <NavLink
                 to="/admin/employees"
                 className={({ isActive }) =>
-                  `nav-link${isActive ? ' active' : ''}`
+                  `nav-link nav-link-admin${isActive ? ' active' : ''}`
                 }
               >
                 <IconShield size={16} />
@@ -263,7 +286,7 @@ export function Shell({ user, onLogout, children }) {
               <NavLink
                 to="/discussions"
                 className={({ isActive }) =>
-                  `nav-link${isActive ? ' active' : ''}`
+                  `nav-link nav-link-admin${isActive ? ' active' : ''}`
                 }
               >
                 <IconUsers size={16} />
