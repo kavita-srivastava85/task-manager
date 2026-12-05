@@ -116,6 +116,98 @@ export function DeskScene({ className = '' }) {
   );
 }
 
+/** Compact blog/article hero — open book + soft plum pages. */
+export function BlogScene({ className = '' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 220 150"
+      width="220"
+      height="150"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <ellipse cx="112" cy="118" rx="78" ry="16" fill="#e5d8ee" opacity="0.55" />
+      <ellipse cx="148" cy="42" rx="46" ry="34" fill="#ede0f3" opacity="0.8" />
+      {/* open book */}
+      <path
+        d="M28 42c22-14 48-18 70-10v78c-24-6-50-2-70 12V42Z"
+        fill="#ffffff"
+        stroke="#c9b5d4"
+        strokeWidth="2"
+      />
+      <path
+        d="M192 42c-22-14-48-18-70-10v78c24-6 50-2 70 12V42Z"
+        fill="#F3EAF7"
+        stroke="#ad8fbc"
+        strokeWidth="2"
+      />
+      <path d="M98 32v78" stroke="#79558C" strokeWidth="3" strokeLinecap="round" />
+      <path d="M44 58h36M44 70h30M44 82h34" stroke="#c9b5d4" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M140 58h36M140 70h28M140 82h32" stroke="#ad8fbc" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+      {/* soft yellow bookmark */}
+      <path d="M98 28l8-12 8 12v22l-8-5-8 5V28Z" fill="#E6D18A" />
+      <circle cx="168" cy="28" r="10" fill="#79558C" opacity="0.9" />
+      <path d="M163 28h10M168 23v10" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Trophy hero for Rewards — Soft Plum cup with Soft Yellow accent. */
+export function TrophyScene({ className = '' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 200 160"
+      width="200"
+      height="160"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <ellipse cx="100" cy="138" rx="62" ry="12" fill="#e5d8ee" opacity="0.55" />
+      <ellipse cx="138" cy="36" rx="40" ry="28" fill="#ede0f3" opacity="0.75" />
+      {/* cup */}
+      <path
+        d="M62 28h76c2 28 0 48-14 64H76C62 76 60 56 62 28Z"
+        fill="url(#trophyCup)"
+        stroke="#5f406e"
+        strokeWidth="1.6"
+      />
+      <path d="M70 34h60" stroke="#E6D18A" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      {/* handles */}
+      <path
+        d="M62 40c-16 2-22 18-14 30 6 10 16 12 22 10"
+        stroke="#9470a6"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M138 40c16 2 22 18 14 30-6 10-16 12-22 10"
+        stroke="#9470a6"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* stem + base */}
+      <rect x="92" y="92" width="16" height="18" rx="4" fill="#79558C" />
+      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#5f406e" />
+      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#9470a6" />
+      {/* spark */}
+      <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#E6D18A" />
+      <defs>
+        <linearGradient id="trophyCup" x1="62" y1="28" x2="138" y2="92" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ad8fbc" />
+          <stop offset="0.55" stopColor="#79558C" />
+          <stop offset="1" stopColor="#5f406e" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
 export function ChatBubblesArt({ className = '' }) {
   return (
     <svg

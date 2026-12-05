@@ -180,10 +180,11 @@ export default function Feed() {
     <div className="home-layout">
       <section className="home-hero">
         <div className="home-hero-copy">
-          <h1>
-            Welcome Back, <span className="hero-name">{user?.displayName || 'there'}!</span>
+          <h1 className="home-hero-title">
+            <span className="hero-greeting">Welcome Back,</span>
+            <span className="hero-name">{user?.displayName || 'there'}!</span>
           </h1>
-          <p className="muted">
+          <p className="muted hero-sub">
             Start a discussion, share updates, ask questions, or collaborate with your team.
           </p>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, MentionBody } from '../components';
-import { ChatBubblesArt } from '../illustrations';
+import { BlogScene, ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
@@ -76,17 +76,24 @@ export default function Articles() {
 
   return (
     <div className="page articles-page">
-      <div className="page-header-row">
-        <div>
-          <h1>Articles / Blog</h1>
-          <p className="muted">
-            Publish what you learned. Publishing earns reward points.
+      <section className="home-hero page-hero articles-hero">
+        <div className="home-hero-copy">
+          <h1 className="page-hero-title">Articles / Blog</h1>
+          <p className="muted hero-sub">
+            Publish what you learned. Short write-ups earn reward points and help the team.
           </p>
+          <button
+            type="button"
+            className="page-hero-cta"
+            onClick={() => setShowComposer((v) => !v)}
+          >
+            {showComposer ? 'Cancel' : 'Write article'}
+          </button>
         </div>
-        <button type="button" onClick={() => setShowComposer((v) => !v)}>
-          {showComposer ? 'Cancel' : 'Write article'}
-        </button>
-      </div>
+        <div className="home-hero-visual" aria-hidden="true">
+          <BlogScene className="hero-desk-svg page-hero-art" />
+        </div>
+      </section>
 
       {showComposer && (
         <form onSubmit={onPublish} className="stack composer article-composer">

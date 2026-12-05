@@ -45,10 +45,11 @@ export default function Overview() {
     <div className="overview-page">
       <section className="home-hero overview-hero">
         <div className="home-hero-copy">
-          <h1>
-            Welcome Back, <span className="hero-name">{user?.displayName}!</span>
+          <h1 className="home-hero-title">
+            <span className="hero-greeting">Welcome Back,</span>
+            <span className="hero-name">{user?.displayName}!</span>
           </h1>
-          <p className="muted">
+          <p className="muted hero-sub">
             Share ideas, ask questions, and discuss what matters with your team.
           </p>
         </div>
