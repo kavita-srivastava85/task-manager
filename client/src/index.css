@@ -2213,13 +2213,14 @@ textarea { resize: vertical; }
 }
 .home-hero {
   display: grid;
-  grid-template-columns: 1.15fr 0.7fr;
-  gap: 0.65rem 1rem;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 1rem;
   align-items: center;
+  /* Width constrained only — keep original tall/padding so the band feels full-height */
   width: min(820px, 100%);
   max-width: 100%;
-  padding: 0.85rem 1.05rem;
-  border-radius: 18px;
+  padding: 1.35rem 1.4rem;
+  border-radius: 24px;
   background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
   box-shadow: var(--shadow-soft);
@@ -2230,12 +2231,12 @@ textarea { resize: vertical; }
 .home-hero::after {
   content: '';
   position: absolute;
-  right: -36px;
-  top: -44px;
-  width: 150px;
-  height: 150px;
+  right: -40px;
+  top: -50px;
+  width: 220px;
+  height: 220px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(173, 143, 188, 0.32), transparent 70%);
+  background: radial-gradient(circle, rgba(173, 143, 188, 0.35), transparent 70%);
   pointer-events: none;
 }
 .home-hero-copy h1,
@@ -2285,21 +2286,21 @@ textarea { resize: vertical; }
 .home-hero-visual {
   display: grid;
   place-items: center;
-  min-height: 96px;
+  min-height: 150px;
   position: relative;
   z-index: 1;
 }
 .hero-desk-svg,
 .page-hero-art {
-  width: min(200px, 100%);
+  width: min(300px, 100%);
   height: auto;
   display: block;
-  filter: drop-shadow(0 10px 18px rgba(95, 64, 110, 0.14));
+  filter: drop-shadow(0 12px 24px rgba(95, 64, 110, 0.16));
   animation: hero-float 4.5s ease-in-out infinite;
 }
 .page-hero .hero-desk-svg,
 .page-hero .page-hero-art {
-  width: min(180px, 100%);
+  width: min(280px, 100%);
 }
 @keyframes hero-float {
   0%, 100% { transform: translateY(0); }
@@ -2792,12 +2793,6 @@ textarea { resize: vertical; }
   }
   .home-hero-visual {
     order: -1;
-    min-height: 0;
-  }
-  .page-hero .hero-desk-svg,
-  .page-hero .page-hero-art,
-  .hero-desk-svg {
-    width: min(160px, 70%);
   }
   .stat-row {
     grid-template-columns: 1fr 1fr;
@@ -2818,9 +2813,5 @@ textarea { resize: vertical; }
   }
   .page-header-row {
     flex-direction: column;
-  }
-  .home-hero,
-  .page-hero {
-    padding: 0.75rem 0.9rem;
   }
 }
