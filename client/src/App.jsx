@@ -14,6 +14,7 @@ import Profile from './pages/Profile';
 import Overview from './pages/Overview';
 import Articles from './pages/Articles';
 import Rewards from './pages/Rewards';
+import Thoughts from './pages/Thoughts';
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading, logout } = useAuth();
@@ -78,6 +79,14 @@ export default function App() {
             element={
               <Protected>
                 <Rewards />
+              </Protected>
+            }
+          />
+          <Route
+            path="/thoughts"
+            element={
+              <Protected>
+                <Thoughts />
               </Protected>
             }
           />

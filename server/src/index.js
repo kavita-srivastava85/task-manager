@@ -15,6 +15,7 @@ import {
   verifyPassword,
   signToken,
   publicUser,
+  composeDisplayName,
 } from './auth.js';
 import { parseMentions } from './mentions.js';
 import {
@@ -1216,7 +1217,7 @@ app.get('/api/users/:id/profile', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db
     .prepare(
-      `SELECT id, email, role, display_name, created_at, avatar_path
+      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
        FROM users WHERE id = ?`,
     )
     .get(id);
@@ -1285,7 +1286,7 @@ app.post(
     }
     const user = await db
       .prepare(
-        `SELECT id, email, role, display_name, created_at, avatar_path
+        `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
          FROM users WHERE id = ?`,
       )
       .get(req.user.id);
@@ -1483,6 +1484,30 @@ app.post('/api/account/password', authRequired, async (req, res) => {
     req.user.id,
   );
   res.json({ ok: true });
+});
+
+app.patch('/api/account/profile', authRequired, async (req, res) => {
+  const firstName = String(req.body?.firstName ?? '').trim().slice(0, 80);
+  const lastName = String(req.body?.lastName ?? '').trim().slice(0, 80);
+  if (!firstName) {
+    return res.status(400).json({ error: 'First name is required' });
+  }
+  const displayName = composeDisplayName(firstName, lastName);
+  if (!displayName) {
+    return res.status(400).json({ error: 'Name is required' });
+  }
+  await db
+    .prepare(
+      `UPDATE users SET first_name = ?, last_name = ?, display_name = ? WHERE id = ?`,
+    )
+    .run(firstName, lastName, displayName, req.user.id);
+  const row = await db
+    .prepare(
+      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
+       FROM users WHERE id = ?`,
+    )
+    .get(req.user.id);
+  res.json({ user: publicUser(row) });
 });
 
 app.patch(

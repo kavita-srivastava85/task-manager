@@ -481,6 +481,8 @@ const postgresSchema = [
   `CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC)`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`,
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'`,
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS accepted_reply_id INTEGER`,
   `ALTER TABLE replies ADD COLUMN IF NOT EXISTS parent_reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE`,
@@ -525,6 +527,35 @@ async function migrateSqlite() {
   }
   if (!userCols.includes('avatar_data')) {
     sqlite.exec(`ALTER TABLE users ADD COLUMN avatar_data BLOB`);
+  }
+  if (!userCols.includes('first_name')) {
+    sqlite.exec(`ALTER TABLE users ADD COLUMN first_name TEXT`);
+  }
+  if (!userCols.includes('last_name')) {
+    sqlite.exec(`ALTER TABLE users ADD COLUMN last_name TEXT`);
+  }
+  // Backfill first/last from display_name when empty
+  try {
+    const rows = sqlite
+      .prepare(
+        `SELECT id, display_name, first_name, last_name FROM users
+         WHERE (first_name IS NULL OR trim(first_name) = '')
+           AND (last_name IS NULL OR trim(last_name) = '')`,
+      )
+      .all();
+    const upd = sqlite.prepare(
+      `UPDATE users SET first_name = ?, last_name = ? WHERE id = ?`,
+    );
+    for (const row of rows) {
+      const raw = String(row.display_name || '').trim().replace(/\s+/g, ' ');
+      if (!raw) continue;
+      const space = raw.indexOf(' ');
+      const first = space < 0 ? raw : raw.slice(0, space);
+      const last = space < 0 ? '' : raw.slice(space + 1).trim();
+      upd.run(first, last, row.id);
+    }
+  } catch (err) {
+    console.warn('first/last name backfill skipped:', err.message);
   }
   const attachmentCols = sqlite
     .prepare(`PRAGMA table_info(attachments)`)
