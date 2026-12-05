@@ -18,13 +18,12 @@ export function IconMessageBox({ size = 18 }) {
       <path
         d="M4.5 5.2A2.7 2.7 0 0 1 7.2 2.5h9.6A2.7 2.7 0 0 1 19.5 5.2v7.1a2.7 2.7 0 0 1-2.7 2.7H10.2l-4.2 3.4c-.75.6-1.85.08-1.85-.9V5.2Z"
         fill="#79558C"
-      />
-      <path
-        d="M8 8.2h8M8 11.2h5.5"
         stroke="#E6D18A"
-        strokeWidth="1.6"
-        strokeLinecap="round"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
       />
+      <rect x="7.5" y="7.2" width="9" height="2" rx="1" fill="#E6D18A" />
+      <rect x="7.5" y="10.6" width="6" height="2" rx="1" fill="#F3EAF7" />
     </svg>
   );
 }
