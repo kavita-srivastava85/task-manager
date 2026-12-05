@@ -2211,16 +2211,18 @@ textarea { resize: vertical; }
   display: grid;
   gap: 1.1rem;
 }
-.home-hero {
+.home-hero,
+.page-hero {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 1rem;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 0.75rem 1.1rem;
   align-items: center;
-  /* Width constrained only — keep original tall/padding so the band feels full-height */
-  width: min(820px, 100%);
-  max-width: 100%;
-  padding: 1.35rem 1.4rem;
-  border-radius: 24px;
+  /* Full width horizontally; compact vertically */
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 0.75rem 1.15rem;
+  border-radius: 18px;
   background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
   box-shadow: var(--shadow-soft);
@@ -2228,15 +2230,16 @@ textarea { resize: vertical; }
   overflow: hidden;
   animation: rise-in 420ms ease both;
 }
-.home-hero::after {
+.home-hero::after,
+.page-hero::after {
   content: '';
   position: absolute;
-  right: -40px;
-  top: -50px;
-  width: 220px;
-  height: 220px;
+  right: -36px;
+  top: -44px;
+  width: 160px;
+  height: 160px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(173, 143, 188, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(173, 143, 188, 0.32), transparent 70%);
   pointer-events: none;
 }
 .home-hero-copy h1,
@@ -2258,49 +2261,52 @@ textarea { resize: vertical; }
   line-height: 1.25;
 }
 .hero-name {
-  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--accent);
   line-height: 1.15;
 }
 .page-hero-title {
-  font-size: clamp(1.25rem, 2.3vw, 1.6rem);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--accent-deep);
 }
 .hero-sub {
   margin: 0;
-  font-size: 0.9rem;
-  max-width: 34rem;
-  line-height: 1.4;
+  font-size: 0.86rem;
+  max-width: 40rem;
+  line-height: 1.35;
 }
 .page-hero-cta {
-  margin-top: 0.65rem;
+  margin-top: 0.5rem;
   width: auto;
   justify-self: start;
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.86rem;
 }
 .home-hero-visual {
   display: grid;
-  place-items: center;
-  min-height: 150px;
+  place-items: center end;
+  justify-self: end;
+  min-height: 0;
   position: relative;
   z-index: 1;
 }
 .hero-desk-svg,
 .page-hero-art {
-  width: min(300px, 100%);
+  width: min(168px, 100%);
+  max-height: 118px;
   height: auto;
   display: block;
-  filter: drop-shadow(0 12px 24px rgba(95, 64, 110, 0.16));
+  filter: drop-shadow(0 8px 16px rgba(95, 64, 110, 0.14));
   animation: hero-float 4.5s ease-in-out infinite;
 }
 .page-hero .hero-desk-svg,
 .page-hero .page-hero-art {
-  width: min(280px, 100%);
+  width: min(156px, 100%);
+  max-height: 110px;
 }
 @keyframes hero-float {
   0%, 100% { transform: translateY(0); }
@@ -2788,11 +2794,19 @@ textarea { resize: vertical; }
 @media (max-width: 980px) {
   .home-hero,
   .page-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
     width: 100%;
+    padding: 0.7rem 0.95rem;
   }
   .home-hero-visual {
-    order: -1;
+    justify-self: end;
+  }
+  .hero-desk-svg,
+  .page-hero-art,
+  .page-hero .hero-desk-svg,
+  .page-hero .page-hero-art {
+    width: min(120px, 28vw);
+    max-height: 88px;
   }
   .stat-row {
     grid-template-columns: 1fr 1fr;
