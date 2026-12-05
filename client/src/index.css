@@ -20,7 +20,7 @@
   --accent-ink: #ffffff;
   --highlight: #E6D18A;
   --highlight-soft: rgba(230, 209, 138, 0.35);
-  --highlight-width: 3px;
+  --highlight-width: 4px;
   --danger: #e11d48;
   --ok: #059669;
   --shadow: 0 14px 34px rgba(88, 50, 105, 0.12);
@@ -1024,7 +1024,7 @@ textarea { resize: vertical; }
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  padding: 0.9rem clamp(1rem, 2.5vw, 2.25rem);
+  padding: 0.9rem clamp(0.85rem, 1.6vw, 1.5rem);
   border-bottom: 1px solid var(--line);
   background: linear-gradient(90deg, rgba(255,255,255,0.96), rgba(243,234,247,0.94));
   backdrop-filter: blur(12px);
@@ -1077,7 +1077,7 @@ textarea { resize: vertical; }
   max-width: none;
   margin: 0;
   box-sizing: border-box;
-  padding: 1.6rem clamp(1rem, 2.5vw, 2.25rem) 3rem;
+  padding: 1.35rem clamp(0.85rem, 1.6vw, 1.5rem) 2.75rem;
 }
 .page { display: grid; gap: 1.5rem; animation: rise-in 380ms ease both; }
 
@@ -1088,7 +1088,7 @@ textarea { resize: vertical; }
   align-items: start;
 }
 .chat-layout.three-col {
-  grid-template-columns: minmax(220px, 18vw) minmax(0, 1fr) minmax(240px, 20vw);
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px);
 }
 .chat-side {
   background: linear-gradient(180deg, #ffffff, #f8f3fa);
@@ -1205,17 +1205,20 @@ textarea { resize: vertical; }
   transform: translateY(-2px) scale(1.03);
 }
 .center-composer {
-  width: min(520px, 100%);
+  width: 100%;
+  max-width: none;
 }
 .center-recent-title {
-  width: min(520px, 100%);
+  width: 100%;
+  max-width: none;
   margin: 0.5rem 0 0;
   font-size: 1.05rem;
   color: var(--accent);
   font-weight: 800;
 }
 .center-recent-list {
-  width: min(520px, 100%);
+  width: 100%;
+  max-width: none;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2494,7 +2497,7 @@ textarea { resize: vertical; }
 }
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 18vw) minmax(0, 1fr) minmax(240px, 20vw);
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px);
   gap: 1rem;
 }
 .overview-card {
