@@ -2288,8 +2288,11 @@ textarea { resize: vertical; }
 }
 .home-hero-visual {
   display: grid;
-  place-items: center end;
+  place-items: center;
   justify-self: end;
+  /* Inset from the far-right corner — not flush to the edge */
+  margin-right: clamp(0.85rem, 2.2vw, 1.75rem);
+  padding-right: 0.15rem;
   min-height: 0;
   position: relative;
   z-index: 1;
@@ -2297,18 +2300,22 @@ textarea { resize: vertical; }
 .hero-desk-svg,
 .page-hero-art,
 .hero-illustration {
-  width: min(168px, 100%);
+  width: min(176px, 100%);
   max-height: 118px;
   height: auto;
   display: block;
   object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   filter: drop-shadow(0 8px 16px rgba(95, 64, 110, 0.14));
   animation: hero-float 4.5s ease-in-out infinite;
 }
 .page-hero .hero-desk-svg,
 .page-hero .page-hero-art,
 .page-hero .hero-illustration {
-  width: min(156px, 100%);
+  width: min(164px, 100%);
   max-height: 110px;
 }
 @keyframes hero-float {

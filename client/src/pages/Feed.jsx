@@ -191,10 +191,10 @@ export default function Feed() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration"
-            src="/heroes/hero-home-desk.png"
+            src="/heroes/hero-home-chat-workspace.png"
             alt=""
-            width={340}
-            height={340}
+            width={512}
+            height={341}
           />
         </div>
         <div className="feed-search-bar hero-search">
