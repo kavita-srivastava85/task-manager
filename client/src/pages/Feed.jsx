@@ -3,12 +3,35 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { discussionHeading, formatWhen, snippetText } from '../components';
-import { IconBookmark, IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
+import {
+  IconBookmark,
+  IconChat,
+  IconCheck,
+  IconDraft,
+  IconPaperclip,
+  IconPlus,
+  IconSearch,
+  IconSend,
+} from '../icons';
 import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
 const PREVIEW_COUNT = 3;
+
+const FILTER_VIEWS = new Set([
+  'open',
+  'progress',
+  'in_progress',
+  'closed',
+  'saved',
+  'mine',
+  'replied',
+  'new_replies',
+  'replies',
+  'mentions',
+  'likes',
+]);
 
 function ChatRow({ post, active }) {
   return (
@@ -59,24 +82,56 @@ function EmptyMine({ onStart }) {
   );
 }
 
+function filterTitle(view) {
+  switch (view) {
+    case 'open':
+      return 'Open Discussions';
+    case 'progress':
+    case 'in_progress':
+      return 'In Progress';
+    case 'closed':
+      return 'Closed Discussions';
+    case 'saved':
+      return 'Saved Discussions';
+    case 'mine':
+      return 'Started by me';
+    case 'replied':
+      return 'Replied by me';
+    case 'new_replies':
+    case 'replies':
+      return 'New Replies';
+    case 'mentions':
+      return 'Mentions';
+    case 'likes':
+      return 'Likes received';
+    case 'drafts':
+      return 'Drafts';
+    default:
+      return '';
+  }
+}
+
 export default function Feed() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const view = String(searchParams.get('view') || '').toLowerCase();
-  const activityView =
-    view === 'replied' || view === 'mentions' || view === 'likes' ? view : '';
+  const wantCompose = String(searchParams.get('compose') || '') === '1';
+  const isDraftsView = view === 'drafts';
+  const filterView = FILTER_VIEWS.has(view) ? view : '';
   const closedSectionRef = useRef(null);
   const mineSectionRef = useRef(null);
   const [posts, setPosts] = useState([]);
-  const [activityPosts, setActivityPosts] = useState([]);
+  const [filterPosts, setFilterPosts] = useState([]);
+  const [drafts, setDrafts] = useState([]);
   const [users, setUsers] = useState([]);
   const [topic, setTopic] = useState('');
   const [body, setBody] = useState('');
   const [files, setFiles] = useState(null);
+  const [draftId, setDraftId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [showComposer, setShowComposer] = useState(false);
+  const [showComposer, setShowComposer] = useState(wantCompose || isDraftsView);
   const [mobileTab, setMobileTab] = useState(() =>
     view === 'mine' ? 'mine' : view === 'closed' ? 'all' : 'recent',
   );
@@ -95,13 +150,18 @@ export default function Feed() {
     setUsers(directory);
   }
 
-  async function loadActivity(nextView) {
-    if (!nextView) {
-      setActivityPosts([]);
+  async function loadFilter(nextView) {
+    if (!nextView || nextView === 'drafts') {
+      setFilterPosts([]);
       return;
     }
     const { posts: next } = await api.listPosts({ view: nextView });
-    setActivityPosts(next);
+    setFilterPosts(next);
+  }
+
+  async function loadDrafts() {
+    const { drafts: next } = await api.listDrafts();
+    setDrafts(next);
   }
 
   useEffect(() => {
@@ -109,7 +169,8 @@ export default function Feed() {
     (async () => {
       try {
         await load();
-        if (!cancelled && activityView) await loadActivity(activityView);
+        if (!cancelled && filterView) await loadFilter(filterView);
+        if (!cancelled && isDraftsView) await loadDrafts();
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
@@ -127,13 +188,19 @@ export default function Feed() {
       setMobileTab('all');
     } else if (view === 'mine') {
       setMobileTab('mine');
-    } else if (activityView) {
+    } else if (isDraftsView || wantCompose || filterView) {
       setMobileTab('recent');
-      loadActivity(activityView).catch((err) => setError(err.message));
+      setShowComposer(isDraftsView || wantCompose);
+      if (filterView) {
+        loadFilter(filterView).catch((err) => setError(err.message));
+      }
+      if (isDraftsView) {
+        loadDrafts().catch((err) => setError(err.message));
+      }
     } else {
-      setActivityPosts([]);
+      setFilterPosts([]);
     }
-  }, [view]);
+  }, [view, wantCompose]);
 
   useEffect(() => {
     if (loading) return undefined;
@@ -170,20 +237,14 @@ export default function Feed() {
   );
   const recentAll = useMemo(() => posts.slice(0, 6), [posts]);
   const isSearching = search.trim().length > 0;
-  const activityTitle =
-    activityView === 'replied'
-      ? 'Discussions you replied in'
-      : activityView === 'mentions'
-        ? 'Mentions'
-        : activityView === 'likes'
-          ? 'Likes received'
-          : '';
-  const centerList = activityView ? activityPosts : recentAll;
-  const centerHeading = activityView
-    ? activityTitle
-    : isSearching
-      ? 'Search results'
-      : 'Recent Discussions';
+  const centerHeading = isDraftsView
+    ? 'Drafts'
+    : filterView
+      ? filterTitle(filterView)
+      : isSearching
+        ? 'Search results'
+        : 'Recent Discussions';
+  const centerList = filterView ? filterPosts : recentAll;
 
   async function onCreate(e) {
     e.preventDefault();
@@ -201,13 +262,72 @@ export default function Feed() {
         for (const f of files) fd.append('files', f);
       }
       const { post } = await api.createPost(fd);
+      if (draftId) {
+        try {
+          await api.deleteDraft(draftId);
+        } catch {
+          // Publish still succeeded.
+        }
+      }
       setTopic('');
       setBody('');
       setFiles(null);
+      setDraftId(null);
       e.target.reset?.();
       setShowComposer(false);
       await load();
+      if (isDraftsView) await loadDrafts();
       window.location.assign(`/posts/${post.id}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onSaveDraft(e) {
+    e?.preventDefault?.();
+    setError('');
+    if (!topic.trim() && !plainTextFromHtml(body).trim()) {
+      setError('Write a draft first');
+      return;
+    }
+    setBusy(true);
+    try {
+      const payload = { title: topic.trim(), body };
+      if (draftId) {
+        await api.updateDraft(draftId, payload);
+      } else {
+        const { draft } = await api.createDraft(payload);
+        setDraftId(draft.id);
+      }
+      await loadDrafts();
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function editDraft(draft) {
+    setDraftId(draft.id);
+    setTopic(draft.title || '');
+    setBody(draft.body || '');
+    setShowComposer(true);
+    setMobileTab('recent');
+  }
+
+  async function removeDraft(id) {
+    setBusy(true);
+    try {
+      await api.deleteDraft(id);
+      if (Number(draftId) === Number(id)) {
+        setDraftId(null);
+        setTopic('');
+        setBody('');
+      }
+      await loadDrafts();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -367,7 +487,7 @@ export default function Feed() {
             onClick={() => setShowComposer((v) => !v)}
           >
             <IconChat size={18} />
-            <span>Start a Discussion</span>
+            <span>{isDraftsView ? 'Write a Draft' : 'Start a Discussion'}</span>
             <IconPlus size={18} />
           </button>
 
@@ -388,65 +508,124 @@ export default function Feed() {
                   value={body}
                   onChange={setBody}
                   users={users}
-                  required
+                  required={!isDraftsView}
                   rows={4}
-                  placeholder="Write the full discussion…"
+                  placeholder={
+                    isDraftsView
+                      ? 'Write a draft to save for later…'
+                      : 'Write the full discussion…'
+                  }
                 />
               </label>
-              <label className="file-label">
-                <span className="file-label-text">
-                  <IconPaperclip /> Attachments
-                </span>
-                <input
-                  type="file"
-                  multiple
-                  onChange={(e) => setFiles(e.target.files)}
-                />
-              </label>
+              {!isDraftsView && (
+                <label className="file-label">
+                  <span className="file-label-text">
+                    <IconPaperclip /> Attachments
+                  </span>
+                  <input
+                    type="file"
+                    multiple
+                    onChange={(e) => setFiles(e.target.files)}
+                  />
+                </label>
+              )}
               {error && <p className="error">{error}</p>}
-              <button type="submit" className="btn-with-icon" disabled={busy}>
-                <IconSend size={16} />
-                {busy ? 'Posting…' : 'Create'}
-              </button>
+              <div className="composer-actions">
+                <button
+                  type="button"
+                  className="btn-secondary btn-with-icon"
+                  disabled={busy}
+                  onClick={() => {
+                    void onSaveDraft();
+                  }}
+                >
+                  <IconDraft size={16} />
+                  {busy ? 'Saving…' : draftId ? 'Update Draft' : 'Save Draft'}
+                </button>
+                <button type="submit" className="btn-with-icon" disabled={busy}>
+                  <IconSend size={16} />
+                  {busy ? 'Posting…' : 'Create'}
+                </button>
+              </div>
             </form>
           )}
 
           <div className="center-recent-head">
             <h2 className="center-recent-title">{centerHeading}</h2>
             <Link to="/home" className="view-all-link">
-              {activityView ? 'Back to Home →' : 'View All →'}
+              {filterView || isDraftsView ? 'Back to Home →' : 'View All →'}
             </Link>
           </div>
-          {loading && <p className="muted">Loading…</p>}
-          {!loading && centerList.length === 0 && (
-            <p className="muted">
-              {activityView
-                ? 'Nothing here yet.'
-                : isSearching
-                  ? 'No matching discussions.'
-                  : 'No discussions yet.'}
-            </p>
-          )}
-          <ul className={`center-recent-list${activityView ? ' activity-filter-list' : ''}`}>
-            {centerList.map((post) => (
-              <li key={post.id}>
-                <Link to={`/posts/${post.id}`} className="recent-card">
-                  <span className="recent-icon" aria-hidden="true">
-                    <IconChat size={16} />
-                  </span>
-                  <span className="recent-body">
-                    <strong>{post.title}</strong>
-                    <span className="muted">
-                      {post.author.displayName} ·{' '}
-                      {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
-                      {formatWhen(post.updatedAt || post.createdAt)}
+
+          {isDraftsView && (
+            <ul className="drafts-list">
+              {loading && <p className="muted">Loading…</p>}
+              {!loading && drafts.length === 0 && (
+                <p className="muted">No drafts yet. Write one above and save it for later.</p>
+              )}
+              {drafts.map((draft) => (
+                <li key={draft.id} className="draft-card">
+                  <button type="button" className="draft-card-main" onClick={() => editDraft(draft)}>
+                    <span className="recent-icon" aria-hidden="true">
+                      <IconDraft size={16} />
                     </span>
-                    <span className="snippet">{snippetText(post.body)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="recent-body">
+                      <strong>{draft.title || 'Untitled draft'}</strong>
+                      <span className="muted">
+                        Updated {formatWhen(draft.updatedAt || draft.createdAt)}
+                      </span>
+                      <span className="snippet">{snippetText(draft.body, 100)}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="linkish draft-delete"
+                    disabled={busy}
+                    onClick={() => {
+                      void removeDraft(draft.id);
+                    }}
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!isDraftsView && (
+            <>
+              {loading && <p className="muted">Loading…</p>}
+              {!loading && centerList.length === 0 && (
+                <p className="muted">
+                  {filterView
+                    ? 'Nothing here yet.'
+                    : isSearching
+                      ? 'No matching discussions.'
+                      : 'No discussions yet.'}
+                </p>
+              )}
+              <ul className={`center-recent-list${filterView ? ' activity-filter-list' : ''}`}>
+                {centerList.map((post) => (
+                  <li key={post.id}>
+                    <Link to={`/posts/${post.id}`} className="recent-card">
+                      <span className="recent-icon" aria-hidden="true">
+                        {view === 'saved' ? <IconBookmark size={16} /> : <IconChat size={16} />}
+                      </span>
+                      <span className="recent-body">
+                        <strong>{post.title}</strong>
+                        <span className="muted">
+                          {post.author.displayName} ·{' '}
+                          {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
+                          {formatWhen(post.updatedAt || post.createdAt)}
+                        </span>
+                        <span className="snippet">{snippetText(post.body)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
 
         <aside

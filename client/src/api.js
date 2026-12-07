@@ -166,6 +166,21 @@ export const api = {
       body: JSON.stringify({ body }),
     }),
   getOverview: () => request('/api/overview'),
+  bookmarkPost: (id) =>
+    request(`/api/posts/${id}/bookmark`, { method: 'POST' }),
+  listDrafts: () => request('/api/drafts'),
+  createDraft: (payload) =>
+    request('/api/drafts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDraft: (id, payload) =>
+    request(`/api/drafts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteDraft: (id) =>
+    request(`/api/drafts/${id}`, { method: 'DELETE' }),
   listArticles: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.sort) qs.set('sort', params.sort);

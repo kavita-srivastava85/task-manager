@@ -2682,47 +2682,131 @@ textarea { resize: vertical; }
   gap: 1.1rem;
 }
 .overview-hero { margin-bottom: 0.2rem; }
-.overview-start-row {
+.overview-hero-art {
+  width: min(248px, 100%);
+  max-height: 168px;
+}
+.overview-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+.stat-card {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
-  margin: 0.15rem 0 0.35rem;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-soft);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.stat-card:hover {
+  transform: translateY(-1px);
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgba(95, 64, 110, 0.12);
+}
+.stat-card.open {
+  background: #f3eaf7;
+}
+.stat-card.progress {
+  background: #f8f1d8;
+}
+.stat-card.closed {
+  background: #e7f5ec;
+}
+.stat-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.stat-card.open .stat-icon {
+  background: rgba(121, 85, 140, 0.16);
+  color: #79558C;
+}
+.stat-card.progress .stat-icon {
+  background: rgba(184, 149, 48, 0.18);
+  color: #9a7a1f;
+}
+.stat-card.closed .stat-icon {
+  background: rgba(46, 140, 87, 0.16);
+  color: #2e8c57;
+}
+.stat-copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.stat-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.stat-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
 }
 .overview-start {
   width: auto;
+  align-self: stretch;
   text-decoration: none;
+  white-space: nowrap;
+  padding-inline: 1.35rem;
 }
 .overview-grid {
   display: grid;
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px);
   gap: 1rem;
 }
+.overview-side-stack {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
 .overview-card {
   background: #fff;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 20px;
   padding: 1rem 1.05rem;
   box-shadow: var(--shadow-soft);
 }
 .overview-card.wide { min-width: 0; }
-.overview-card h2 { margin-bottom: 0.7rem; }
+.overview-card h2,
+.panel-heading {
+  margin: 0 0 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1rem;
+  color: var(--ink);
+}
 .overview-card .subhead { margin-top: 1rem; }
 .quick-links,
 .activity-list,
+.my-discussions-counts,
 .rewards-breakdown,
 .rewards-rules,
-.article-list {
+.article-list,
+.drafts-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 0.55rem;
 }
+.quick-link-row,
 .quick-links a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.55rem;
   padding: 0.55rem 0.65rem;
   border-radius: 12px;
   color: var(--ink);
@@ -2730,9 +2814,29 @@ textarea { resize: vertical; }
   text-decoration: none;
   background: #faf6fb;
 }
+.quick-link-row:hover,
 .quick-links a:hover {
   background: #F3EAF7;
   text-decoration: none;
+}
+.quick-link-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(95, 64, 110, 0.1);
+  flex-shrink: 0;
+}
+.quick-link-label {
+  flex: 1;
+  min-width: 0;
+}
+.quick-link-row .count-badge,
+.quick-links a .count-badge {
+  margin-left: 0;
 }
 .activity-list li {
   display: flex;
@@ -2759,10 +2863,112 @@ textarea { resize: vertical; }
 .activity-link strong {
   font-weight: 800;
 }
+.my-discussions-counts {
+  gap: 0.45rem;
+}
+.mine-count-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.45rem;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+}
+.mine-count-row:hover {
+  background: #F3EAF7;
+  text-decoration: none;
+}
+.mine-count-box {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.4rem;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fff;
+}
+.mine-count-box.started {
+  background: #d98aa8;
+}
+.mine-count-box.replied {
+  background: #6f9fd8;
+}
+.mine-count-label {
+  flex: 1;
+  min-width: 0;
+}
 .activity-filter-list {
   outline: 2px solid rgba(121, 85, 140, 0.18);
   outline-offset: 4px;
   border-radius: 14px;
+}
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.55rem 0.95rem;
+  background: #fff;
+  color: var(--accent-deep);
+  border: var(--highlight-width) solid var(--highlight);
+  font-weight: 700;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #f7f0fa;
+}
+.draft-card {
+  display: flex;
+  align-items: stretch;
+  gap: 0.55rem;
+  padding: 0.55rem;
+  border-radius: 14px;
+  background: #faf6fb;
+}
+.draft-card-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0.3rem;
+  color: inherit;
+  cursor: pointer;
+}
+.draft-delete {
+  align-self: center;
+  flex-shrink: 0;
+}
+.save-discussion-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  background: #fff;
+  color: var(--accent-deep);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+.save-discussion-btn.saved,
+.save-discussion-btn:hover {
+  background: #F3EAF7;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .page-header-row {
@@ -3524,8 +3730,8 @@ textarea { resize: vertical; }
     width: min(120px, 28vw);
     max-height: 88px;
   }
-  .overview-start-row {
-    justify-content: stretch;
+  .overview-stats-row {
+    grid-template-columns: 1fr;
   }
   .overview-start {
     width: 100%;

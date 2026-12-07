@@ -281,6 +281,18 @@ async function mapReply(r, _acceptedReplyId, viewerId) {
 }
 
 async function mapPost(row, viewerId = null) {
+  let bookmarked = row.bookmarked_by_me != null
+    ? Number(row.bookmarked_by_me) > 0
+    : false;
+  if (row.bookmarked_by_me == null && viewerId) {
+    bookmarked = Boolean(
+      await db
+        .prepare(
+          `SELECT 1 AS ok FROM post_bookmarks WHERE post_id = ? AND user_id = ?`,
+        )
+        .get(row.id, viewerId),
+    );
+  }
   return {
     id: row.id,
     title: row.title,
@@ -290,10 +302,21 @@ async function mapPost(row, viewerId = null) {
     status: row.status || 'open',
     acceptedReplyId: row.accepted_reply_id ?? null,
     author: mapAuthor(row),
-    replyCount: row.reply_count ?? 0,
+    replyCount: Number(row.reply_count || 0),
+    bookmarked,
     attachments: await attachmentsFor(row.id, null),
     mentions: await mentionsFor(row.id, null),
     reactions: await reactionsFor(row.id, null, viewerId),
+  };
+}
+
+function mapDraft(row) {
+  return {
+    id: row.id,
+    title: row.title || '',
+    body: row.body || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -669,11 +692,46 @@ app.get('/api/posts', authRequired, async (req, res) => {
     )
     .all();
 
-  if (view === 'replied') {
+  if (view === 'open') {
+    rows = rows.filter(
+      (row) =>
+        (row.status || 'open') !== 'closed' && Number(row.reply_count || 0) === 0,
+    );
+  } else if (view === 'progress' || view === 'in_progress') {
+    rows = rows.filter(
+      (row) =>
+        (row.status || 'open') !== 'closed' && Number(row.reply_count || 0) > 0,
+    );
+  } else if (view === 'closed') {
+    rows = rows.filter((row) => (row.status || 'open') === 'closed');
+  } else if (view === 'saved') {
+    const ids = new Set(
+      (
+        await db
+          .prepare(`SELECT post_id AS id FROM post_bookmarks WHERE user_id = ?`)
+          .all(uid)
+      ).map((r) => Number(r.id)),
+    );
+    rows = rows.filter((row) => ids.has(Number(row.id)));
+  } else if (view === 'mine') {
+    rows = rows.filter((row) => Number(row.author_id) === Number(uid));
+  } else if (view === 'replied') {
     const ids = new Set(
       (
         await db
           .prepare(`SELECT DISTINCT post_id AS id FROM replies WHERE author_id = ?`)
+          .all(uid)
+      ).map((r) => Number(r.id)),
+    );
+    rows = rows.filter((row) => ids.has(Number(row.id)));
+  } else if (view === 'new_replies' || view === 'replies') {
+    const ids = new Set(
+      (
+        await db
+          .prepare(
+            `SELECT DISTINCT post_id AS id FROM notifications
+             WHERE user_id = ? AND type = 'reply'`,
+          )
           .all(uid)
       ).map((r) => Number(r.id)),
     );
@@ -1847,8 +1905,26 @@ const REWARD_POINTS = {
 app.get('/api/overview', authRequired, async (req, res) => {
   const uid = req.user.id;
   const openCount = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'open' OR status IS NULL`).get())
-      ?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts p
+           WHERE (p.status = 'open' OR p.status IS NULL)
+             AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) = 0`,
+        )
+        .get()
+    )?.c || 0,
+  );
+  const inProgressCount = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts p
+           WHERE (p.status = 'open' OR p.status IS NULL)
+             AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) > 0`,
+        )
+        .get()
+    )?.c || 0,
   );
   const closedCount = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'closed'`).get())?.c || 0,
@@ -1869,6 +1945,14 @@ app.get('/api/overview', authRequired, async (req, res) => {
       )
       .get(uid))?.c || 0,
   );
+  const newReplyCount = Number(
+    (await db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM notifications
+         WHERE user_id = ? AND type = 'reply' AND read_at IS NULL`,
+      )
+      .get(uid))?.c || 0,
+  );
   const likesReceived = Number(
     (await db
       .prepare(
@@ -1879,6 +1963,16 @@ app.get('/api/overview', authRequired, async (req, res) => {
          )`,
       )
       .get(uid, uid))?.c || 0,
+  );
+  const savedCount = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM post_bookmarks WHERE user_id = ?`)
+      .get(uid))?.c || 0,
+  );
+  const draftCount = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM discussion_drafts WHERE user_id = ?`)
+      .get(uid))?.c || 0,
   );
   const recent = await Promise.all(
     (
@@ -1898,25 +1992,6 @@ app.get('/api/overview', authRequired, async (req, res) => {
         .all()
     ).map(async (row) => await mapPost(row, uid)),
   );
-  const myPosts = await Promise.all(
-    (
-      await db
-        .prepare(
-          `SELECT p.*,
-                  u.email AS author_email,
-                  u.display_name AS author_display_name,
-                  u.role AS author_role,
-                  u.avatar_path AS author_avatar_path,
-                  (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
-           FROM posts p
-           JOIN users u ON u.id = p.author_id
-           WHERE p.author_id = ?
-           ORDER BY p.updated_at DESC
-           LIMIT 6`,
-        )
-        .all(uid)
-    ).map(async (row) => await mapPost(row, uid)),
-  );
   const articleCount = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
   );
@@ -1924,17 +1999,130 @@ app.get('/api/overview', authRequired, async (req, res) => {
   res.json({
     stats: {
       openCount,
+      inProgressCount,
       closedCount,
       mineCount,
       repliedCount,
       mentionCount,
+      newReplyCount,
       likesReceived,
+      savedCount,
+      draftCount,
       articleCount,
-      totalCount: openCount + closedCount,
+      totalCount: openCount + inProgressCount + closedCount,
     },
     recent,
-    myDiscussions: myPosts,
   });
+});
+
+app.post('/api/posts/:id/bookmark', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+  const post = await db.prepare(`SELECT id, status FROM posts WHERE id = ?`).get(id);
+  if (!post) return res.status(404).json({ error: 'Post not found' });
+
+  const mine = await db
+    .prepare(`SELECT 1 AS ok FROM post_bookmarks WHERE post_id = ? AND user_id = ?`)
+    .get(id, req.user.id);
+
+  if (mine) {
+    await db
+      .prepare(`DELETE FROM post_bookmarks WHERE post_id = ? AND user_id = ?`)
+      .run(id, req.user.id);
+  } else {
+    if ((post.status || 'open') === 'closed') {
+      return res.status(400).json({ error: 'Only open discussions can be saved' });
+    }
+    await db
+      .prepare(`INSERT INTO post_bookmarks (user_id, post_id) VALUES (?, ?)`)
+      .run(req.user.id, id);
+  }
+
+  const row = await db
+    .prepare(
+      `SELECT p.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path,
+              (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+       FROM posts p
+       JOIN users u ON u.id = p.author_id
+       WHERE p.id = ?`,
+    )
+    .get(id);
+  res.json({ post: await mapPost(row, req.user.id) });
+});
+
+app.get('/api/drafts', authRequired, async (req, res) => {
+  const rows = await db
+    .prepare(
+      `SELECT * FROM discussion_drafts
+       WHERE user_id = ?
+       ORDER BY updated_at DESC, created_at DESC`,
+    )
+    .all(req.user.id);
+  res.json({ drafts: rows.map(mapDraft) });
+});
+
+app.post('/api/drafts', authRequired, async (req, res) => {
+  const title = String(req.body?.title || '').trim().slice(0, 120);
+  const body = String(req.body?.body || '');
+  if (!title && !plainTextFromHtml(body).trim()) {
+    return res.status(400).json({ error: 'Write a draft first' });
+  }
+  const info = await db
+    .prepare(
+      `INSERT INTO discussion_drafts (user_id, title, body) VALUES (?, ?, ?)`,
+    )
+    .run(req.user.id, title, body);
+  const row = await db
+    .prepare(`SELECT * FROM discussion_drafts WHERE id = ?`)
+    .get(info.lastInsertRowid);
+  res.status(201).json({ draft: mapDraft(row) });
+});
+
+app.patch('/api/drafts/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+  const existing = await db
+    .prepare(`SELECT * FROM discussion_drafts WHERE id = ?`)
+    .get(id);
+  if (!existing) return res.status(404).json({ error: 'Draft not found' });
+  if (Number(existing.user_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: 'Not allowed to edit this draft' });
+  }
+  const title =
+    req.body?.title != null
+      ? String(req.body.title || '').trim().slice(0, 120)
+      : existing.title;
+  const body = req.body?.body != null ? String(req.body.body || '') : existing.body;
+  if (!title && !plainTextFromHtml(body).trim()) {
+    return res.status(400).json({ error: 'Draft cannot be empty' });
+  }
+  await db
+    .prepare(
+      `UPDATE discussion_drafts
+       SET title = ?, body = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+    )
+    .run(title, body, id);
+  const row = await db.prepare(`SELECT * FROM discussion_drafts WHERE id = ?`).get(id);
+  res.json({ draft: mapDraft(row) });
+});
+
+app.delete('/api/drafts/:id', authRequired, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+  const existing = await db
+    .prepare(`SELECT * FROM discussion_drafts WHERE id = ?`)
+    .get(id);
+  if (!existing) return res.status(404).json({ error: 'Draft not found' });
+  if (Number(existing.user_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: 'Not allowed to delete this draft' });
+  }
+  await db.prepare(`DELETE FROM discussion_drafts WHERE id = ?`).run(id);
+  res.json({ ok: true });
 });
 
 app.get('/api/articles/meta', authRequired, async (_req, res) => {
