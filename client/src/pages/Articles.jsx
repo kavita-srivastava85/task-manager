@@ -402,10 +402,19 @@ export default function Articles() {
 
       {error && !showComposer && <p className="error">{error}</p>}
       {loading && <p className="muted">Loading…</p>}
-      {!loading && articles.length === 0 && (
+      {!loading && articles.length === 0 && !showComposer && (
         <div className="mine-empty articles-empty">
           <p className="mine-empty-title">No articles yet</p>
-          <p className="muted">Be the first to publish a short blog post.</p>
+          <p className="muted mine-empty-sub">
+            Share what you learned — publish the first blog post for the team.
+          </p>
+          <button
+            type="button"
+            className="mine-empty-cta"
+            onClick={() => setShowComposer(true)}
+          >
+            <IconPlus size={15} /> Write Article
+          </button>
         </div>
       )}
 

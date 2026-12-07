@@ -1799,102 +1799,6 @@ async function fetchArticleRow(id, viewerId) {
     .get(id);
 }
 
-async function seedSampleArticles() {
-  const count = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
-  );
-  const covered = Number(
-    (
-      await db
-        .prepare(
-          `SELECT COUNT(*) AS c FROM articles
-           WHERE cover_image IS NOT NULL AND trim(cover_image) != ''`,
-        )
-        .get()
-    )?.c || 0,
-  );
-  // Fresh DB, or legacy articles without covers — seed demo content once.
-  if (count > 0 && covered > 0) return;
-  if (count > 0 && covered === 0) {
-    await db.prepare(`DELETE FROM article_attachments`).run();
-    await db.prepare(`DELETE FROM article_likes`).run();
-    await db.prepare(`DELETE FROM article_bookmarks`).run();
-    await db.prepare(`DELETE FROM articles`).run();
-  }
-
-  const author =
-    (await db
-      .prepare(
-        `SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1`,
-      )
-      .get()) ||
-    (await db.prepare(`SELECT id FROM users ORDER BY id ASC LIMIT 1`).get());
-  if (!author) return;
-
-  const samples = [
-    {
-      title: 'Top 10 Productivity Tools for 2026',
-      category: 'Technology',
-      cover: ARTICLE_COVERS[0],
-      views: 1240,
-      likes: 245,
-      body: `<p>From focused writing apps to lightweight automation, these tools help teams ship faster without drowning in noise. Pick two, stick with them for a month, and measure the lift.</p><p>Start with a shared notes space, a calendar that respects deep work, and a chat habit that moves decisions into durable docs.</p>`,
-    },
-    {
-      title: 'How to Build Habits That Actually Stick',
-      category: 'Lifestyle',
-      cover: ARTICLE_COVERS[1],
-      views: 980,
-      likes: 188,
-      body: `<p>Small cues beat big resolutions. Tie a new habit to something you already do, keep the first version embarrassingly easy, and track streaks visually.</p><p>Miss a day? Restart the same day — consistency compounds faster than intensity.</p>`,
-    },
-    {
-      title: 'Learning in Public: A Practical Playbook',
-      category: 'Learning',
-      cover: ARTICLE_COVERS[2],
-      views: 1560,
-      likes: 312,
-      body: `<p>Share weekly notes on what you tried, what broke, and what you would do next. Public learning invites better feedback and builds a portfolio of thinking.</p><p>Keep posts short, link sources, and invite one question at the end.</p>`,
-    },
-    {
-      title: 'Career Growth Without Burning Out',
-      category: 'Career',
-      cover: ARTICLE_COVERS[3],
-      views: 720,
-      likes: 96,
-      body: `<p>Ship visible work, ask for stretch projects with a clear scope, and protect recovery time. Sustainable careers are paced, not perpetual sprints.</p>`,
-    },
-    {
-      title: 'Innovation Rituals for Small Teams',
-      category: 'Innovation',
-      cover: ARTICLE_COVERS[4],
-      views: 430,
-      likes: 54,
-      body: `<p>Reserve a recurring hour for experiments with a kill criteria. Capture learnings even when ideas fail — that archive becomes your next breakthrough.</p>`,
-    },
-  ];
-
-  for (const sample of samples) {
-    await db
-      .prepare(
-        `INSERT INTO articles
-           (author_id, title, body, category, cover_image, views, likes)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        author.id,
-        sample.title,
-        sample.body,
-        sample.category,
-        sample.cover,
-        sample.views,
-        sample.likes,
-      );
-  }
-
-  console.log(`Seeded ${samples.length} sample articles`);
-}
-
 const REWARD_POINTS = {
   discussion: 3,
   reply: 2,
@@ -2408,7 +2312,4 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.listen(PORT, () => {
   console.log(`Discussions App API listening on http://localhost:${PORT}`);
   console.log(`Database storage: ${db.driver}`);
-  seedSampleArticles().catch((err) => {
-    console.warn('Sample article seed skipped:', err.message);
-  });
 });
