@@ -434,6 +434,11 @@ export default function Thread() {
     let cancelled = false;
     setHeadingOpen(false);
     setEditingPost(false);
+    setShowReplyBox(false);
+    setBody('');
+    setFiles(null);
+    setError('');
+    setLoading(true);
     (async () => {
       try {
         await load();
@@ -480,6 +485,7 @@ export default function Thread() {
       await submitReply({ body, files });
       setBody('');
       setFiles(null);
+      setShowReplyBox(false);
       e.target.reset?.();
     } catch (err) {
       setError(err.message);
@@ -584,216 +590,241 @@ export default function Thread() {
   const isClosed = post.status === 'closed';
 
   return (
-    <div className="page thread-page">
-      <div className="thread-nav">
-        <Link to="/discussions" className="back">
-          ← Back
-        </Link>
-        <div className="thread-nav-actions">
-          {!isClosed && (
-            <button
-              type="button"
-              className={`save-discussion-btn${post.bookmarked ? ' saved' : ''}`}
-              onClick={() => {
-                void toggleSave();
-              }}
-              aria-pressed={Boolean(post.bookmarked)}
-            >
-              {post.bookmarked ? <IconBookmarkFilled size={15} /> : <IconBookmark size={15} />}
-              {post.bookmarked ? 'Saved' : 'Save'}
-            </button>
-          )}
-          {canCloseReopen && !isClosed && (
-            <button type="button" className="close-chat-btn" onClick={closeChat}>
-              Close discussion
-            </button>
-          )}
-          {canCloseReopen && isClosed && (
-            <button
-              type="button"
-              className="reopen-chat-btn"
-              onClick={reopenChat}
-            >
-              Reopen discussion
-            </button>
-          )}
-          {isClosed && <span className="closed-pill">Closed</span>}
-        </div>
-      </div>
-
-      <article className="thread-head">
-        {post.title && (
-          <p className="thread-topic">
-            <span className="muted">Topic</span> {post.title}
-          </p>
-        )}
-
-        {editingPost ? (
-          <div className="edit-composer">
-            <label>
-              Topic
-              <input
-                value={editTopic}
-                onChange={(e) => setEditTopic(e.target.value)}
-                maxLength={120}
-              />
-            </label>
-            <RichTextEditor
-              value={editPostBody}
-              onChange={setEditPostBody}
-              users={users}
-              rows={4}
-              autoFocus
-            />
-            <AttachmentEditor
-              attachments={post.attachments}
-              removeIds={removePostAttIds}
-              onToggleRemove={(attId) =>
-                setRemovePostAttIds((prev) =>
-                  prev.includes(attId)
-                    ? prev.filter((x) => x !== attId)
-                    : [...prev, attId],
-                )
-              }
-              onFiles={setEditPostFiles}
-            />
-            <div className="nested-actions">
+    <div
+      className={`page thread-page${isClosed ? ' is-closed' : ''}${
+        showReplyBox ? ' reply-open' : ' reply-collapsed'
+      }`}
+    >
+      <div className="thread-scroll">
+        <div className="thread-nav">
+          <Link to="/discussions" className="back">
+            ← Back
+          </Link>
+          <div className="thread-nav-actions">
+            {!isClosed && (
               <button
                 type="button"
-                className="nested-send-btn btn-with-icon"
-                disabled={busy || !plainTextFromHtml(editPostBody)}
+                className={`save-discussion-btn${post.bookmarked ? ' saved' : ''}`}
                 onClick={() => {
-                  void savePostEdit();
+                  void toggleSave();
                 }}
+                aria-pressed={Boolean(post.bookmarked)}
               >
-                {busy ? 'Saving…' : 'Save'}
-              </button>
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => {
-                  setEditingPost(false);
-                  setRemovePostAttIds([]);
-                  setEditPostFiles(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : heading.truncated && !headingOpen ? (
-          <button
-            type="button"
-            className="thread-heading expandable"
-            onClick={() => setHeadingOpen(true)}
-            aria-expanded={false}
-          >
-            <span className="thread-heading-text">{heading.short}…</span>
-            <span className="thread-heading-hint">Show more</span>
-          </button>
-        ) : (
-          <div className="thread-heading open">
-            <div className="thread-heading-text thread-heading-body">
-              <MentionBody text={post.body} mentions={post.mentions} />
-            </div>
-            {heading.truncated && (
-              <button
-                type="button"
-                className="linkish thread-heading-hint"
-                onClick={() => setHeadingOpen(false)}
-              >
-                Show less
+                {post.bookmarked ? <IconBookmarkFilled size={15} /> : <IconBookmark size={15} />}
+                {post.bookmarked ? 'Saved' : 'Save'}
               </button>
             )}
-          </div>
-        )}
-        <p className="meta meta-with-chip">
-          <UserChip user={post.author} />
-          <span className="muted">· {formatWhen(post.createdAt)}</span>
-        </p>
-        {!editingPost && <AttachmentList attachments={post.attachments} />}
-        <MentionChips mentions={post.mentions} />
-        <div className="reply-message-actions post-message-actions">
-          <ReactionBar postId={post.id} initial={post.reactions} />
-          <span className="reply-count-pill" title="Replies">
-            <IconReply size={14} /> {post.replyCount || replies.length} replies
-          </span>
-          {canManagePost && !editingPost && (
-            <>
-              {!isClosed && (
-                <button
-                  type="button"
-                  className="msg-action-btn"
-                  onClick={() => {
-                    setEditTopic(post.title || '');
-                    setEditPostBody(post.body);
-                    setRemovePostAttIds([]);
-                    setEditPostFiles(null);
-                    setEditingPost(true);
-                    setHeadingOpen(true);
-                  }}
-                >
-                  <IconEdit size={14} /> Edit
-                </button>
-              )}
+            {canCloseReopen && !isClosed && (
+              <button type="button" className="close-chat-btn" onClick={closeChat}>
+                Close discussion
+              </button>
+            )}
+            {canCloseReopen && isClosed && (
               <button
                 type="button"
-                className="msg-action-btn danger"
-                onClick={() => {
-                  void deletePost();
-                }}
-                disabled={busy}
+                className="reopen-chat-btn"
+                onClick={reopenChat}
               >
-                <IconTrash size={14} /> Delete
+                Reopen discussion
               </button>
-            </>
-          )}
+            )}
+            {isClosed && <span className="closed-pill">Closed</span>}
+          </div>
         </div>
-        {error && <p className="error">{error}</p>}
-      </article>
 
-      <section className="replies reply-chain">
-        <h2 className="section-title">
-          <span className="title-icon reply">
-            <IconReply size={18} />
-          </span>
-          Replies ({replies.length})
-        </h2>
-        {replies.length === 0 && <p className="muted">No replies yet.</p>}
-        <ul className="reply-list">
-          {tree.map((r) => (
-            <ReplyNode
-              key={r.id}
-              reply={r}
-              depth={0}
-              canAccept={canAccept}
-              canManage={
-                isAdmin || Number(r.author.id) === Number(user?.id)
-              }
-              currentUserId={user?.id}
-              isAdmin={isAdmin}
-              isClosed={isClosed}
-              users={users}
-              onAccept={acceptSolution}
-              onNestedReply={submitReply}
-              onEditReply={editReply}
-              onDeleteReply={deleteReply}
-            />
-          ))}
-        </ul>
-      </section>
+        <article className="thread-head">
+          {post.title && (
+            <p className="thread-topic">
+              <span className="muted">Topic</span> {post.title}
+            </p>
+          )}
+
+          {editingPost ? (
+            <div className="edit-composer">
+              <label>
+                Topic
+                <input
+                  value={editTopic}
+                  onChange={(e) => setEditTopic(e.target.value)}
+                  maxLength={120}
+                />
+              </label>
+              <RichTextEditor
+                value={editPostBody}
+                onChange={setEditPostBody}
+                users={users}
+                rows={4}
+                autoFocus
+              />
+              <AttachmentEditor
+                attachments={post.attachments}
+                removeIds={removePostAttIds}
+                onToggleRemove={(attId) =>
+                  setRemovePostAttIds((prev) =>
+                    prev.includes(attId)
+                      ? prev.filter((x) => x !== attId)
+                      : [...prev, attId],
+                  )
+                }
+                onFiles={setEditPostFiles}
+              />
+              <div className="nested-actions">
+                <button
+                  type="button"
+                  className="nested-send-btn btn-with-icon"
+                  disabled={busy || !plainTextFromHtml(editPostBody)}
+                  onClick={() => {
+                    void savePostEdit();
+                  }}
+                >
+                  {busy ? 'Saving…' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="linkish"
+                  onClick={() => {
+                    setEditingPost(false);
+                    setRemovePostAttIds([]);
+                    setEditPostFiles(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : heading.truncated && !headingOpen ? (
+            <button
+              type="button"
+              className="thread-heading expandable"
+              onClick={() => setHeadingOpen(true)}
+              aria-expanded={false}
+            >
+              <span className="thread-heading-text">{heading.short}…</span>
+              <span className="thread-heading-hint">Show more</span>
+            </button>
+          ) : (
+            <div className="thread-heading open">
+              <div className="thread-heading-text thread-heading-body">
+                <MentionBody text={post.body} mentions={post.mentions} />
+              </div>
+              {heading.truncated && (
+                <button
+                  type="button"
+                  className="linkish thread-heading-hint"
+                  onClick={() => setHeadingOpen(false)}
+                >
+                  Show less
+                </button>
+              )}
+            </div>
+          )}
+          <p className="meta meta-with-chip">
+            <UserChip user={post.author} />
+            <span className="muted">· {formatWhen(post.createdAt)}</span>
+          </p>
+          {!editingPost && <AttachmentList attachments={post.attachments} />}
+          <MentionChips mentions={post.mentions} />
+          <div className="reply-message-actions post-message-actions">
+            <ReactionBar postId={post.id} initial={post.reactions} />
+            <span className="reply-count-pill" title="Replies">
+              <IconReply size={14} /> {post.replyCount || replies.length} replies
+            </span>
+            {canManagePost && !editingPost && (
+              <>
+                {!isClosed && (
+                  <button
+                    type="button"
+                    className="msg-action-btn"
+                    onClick={() => {
+                      setEditTopic(post.title || '');
+                      setEditPostBody(post.body);
+                      setRemovePostAttIds([]);
+                      setEditPostFiles(null);
+                      setEditingPost(true);
+                      setHeadingOpen(true);
+                    }}
+                  >
+                    <IconEdit size={14} /> Edit
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="msg-action-btn danger"
+                  onClick={() => {
+                    void deletePost();
+                  }}
+                  disabled={busy}
+                >
+                  <IconTrash size={14} /> Delete
+                </button>
+              </>
+            )}
+          </div>
+          {error && !showReplyBox && <p className="error">{error}</p>}
+        </article>
+
+        <section className="replies reply-chain">
+          <h2 className="section-title">
+            <span className="title-icon reply">
+              <IconReply size={18} />
+            </span>
+            Replies ({replies.length})
+          </h2>
+          {replies.length === 0 && <p className="muted">No replies yet.</p>}
+          <ul className="reply-list">
+            {tree.map((r) => (
+              <ReplyNode
+                key={r.id}
+                reply={r}
+                depth={0}
+                canAccept={canAccept}
+                canManage={
+                  isAdmin || Number(r.author.id) === Number(user?.id)
+                }
+                currentUserId={user?.id}
+                isAdmin={isAdmin}
+                isClosed={isClosed}
+                users={users}
+                onAccept={acceptSolution}
+                onNestedReply={submitReply}
+                onEditReply={editReply}
+                onDeleteReply={deleteReply}
+              />
+            ))}
+          </ul>
+        </section>
+
+        {isClosed && (
+          <p className="close-chat-banner">
+            This discussion is closed.
+            {canCloseReopen ? ' You can reopen it above.' : ''}
+          </p>
+        )}
+      </div>
 
       {!isClosed && (
-        <section className="composer reply-composer thread-reply-bottom" id="reply">
+        <section
+          className={`composer reply-composer thread-reply-bottom${
+            showReplyBox ? ' is-expanded' : ' is-collapsed'
+          }`}
+          id="reply"
+          aria-expanded={showReplyBox}
+        >
           {!showReplyBox ? (
             <button
               type="button"
-              className="reply-fab"
-              onClick={() => setShowReplyBox(true)}
+              className="reply-compact-trigger"
+              onClick={() => {
+                setShowReplyBox(true);
+                setError('');
+              }}
               aria-label="Write a reply"
             >
-              <IconReply size={20} />
-              <span>Reply</span>
+              <span className="reply-compact-icon" aria-hidden="true">
+                <IconReply size={18} />
+              </span>
+              <span className="reply-compact-label">Write a reply…</span>
+              <span className="reply-compact-hint">Click to expand</span>
             </button>
           ) : (
             <>
@@ -811,9 +842,10 @@ export default function Thread() {
                     setShowReplyBox(false);
                     setBody('');
                     setFiles(null);
+                    setError('');
                   }}
                 >
-                  Close
+                  Collapse
                 </button>
               </div>
               <form onSubmit={onReply} className="stack">
@@ -838,6 +870,7 @@ export default function Thread() {
                     onChange={(e) => setFiles(e.target.files)}
                   />
                 </label>
+                {error && <p className="error">{error}</p>}
                 <button type="submit" className="btn-with-icon" disabled={busy}>
                   <IconSend size={16} />
                   {busy ? 'Sending…' : 'Send reply'}
@@ -846,12 +879,6 @@ export default function Thread() {
             </>
           )}
         </section>
-      )}
-      {isClosed && (
-        <p className="close-chat-banner">
-          This discussion is closed.
-          {canCloseReopen ? ' You can reopen it above.' : ''}
-        </p>
       )}
     </div>
   );
