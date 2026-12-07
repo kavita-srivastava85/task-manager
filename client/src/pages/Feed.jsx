@@ -63,9 +63,12 @@ export default function Feed() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const view = String(searchParams.get('view') || '').toLowerCase();
+  const activityView =
+    view === 'replied' || view === 'mentions' || view === 'likes' ? view : '';
   const closedSectionRef = useRef(null);
   const mineSectionRef = useRef(null);
   const [posts, setPosts] = useState([]);
+  const [activityPosts, setActivityPosts] = useState([]);
   const [users, setUsers] = useState([]);
   const [topic, setTopic] = useState('');
   const [body, setBody] = useState('');
@@ -92,11 +95,21 @@ export default function Feed() {
     setUsers(directory);
   }
 
+  async function loadActivity(nextView) {
+    if (!nextView) {
+      setActivityPosts([]);
+      return;
+    }
+    const { posts: next } = await api.listPosts({ view: nextView });
+    setActivityPosts(next);
+  }
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         await load();
+        if (!cancelled && activityView) await loadActivity(activityView);
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
@@ -114,6 +127,11 @@ export default function Feed() {
       setMobileTab('all');
     } else if (view === 'mine') {
       setMobileTab('mine');
+    } else if (activityView) {
+      setMobileTab('recent');
+      loadActivity(activityView).catch((err) => setError(err.message));
+    } else {
+      setActivityPosts([]);
     }
   }, [view]);
 
@@ -152,6 +170,20 @@ export default function Feed() {
   );
   const recentAll = useMemo(() => posts.slice(0, 6), [posts]);
   const isSearching = search.trim().length > 0;
+  const activityTitle =
+    activityView === 'replied'
+      ? 'Discussions you replied in'
+      : activityView === 'mentions'
+        ? 'Mentions'
+        : activityView === 'likes'
+          ? 'Likes received'
+          : '';
+  const centerList = activityView ? activityPosts : recentAll;
+  const centerHeading = activityView
+    ? activityTitle
+    : isSearching
+      ? 'Search results'
+      : 'Recent Discussions';
 
   async function onCreate(e) {
     e.preventDefault();
@@ -380,21 +412,23 @@ export default function Feed() {
           )}
 
           <div className="center-recent-head">
-            <h2 className="center-recent-title">
-              {isSearching ? 'Search results' : 'Recent Discussions'}
-            </h2>
+            <h2 className="center-recent-title">{centerHeading}</h2>
             <Link to="/home" className="view-all-link">
-              View All →
+              {activityView ? 'Back to Home →' : 'View All →'}
             </Link>
           </div>
           {loading && <p className="muted">Loading…</p>}
-          {!loading && recentAll.length === 0 && (
+          {!loading && centerList.length === 0 && (
             <p className="muted">
-              {isSearching ? 'No matching discussions.' : 'No discussions yet.'}
+              {activityView
+                ? 'Nothing here yet.'
+                : isSearching
+                  ? 'No matching discussions.'
+                  : 'No discussions yet.'}
             </p>
           )}
-          <ul className="center-recent-list">
-            {recentAll.map((post) => (
+          <ul className={`center-recent-list${activityView ? ' activity-filter-list' : ''}`}>
+            {centerList.map((post) => (
               <li key={post.id}>
                 <Link to={`/posts/${post.id}`} className="recent-card">
                   <span className="recent-icon" aria-hidden="true">

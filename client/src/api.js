@@ -98,6 +98,7 @@ export const api = {
     const qs = new URLSearchParams();
     if (params.q) qs.set('q', params.q);
     if (params.mine) qs.set('mine', '1');
+    if (params.view) qs.set('view', params.view);
     const suffix = qs.toString() ? `?${qs}` : '';
     return request(`/api/posts${suffix}`);
   },

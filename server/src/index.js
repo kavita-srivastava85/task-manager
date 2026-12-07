@@ -650,6 +650,9 @@ app.get('/api/posts', authRequired, async (req, res) => {
     .trim()
     .toLowerCase();
   const mine = String(req.query?.mine || '') === '1';
+  const view = String(req.query?.view || '')
+    .trim()
+    .toLowerCase();
   const uid = req.user.id;
 
   let rows = await db
@@ -666,7 +669,51 @@ app.get('/api/posts', authRequired, async (req, res) => {
     )
     .all();
 
-  if (mine || q) {
+  if (view === 'replied') {
+    const ids = new Set(
+      (
+        await db
+          .prepare(`SELECT DISTINCT post_id AS id FROM replies WHERE author_id = ?`)
+          .all(uid)
+      ).map((r) => Number(r.id)),
+    );
+    rows = rows.filter((row) => ids.has(Number(row.id)));
+  } else if (view === 'mentions') {
+    const ids = new Set(
+      (
+        await db
+          .prepare(
+            `SELECT DISTINCT COALESCE(m.post_id, r.post_id) AS id
+             FROM mentions m
+             LEFT JOIN replies r ON r.id = m.reply_id
+             WHERE m.mentioned_user_id = ?`,
+          )
+          .all(uid)
+      )
+        .map((r) => Number(r.id))
+        .filter(Boolean),
+    );
+    rows = rows.filter((row) => ids.has(Number(row.id)));
+  } else if (view === 'likes') {
+    const ids = new Set(
+      (
+        await db
+          .prepare(
+            `SELECT DISTINCT COALESCE(re.post_id, r.post_id) AS id
+             FROM reactions re
+             LEFT JOIN replies r ON r.id = re.reply_id
+             WHERE re.kind = 'heart' AND (
+               re.post_id IN (SELECT id FROM posts WHERE author_id = ?)
+               OR re.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
+             )`,
+          )
+          .all(uid, uid)
+      )
+        .map((r) => Number(r.id))
+        .filter(Boolean),
+    );
+    rows = rows.filter((row) => ids.has(Number(row.id)));
+  } else if (mine || q) {
     const filtered = [];
     for (const row of rows) {
       const isAuthor = Number(row.author_id) === Number(uid);
