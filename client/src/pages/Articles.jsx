@@ -291,16 +291,6 @@ export default function Articles() {
         <div className="articles-toolbar-actions">
           <button
             type="button"
-            className="articles-attach-btn"
-            onClick={() => {
-              setShowComposer(true);
-              setTimeout(() => fileRef.current?.click(), 0);
-            }}
-          >
-            <IconPaperclip size={15} /> Attach File
-          </button>
-          <button
-            type="button"
             className="articles-write-btn"
             onClick={() => setShowComposer((v) => !v)}
           >
@@ -369,16 +359,14 @@ export default function Articles() {
             />
           </label>
           <div className="articles-file-label">
-            <span className="articles-file-row">
-              <IconPaperclip size={15} /> Attachments
-            </span>
+            <span className="articles-file-row">Attachments</span>
             <div className="articles-file-input-wrap">
               <button
                 type="button"
-                className="articles-file-btn"
+                className="articles-attach-btn"
                 onClick={() => fileRef.current?.click()}
               >
-                Choose files
+                <IconPaperclip size={15} /> Attach File
               </button>
               <span className="muted">
                 {files?.length
