@@ -176,7 +176,7 @@ export default function RichTextEditor({
         <button
           type="button"
           className="rich-tool"
-          onClick={() => runCommand('hiliteColor', '#E6D18A')}
+          onClick={() => runCommand('hiliteColor', '#F6C945')}
           title="Highlight"
         >
           HL

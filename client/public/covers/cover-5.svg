@@ -2,11 +2,11 @@
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3eaf7"/><stop offset="100%" stop-color="#e0d0ea"/></linearGradient></defs>
 <rect width="480" height="360" rx="28" fill="url(#g)"/>
 <!-- big bulb -->
-<circle cx="240" cy="150" r="78" fill="#E6D18A"/>
+<circle cx="240" cy="150" r="78" fill="#F6C945"/>
 <path d="M210 220h60v36c0 18-13 32-30 32s-30-14-30-32z" fill="#79558C"/>
-<path d="M220 268h40M225 280h30" stroke="#5f406e" stroke-width="6" stroke-linecap="round"/>
+<path d="M220 268h40M225 280h30" stroke="#59396F" stroke-width="6" stroke-linecap="round"/>
 <path d="M240 60v-22M320 150h22M138 150h-22M300 90l16-16M180 90l-16-16" stroke="#9470a6" stroke-width="10" stroke-linecap="round"/>
 <!-- gear -->
 <circle cx="360" cy="240" r="36" fill="#ad8fbc"/>
-<circle cx="360" cy="240" r="14" fill="#F3EAF7"/>
+<circle cx="360" cy="240" r="14" fill="#F8F5FF"/>
 </svg>

@@ -42,7 +42,7 @@ export function DeskScene({ className = '' }) {
         <rect x="0" y="6" width="62" height="48" rx="5" fill="#f7f0fa" stroke="#ad8fbc" strokeWidth="1.5" />
         <path d="M12 20h38M12 30h34M12 40h28" stroke="#c9b5d4" strokeWidth="2.2" strokeLinecap="round" />
         <rect x="48" y="0" width="6" height="38" rx="3" fill="#79558C" transform="rotate(18 51 19)" />
-        <rect x="49.5" y="-2" width="3" height="8" rx="1.5" fill="#E6D18A" transform="rotate(18 51 2)" />
+        <rect x="49.5" y="-2" width="3" height="8" rx="1.5" fill="#F6C945" transform="rotate(18 51 2)" />
       </g>
 
       {/* angled open laptop — lid tilted back, base foreshortened */}
@@ -65,7 +65,7 @@ export function DeskScene({ className = '' }) {
         {/* hinge / keyboard deck */}
         <path
           d="M18 82h148c3 0 5 2.4 4.2 5.1L164 104H22l-5.8-16.9C15.4 84.4 17.2 82 20 82Z"
-          fill="#5f406e"
+          fill="#59396F"
         />
         <path d="M58 90h68" stroke="#79558C" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
         {/* front edge highlight */}
@@ -139,7 +139,7 @@ export function BlogScene({ className = '' }) {
       />
       <path
         d="M192 42c-22-14-48-18-70-10v78c24-6 50-2 70 12V42Z"
-        fill="#F3EAF7"
+        fill="#F8F5FF"
         stroke="#ad8fbc"
         strokeWidth="2"
       />
@@ -147,7 +147,7 @@ export function BlogScene({ className = '' }) {
       <path d="M44 58h36M44 70h30M44 82h34" stroke="#c9b5d4" strokeWidth="2.2" strokeLinecap="round" />
       <path d="M140 58h36M140 70h28M140 82h32" stroke="#ad8fbc" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
       {/* soft yellow bookmark */}
-      <path d="M98 28l8-12 8 12v22l-8-5-8 5V28Z" fill="#E6D18A" />
+      <path d="M98 28l8-12 8 12v22l-8-5-8 5V28Z" fill="#F6C945" />
       <circle cx="168" cy="28" r="10" fill="#79558C" opacity="0.9" />
       <path d="M163 28h10M168 23v10" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
     </svg>
@@ -172,10 +172,10 @@ export function TrophyScene({ className = '' }) {
       <path
         d="M62 28h76c2 28 0 48-14 64H76C62 76 60 56 62 28Z"
         fill="url(#trophyCup)"
-        stroke="#5f406e"
+        stroke="#59396F"
         strokeWidth="1.6"
       />
-      <path d="M70 34h60" stroke="#E6D18A" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      <path d="M70 34h60" stroke="#F6C945" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
       {/* handles */}
       <path
         d="M62 40c-16 2-22 18-14 30 6 10 16 12 22 10"
@@ -193,15 +193,15 @@ export function TrophyScene({ className = '' }) {
       />
       {/* stem + base */}
       <rect x="92" y="92" width="16" height="18" rx="4" fill="#79558C" />
-      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#5f406e" />
+      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#59396F" />
       <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#9470a6" />
       {/* spark */}
-      <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#E6D18A" />
+      <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#F6C945" />
       <defs>
         <linearGradient id="trophyCup" x1="62" y1="28" x2="138" y2="92" gradientUnits="userSpaceOnUse">
           <stop stopColor="#ad8fbc" />
           <stop offset="0.55" stopColor="#79558C" />
-          <stop offset="1" stopColor="#5f406e" />
+          <stop offset="1" stopColor="#59396F" />
         </linearGradient>
       </defs>
     </svg>
@@ -222,10 +222,10 @@ export function ChatBubblesArt({ className = '' }) {
       {/* diagonal spark / motion dashes — like the purple ref */}
       <path d="M14 34l10-6" stroke="#79558C" strokeWidth="2.8" strokeLinecap="round" />
       <path d="M16 42l10-4" stroke="#9470a6" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
-      <path d="M20 48l8-2" stroke="#5f406e" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+      <path d="M20 48l8-2" stroke="#59396F" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
       <path d="M126 30l10 5" stroke="#79558C" strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
       <path d="M128 38l9 3" stroke="#9470a6" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
-      <path d="M130 46l7 2" stroke="#5f406e" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+      <path d="M130 46l7 2" stroke="#59396F" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
 
       {/* back bubble — vibrant purple gradient with avatar + message bars */}
       <path
@@ -253,14 +253,14 @@ export function ChatBubblesArt({ className = '' }) {
         <linearGradient id="bubbleGradA" x1="22" y1="3" x2="112" y2="74" gradientUnits="userSpaceOnUse">
           <stop stopColor="#ad8fbc" />
           <stop offset="0.45" stopColor="#9470a6" />
-          <stop offset="1" stopColor="#5f406e" />
+          <stop offset="1" stopColor="#59396F" />
         </linearGradient>
         <linearGradient id="bubbleGradB" x1="54" y1="34" x2="124" y2="96" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F3EAF7" stopOpacity="0.92" />
+          <stop stopColor="#F8F5FF" stopOpacity="0.92" />
           <stop offset="1" stopColor="#e5d8ee" stopOpacity="0.88" />
         </linearGradient>
         <filter id="bubbleShadow" x="10" y="-4" width="116" height="96" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="7" stdDeviation="5" floodColor="#5f406e" floodOpacity="0.3" />
+          <feDropShadow dx="0" dy="7" stdDeviation="5" floodColor="#59396F" floodOpacity="0.3" />
         </filter>
       </defs>
     </svg>
