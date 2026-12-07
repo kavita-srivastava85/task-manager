@@ -623,3 +623,103 @@ export function IconMention({ size = 16 }) {
     </svg>
   );
 }
+
+/** Soft Plum filled chat bubble for Rewards rows */
+export function IconChatBubbleFill({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 5.6A2.6 2.6 0 0 1 7.6 3h8.8A2.6 2.6 0 0 1 19 5.6v6.8A2.6 2.6 0 0 1 16.4 15H10l-3.9 3.1c-.7.55-1.7.05-1.7-.85V5.6Z"
+        fill="#79558C"
+        stroke="#E6D18A"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M8.2 8h7.2M8.2 11h5" stroke="#E6D18A" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Soft Plum reply arrow for Rewards rows */
+export function IconReplyArrowFill({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#79558C" stroke="#E6D18A" strokeWidth="1.2" />
+      <path
+        d="M10.5 14.5 7 11l3.5-3.5"
+        stroke="#F3EAF7"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 11h7.2a3.8 3.8 0 0 1 3.8 3.8V16"
+        stroke="#E6D18A"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Pink helpful heart for Rewards rows */
+export function IconHeartFillPink({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 20.2s-7.2-4.5-7.2-9.4A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7.2 3.2c0 4.9-7.2 9.4-7.2 9.4Z"
+        fill="#ec4899"
+        stroke="#db2777"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Soft Plum article/doc icon for Rewards rows */
+export function IconArticleDoc({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="5" y="3.5" width="14" height="17" rx="3" fill="#79558C" />
+      <path d="M8.5 8h7M8.5 11.5h7M8.5 15h5" stroke="#E6D18A" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Soft Yellow gold star for points badge */
+export function IconStarGold({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3.2 14.4 9l6.2.5-4.7 3.9 1.5 6-5.4-3.3L6.6 19.4l1.5-6L3.4 9.5 9.6 9 12 3.2Z"
+        fill="#E6D18A"
+        stroke="#c9ad55"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Chart bars for Your breakdown heading */
+export function IconChartBars({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 18V11.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M12 18V6.5" stroke="#E6D18A" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M19 18v-5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Soft info circle for Rewards CTA */
+export function IconInfoCircle({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 10.5V17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="7.5" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
