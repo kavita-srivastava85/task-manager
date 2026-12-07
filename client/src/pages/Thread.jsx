@@ -9,6 +9,8 @@ import {
   AttachmentList,
 } from '../components';
 import {
+  IconBookmark,
+  IconBookmarkFilled,
   IconCheck,
   IconEdit,
   IconPaperclip,
@@ -513,6 +515,15 @@ export default function Thread() {
     }
   }
 
+  async function toggleSave() {
+    try {
+      const { post: next } = await api.bookmarkPost(id);
+      setPost(next);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function savePostEdit() {
     const text = editPostBody;
     if (!plainTextFromHtml(text)) return;
@@ -579,6 +590,19 @@ export default function Thread() {
           ← Back
         </Link>
         <div className="thread-nav-actions">
+          {!isClosed && (
+            <button
+              type="button"
+              className={`save-discussion-btn${post.bookmarked ? ' saved' : ''}`}
+              onClick={() => {
+                void toggleSave();
+              }}
+              aria-pressed={Boolean(post.bookmarked)}
+            >
+              {post.bookmarked ? <IconBookmarkFilled size={15} /> : <IconBookmark size={15} />}
+              {post.bookmarked ? 'Saved' : 'Save'}
+            </button>
+          )}
           {canCloseReopen && !isClosed && (
             <button type="button" className="close-chat-btn" onClick={closeChat}>
               Close discussion
