@@ -5,9 +5,9 @@
 <rect x="90" y="210" width="42" height="70" rx="8" fill="#ad8fbc"/>
 <rect x="150" y="170" width="42" height="110" rx="8" fill="#9470a6"/>
 <rect x="210" y="130" width="42" height="150" rx="8" fill="#79558C"/>
-<path d="M90 250c60-40 100-90 180-110" stroke="#E6D18A" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M90 250c60-40 100-90 180-110" stroke="#F6C945" stroke-width="8" fill="none" stroke-linecap="round"/>
 <!-- target -->
-<circle cx="350" cy="150" r="58" fill="#F3EAF7" stroke="#79558C" stroke-width="10"/>
-<circle cx="350" cy="150" r="34" fill="#E6D18A" stroke="#5f406e" stroke-width="8"/>
+<circle cx="350" cy="150" r="58" fill="#F8F5FF" stroke="#79558C" stroke-width="10"/>
+<circle cx="350" cy="150" r="34" fill="#F6C945" stroke="#59396F" stroke-width="8"/>
 <circle cx="350" cy="150" r="12" fill="#79558C"/>
 </svg>
