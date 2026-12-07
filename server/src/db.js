@@ -348,8 +348,8 @@ const sqliteSchema = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
-  CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category);
+  -- Indexes that reference migrated columns are created in migrateSqlite()
+  -- after ADD COLUMN so existing DBs without category/etc. still boot.
 
   CREATE TABLE IF NOT EXISTS article_likes (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -410,6 +410,11 @@ const postgresSchema = [
     parent_reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE,
     is_accepted INTEGER NOT NULL DEFAULT 0
   )`,
+  // Ensure columns exist on older DBs before FK/index statements that reference them.
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'`,
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS accepted_reply_id INTEGER`,
+  `ALTER TABLE replies ADD COLUMN IF NOT EXISTS parent_reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE`,
+  `ALTER TABLE replies ADD COLUMN IF NOT EXISTS is_accepted INTEGER NOT NULL DEFAULT 0`,
   `DO $$ BEGIN
      ALTER TABLE posts
        ADD CONSTRAINT posts_accepted_reply_id_fkey
@@ -456,6 +461,7 @@ const postgresSchema = [
   `CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_replies_post_id ON replies(post_id)`,
   `CREATE INDEX IF NOT EXISTS idx_replies_parent ON replies(parent_reply_id)`,
+  `ALTER TABLE attachments ADD COLUMN IF NOT EXISTS content BYTEA`,
   `CREATE INDEX IF NOT EXISTS idx_attachments_post_id ON attachments(post_id)`,
   `CREATE INDEX IF NOT EXISTS idx_attachments_reply_id ON attachments(reply_id)`,
   `CREATE INDEX IF NOT EXISTS idx_mentions_post_id ON mentions(post_id)`,
@@ -515,12 +521,15 @@ const postgresSchema = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC)`,
-  `CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category)`,
+  // Existing Render DBs may already have articles without category/cover/views/likes.
+  // CREATE TABLE IF NOT EXISTS is a no-op there, so ADD COLUMN must run before indexes.
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Other'`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS cover_image TEXT`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS views INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS likes INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE articles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
+  `CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category)`,
   `CREATE TABLE IF NOT EXISTS article_likes (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
@@ -543,17 +552,13 @@ const postgresSchema = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     content BYTEA
   )`,
+  `ALTER TABLE article_attachments ADD COLUMN IF NOT EXISTS content BYTEA`,
   `CREATE INDEX IF NOT EXISTS idx_article_attachments_article
      ON article_attachments(article_id)`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_path TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`,
-  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'`,
-  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS accepted_reply_id INTEGER`,
-  `ALTER TABLE replies ADD COLUMN IF NOT EXISTS parent_reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE`,
-  `ALTER TABLE replies ADD COLUMN IF NOT EXISTS is_accepted INTEGER NOT NULL DEFAULT 0`,
-  `ALTER TABLE attachments ADD COLUMN IF NOT EXISTS content BYTEA`,
 ];
 
 async function migrateSqlite() {
@@ -689,8 +694,6 @@ async function migrateSqlite() {
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category);
   `);
 
   const articleCols = sqlite
@@ -709,6 +712,16 @@ async function migrateSqlite() {
   if (!articleCols.includes('likes')) {
     sqlite.exec(`ALTER TABLE articles ADD COLUMN likes INTEGER NOT NULL DEFAULT 0`);
   }
+  if (!articleCols.includes('updated_at')) {
+    sqlite.exec(
+      `ALTER TABLE articles ADD COLUMN updated_at TEXT NOT NULL DEFAULT (datetime('now'))`,
+    );
+  }
+
+  sqlite.exec(`
+    CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category);
+  `);
 
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS article_likes (
@@ -733,6 +746,17 @@ async function migrateSqlite() {
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       content BLOB
     );
+  `);
+
+  const articleAttachmentCols = sqlite
+    .prepare(`PRAGMA table_info(article_attachments)`)
+    .all()
+    .map((c) => c.name);
+  if (!articleAttachmentCols.includes('content')) {
+    sqlite.exec(`ALTER TABLE article_attachments ADD COLUMN content BLOB`);
+  }
+
+  sqlite.exec(`
     CREATE INDEX IF NOT EXISTS idx_article_attachments_article
       ON article_attachments(article_id);
   `);
