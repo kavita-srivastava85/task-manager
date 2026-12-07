@@ -2,16 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
-import { discussionHeading, formatWhen, snippetText } from '../components';
+import { formatWhen, snippetText } from '../components';
 import {
   IconAt,
   IconChat,
-  IconCheck,
   IconHeart,
   IconHeartFilled,
   IconMessageBox,
   IconPlus,
-  IconSpark,
 } from '../icons';
 
 export default function Overview() {
@@ -41,7 +39,7 @@ export default function Overview() {
   if (error) return <p className="error">{error}</p>;
   if (!data) return null;
 
-  const { stats, recent, myDiscussions } = data;
+  const { stats, recent } = data;
 
   return (
     <div className="overview-page">
@@ -66,28 +64,7 @@ export default function Overview() {
         </div>
       </section>
 
-      <div className="stat-row">
-        <div className="stat-card open">
-          <IconChat size={20} />
-          <div>
-            <strong>{stats.openCount}</strong>
-            <span>Open Discussions</span>
-          </div>
-        </div>
-        <div className="stat-card yellow">
-          <IconSpark size={20} />
-          <div>
-            <strong>{stats.mineCount}</strong>
-            <span>My Discussions</span>
-          </div>
-        </div>
-        <div className="stat-card green">
-          <IconCheck size={20} />
-          <div>
-            <strong>{stats.closedCount}</strong>
-            <span>Closed Discussions</span>
-          </div>
-        </div>
+      <div className="overview-start-row">
         <Link to="/discussions" className="start-discussion-btn overview-start">
           <IconPlus size={18} />
           Start a Discussion
@@ -122,9 +99,9 @@ export default function Overview() {
               <Link to="/rewards">Rewards</Link>
             </li>
             <li>
-              <span className="muted-row">
+              <Link to="/discussions?view=mentions">
                 Mentions <span className="count-badge">{stats.mentionCount}</span>
-              </span>
+              </Link>
             </li>
           </ul>
         </aside>
@@ -165,37 +142,41 @@ export default function Overview() {
           <h2>My Activity</h2>
           <ul className="activity-list">
             <li>
-              <IconMessageBox size={18} /> Replied in <strong>{stats.repliedCount}</strong>
+              <Link to="/discussions?view=replied" className="activity-link">
+                <IconMessageBox size={18} />
+                <span>
+                  Replied in <strong>{stats.repliedCount}</strong>
+                </span>
+              </Link>
             </li>
             <li>
-              <IconAt size={18} /> Mentions <strong>{stats.mentionCount}</strong>
+              <Link to="/discussions?view=mentions" className="activity-link">
+                <IconAt size={18} />
+                <span>
+                  Mentions <strong>{stats.mentionCount}</strong>
+                </span>
+              </Link>
             </li>
             <li>
-              <IconHeartFilled size={18} /> Likes received <strong>{stats.likesReceived}</strong>
+              <Link to="/discussions?view=likes" className="activity-link">
+                <IconHeartFilled size={18} />
+                <span>
+                  Likes received <strong>{stats.likesReceived}</strong>
+                </span>
+              </Link>
             </li>
           </ul>
           <h2 className="subhead">My Discussions</h2>
-          {myDiscussions.length > 0 ? (
-            <ul className="side-chat-list mine-chat-list">
-              {myDiscussions.map((post) => (
-                <li key={post.id}>
-                  <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                    <span className="side-chat-icon mine" aria-hidden="true">
-                      <IconChat size={14} />
-                    </span>
-                    <span className="side-chat-copy">
-                      <span className="side-chat-title">{discussionHeading(post)}</span>
-                      <span className="muted side-chat-meta">
-                        {formatWhen(post.updatedAt || post.createdAt)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted side-empty">No discussions yet</p>
-          )}
+          <ul className="activity-list">
+            <li>
+              <Link to="/discussions?view=mine" className="activity-link">
+                <IconMessageBox size={18} />
+                <span>
+                  My Discussions <strong>{stats.mineCount}</strong>
+                </span>
+              </Link>
+            </li>
+          </ul>
         </aside>
       </div>
     </div>
