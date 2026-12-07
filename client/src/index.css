@@ -1867,10 +1867,11 @@ textarea { resize: vertical; }
 }
 /* Keep Thought of the day chip clear of the bottom reply dock */
 .shell:has(.thread-page:not(.is-closed)) .thought-widget {
-  bottom: 5.25rem;
+  bottom: 6.1rem;
+  right: 1.25rem;
 }
 .shell:has(.thread-page.reply-open:not(.is-closed)) .thought-widget {
-  bottom: min(46vh, 24rem);
+  bottom: min(48vh, 26rem);
 }
 
 .meta, .mention-meta {
