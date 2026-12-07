@@ -206,6 +206,18 @@ export function snippetText(text, max = 120) {
   return `${clean.slice(0, max)}…`;
 }
 
+/** First few words used as a discussion heading in lists. */
+export function discussionHeading(post, maxWords = 5) {
+  const source = post?.body || post?.title || '';
+  const words = plainTextFromHtml(source)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  if (!words.length) return post?.title || 'Discussion';
+  return words.slice(0, maxWords).join(' ');
+}
+
 function BrandMark({ className = '' }) {
   return (
     <span className={`brand brand-static ${className}`.trim()}>
