@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
-import { formatWhen, snippetText } from '../components';
+import { discussionHeading, formatWhen, snippetText } from '../components';
 import {
   IconAt,
   IconChat,
@@ -104,8 +104,13 @@ export default function Overview() {
               </Link>
             </li>
             <li>
-              <Link to="/discussions">
+              <Link to="/discussions?view=mine">
                 My Discussions <span className="count-badge soft">{stats.mineCount}</span>
+              </Link>
+            </li>
+            <li>
+              <Link to="/discussions?view=closed">
+                Closed Discussions <span className="count-badge soft">{stats.closedCount}</span>
               </Link>
             </li>
             <li>
@@ -170,26 +175,27 @@ export default function Overview() {
             </li>
           </ul>
           <h2 className="subhead">My Discussions</h2>
-          <ul className="side-chat-list mine-chat-list">
-            {myDiscussions.map((post) => (
-              <li key={post.id}>
-                <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                  <span className="side-chat-icon mine" aria-hidden="true">
-                    <IconChat size={14} />
-                  </span>
-                  <span className="side-chat-copy">
-                    <span className="side-chat-title">{post.title}</span>
-                    <span className="muted side-chat-meta">
-                      {formatWhen(post.updatedAt || post.createdAt)}
+          {myDiscussions.length > 0 ? (
+            <ul className="side-chat-list mine-chat-list">
+              {myDiscussions.map((post) => (
+                <li key={post.id}>
+                  <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
+                    <span className="side-chat-icon mine" aria-hidden="true">
+                      <IconChat size={14} />
                     </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-            {myDiscussions.length === 0 && (
-              <p className="muted side-empty">No discussions yet</p>
-            )}
-          </ul>
+                    <span className="side-chat-copy">
+                      <span className="side-chat-title">{discussionHeading(post)}</span>
+                      <span className="muted side-chat-meta">
+                        {formatWhen(post.updatedAt || post.createdAt)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted side-empty">No discussions yet</p>
+          )}
         </aside>
       </div>
     </div>

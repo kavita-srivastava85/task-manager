@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
-import { formatWhen, snippetText } from '../components';
+import { discussionHeading, formatWhen, snippetText } from '../components';
 import { IconBookmark, IconChat, IconCheck, IconPaperclip, IconPlus, IconSearch, IconSend } from '../icons';
 import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
@@ -21,7 +21,7 @@ function ChatRow({ post, active }) {
           <IconChat size={14} />
         </span>
         <span className="side-chat-copy">
-          <span className="side-chat-title">{post.title}</span>
+          <span className="side-chat-title">{discussionHeading(post)}</span>
           <span className="muted side-chat-meta">
             {post.author.displayName} · {formatWhen(post.updatedAt || post.createdAt)}
           </span>
@@ -61,6 +61,10 @@ function EmptyMine({ onStart }) {
 
 export default function Feed() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const view = String(searchParams.get('view') || '').toLowerCase();
+  const closedSectionRef = useRef(null);
+  const mineSectionRef = useRef(null);
   const [posts, setPosts] = useState([]);
   const [users, setUsers] = useState([]);
   const [topic, setTopic] = useState('');
@@ -70,11 +74,13 @@ export default function Feed() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showComposer, setShowComposer] = useState(false);
-  const [mobileTab, setMobileTab] = useState('recent');
+  const [mobileTab, setMobileTab] = useState(() =>
+    view === 'mine' ? 'mine' : view === 'closed' ? 'all' : 'recent',
+  );
   const [search, setSearch] = useState('');
   const [searchBusy, setSearchBusy] = useState(false);
   const [openExpanded, setOpenExpanded] = useState(false);
-  const [closedExpanded, setClosedExpanded] = useState(false);
+  const [closedExpanded, setClosedExpanded] = useState(() => view === 'closed');
 
   async function load(q = '') {
     const query = String(q || '').trim();
@@ -101,6 +107,24 @@ export default function Feed() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (view === 'closed') {
+      setClosedExpanded(true);
+      setMobileTab('all');
+    } else if (view === 'mine') {
+      setMobileTab('mine');
+    }
+  }, [view]);
+
+  useEffect(() => {
+    if (loading) return undefined;
+    if (view === 'closed' && closedSectionRef.current) {
+      closedSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (view === 'mine' && mineSectionRef.current) {
+      mineSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [loading, view, posts.length]);
 
   useEffect(() => {
     if (loading) return undefined;
@@ -274,26 +298,32 @@ export default function Feed() {
             </button>
           )}
 
-          <h2 className="side-heading closed">
-            <IconCheck size={16} /> Closed
-            <span className="count-badge soft">{allClosed.length}</span>
-          </h2>
-          {!loading && (
-            <SideList
-              items={allClosed}
-              emptyLabel={isSearching ? 'No matches' : 'No closed discussions'}
-              expanded={closedExpanded}
-            />
-          )}
-          {!loading && allClosed.length > PREVIEW_COUNT && (
-            <button
-              type="button"
-              className="linkish view-more-btn"
-              onClick={() => setClosedExpanded((v) => !v)}
-            >
-              {closedExpanded ? 'View less' : 'View more'}
-            </button>
-          )}
+          <div
+            ref={closedSectionRef}
+            id="closed-discussions"
+            className={`closed-section${view === 'closed' ? ' is-focused' : ''}`}
+          >
+            <h2 className="side-heading closed">
+              <IconCheck size={16} /> Closed
+              <span className="count-badge soft">{allClosed.length}</span>
+            </h2>
+            {!loading && (
+              <SideList
+                items={allClosed}
+                emptyLabel={isSearching ? 'No matches' : 'No closed discussions'}
+                expanded={closedExpanded}
+              />
+            )}
+            {!loading && allClosed.length > PREVIEW_COUNT && (
+              <button
+                type="button"
+                className="linkish view-more-btn"
+                onClick={() => setClosedExpanded((v) => !v)}
+              >
+                {closedExpanded ? 'View less' : 'View more'}
+              </button>
+            )}
+          </div>
         </aside>
 
         <section
@@ -386,7 +416,8 @@ export default function Feed() {
         </section>
 
         <aside
-          className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}`}
+          ref={mineSectionRef}
+          className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${view === 'mine' ? ' is-focused' : ''}`}
         >
           <h2 className="side-heading mine-heading">
             <span className="mine-heading-icon outline" aria-hidden="true">
@@ -399,24 +430,26 @@ export default function Feed() {
           {!loading && myChats.length === 0 && (
             <EmptyMine onStart={openComposer} />
           )}
-          <ul className="side-chat-list mine-chat-list">
-            {myChats.map((post) => (
-              <li key={post.id}>
-                <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                  <span className="side-chat-icon mine" aria-hidden="true">
-                    <IconChat size={14} />
-                  </span>
-                  <span className="side-chat-copy">
-                    <span className="side-chat-title">{post.title}</span>
-                    <span className="muted side-chat-meta">
-                      {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
-                      {formatWhen(post.updatedAt || post.createdAt)}
+          {myChats.length > 0 && (
+            <ul className="side-chat-list mine-chat-list">
+              {myChats.map((post) => (
+                <li key={post.id}>
+                  <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
+                    <span className="side-chat-icon mine" aria-hidden="true">
+                      <IconChat size={14} />
                     </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="side-chat-copy">
+                      <span className="side-chat-title">{discussionHeading(post)}</span>
+                      <span className="muted side-chat-meta">
+                        {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
+                        {formatWhen(post.updatedAt || post.createdAt)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </aside>
       </div>
     </div>

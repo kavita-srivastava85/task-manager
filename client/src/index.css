@@ -1127,6 +1127,15 @@ textarea { resize: vertical; }
   color: var(--accent);
   font-weight: 800;
 }
+.closed-section.is-focused,
+.chat-side.is-focused {
+  outline: 2px solid rgba(230, 209, 138, 0.85);
+  outline-offset: 4px;
+  border-radius: 14px;
+  background: rgba(243, 234, 247, 0.55);
+  padding: 0.35rem 0.4rem 0.55rem;
+  scroll-margin-top: 1rem;
+}
 .side-heading.closed {
   margin-top: 1.25rem;
   color: #ad8fbc;
@@ -2451,8 +2460,9 @@ textarea { resize: vertical; }
 .hero-desk-svg,
 .page-hero-art,
 .hero-illustration {
-  width: min(176px, 100%);
-  max-height: 118px;
+  /* Home + Discussions banners: a little larger hero art */
+  width: min(210px, 100%);
+  max-height: 142px;
   height: auto;
   display: block;
   object-fit: contain;
@@ -3525,7 +3535,10 @@ textarea { resize: vertical; }
   }
   .hero-desk-svg,
   .page-hero-art,
-  .hero-illustration,
+  .hero-illustration {
+    width: min(148px, 34vw);
+    max-height: 108px;
+  }
   .page-hero .hero-desk-svg,
   .page-hero .page-hero-art,
   .page-hero .hero-illustration {
