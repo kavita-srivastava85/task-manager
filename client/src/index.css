@@ -4160,6 +4160,12 @@ textarea { resize: vertical; }
   transform: none;
   box-shadow: none;
 }
+.rich-tool.is-active,
+.rich-tool[aria-pressed='true'] {
+  background: var(--lavender-background);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}
 .rich-u { text-decoration: underline; }
 .rich-surface {
   padding: 0.7rem 0.85rem;
@@ -4182,7 +4188,8 @@ textarea { resize: vertical; }
 }
 .rich-body mark,
 .rich-surface mark {
-  background: var(--accent);
+  background: var(--highlight);
+  color: inherit;
   padding: 0 0.1em;
 }
 .body-text.rich-body {
