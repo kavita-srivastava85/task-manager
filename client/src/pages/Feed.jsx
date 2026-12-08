@@ -299,9 +299,13 @@ export default function Feed() {
       if (draftId) {
         await api.updateDraft(draftId, payload);
       } else {
-        const { draft } = await api.createDraft(payload);
-        setDraftId(draft.id);
+        await api.createDraft(payload);
       }
+      // Clear composer — saved drafts are viewed in the list with Copy
+      // (never inserted into this or a reply composer).
+      setDraftId(null);
+      setTopic('');
+      setBody('');
       await loadDrafts();
       setError('');
     } catch (err) {
@@ -309,14 +313,6 @@ export default function Feed() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function editDraft(draft) {
-    setDraftId(draft.id);
-    setTopic(draft.title || '');
-    setBody(draft.body || '');
-    setShowComposer(true);
-    setMobileTab('recent');
   }
 
   async function removeDraft(id) {
@@ -598,7 +594,7 @@ export default function Feed() {
               )}
               {drafts.map((draft) => (
                 <li key={draft.id} className="draft-card">
-                  <button type="button" className="draft-card-main" onClick={() => editDraft(draft)}>
+                  <div className="draft-card-main">
                     <span className="recent-icon" aria-hidden="true">
                       <IconDraft size={16} />
                     </span>
@@ -609,7 +605,7 @@ export default function Feed() {
                       </span>
                       <span className="snippet">{snippetText(draft.body, 100)}</span>
                     </span>
-                  </button>
+                  </div>
                   <div className="draft-card-actions">
                     <button
                       type="button"

@@ -143,6 +143,47 @@ export default function RichTextEditor({
     updateMentionState();
   }
 
+  /** Highlight only the current selection, then exit highlight mode. */
+  function applyHighlightOnce() {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+      return;
+    }
+    const before = selection.getRangeAt(0);
+    if (!el.contains(before.commonAncestorContainer)) return;
+
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('hiliteColor', false, '#F6C945');
+
+    // Leave the highlighted span and turn highlight off so further typing
+    // is plain (not sticky HL mode).
+    selection.collapseToEnd();
+    document.execCommand('hiliteColor', false, 'transparent');
+
+    const caret = selection.rangeCount ? selection.getRangeAt(0) : null;
+    if (caret) {
+      let node = caret.startContainer;
+      if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+      const highlighted =
+        node && typeof node.closest === 'function'
+          ? node.closest('span[style*="background"], mark')
+          : null;
+      if (highlighted && el.contains(highlighted)) {
+        const after = document.createRange();
+        after.setStartAfter(highlighted);
+        after.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(after);
+      }
+    }
+
+    emitHtml();
+    updateMentionState();
+  }
+
   function insertUser(user) {
     if (!mention || !editorRef.current) return;
     const token = `@${user.email.split('@')[0]} `;
@@ -227,8 +268,8 @@ export default function RichTextEditor({
         <button
           type="button"
           className="rich-tool"
-          onClick={() => runCommand('hiliteColor', '#F6C945')}
-          title="Highlight"
+          onClick={applyHighlightOnce}
+          title="Highlight selection"
         >
           HL
         </button>
