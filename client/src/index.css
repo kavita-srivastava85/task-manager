@@ -3166,9 +3166,9 @@ textarea { resize: vertical; }
 
 /* —— Articles page (Kavita reference) —— */
 .articles-hero .articles-hero-art {
-  /* Modest bump vs shared page-hero art — readable, not crowding title */
-  width: min(200px, 100%);
-  max-height: 136px;
+  /* Second bump (~20% over PR #24) — clearer art without crowding title */
+  width: min(240px, 100%);
+  max-height: 163px;
 }
 .articles-hero-badge {
   display: inline-flex;
@@ -4196,8 +4196,8 @@ textarea { resize: vertical; }
     max-height: 88px;
   }
   .articles-hero .articles-hero-art {
-    width: min(148px, 34vw);
-    max-height: 108px;
+    width: min(178px, 38vw);
+    max-height: 130px;
   }
   .overview-stats-row {
     grid-template-columns: 1fr;
