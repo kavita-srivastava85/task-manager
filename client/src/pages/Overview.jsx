@@ -14,9 +14,9 @@ import {
   IconDraft,
   IconHeart,
   IconHeartFilled,
-  IconMention,
   IconMessageBox,
   IconPlus,
+  IconReply,
   IconUser,
 } from '../icons';
 
@@ -135,10 +135,10 @@ export default function Overview() {
               soft
             />
             <QuickLink
-              to="/discussions?view=mentions"
-              icon={<IconMention size={15} />}
-              label="Mentions"
-              count={stats.mentionCount}
+              to="/discussions?view=replied"
+              icon={<IconReply size={15} />}
+              label="My Replies"
+              count={stats.repliedCount}
             />
             <QuickLink
               to="/discussions?view=saved"
