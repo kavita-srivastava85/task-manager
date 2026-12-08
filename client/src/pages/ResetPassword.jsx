@@ -25,7 +25,7 @@ export default function ResetPassword() {
     return (
       <div className="auth-page compact">
         <div className="auth-panel">
-          <p className="error">Missing reset link.</p>
+          <p className="error">Missing reset code. Request a new code from Forgot password.</p>
           <p className="switch-link">
             <Link to={`/forgot-password?mode=${modeParam}`}>Forgot password</Link>
           </p>

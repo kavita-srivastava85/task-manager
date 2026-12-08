@@ -75,6 +75,14 @@ npm run dev:client   # http://localhost:5173
 
 Open **http://localhost:5173** locally.
 
+### Email validation and password reset
+
+- Creating an admin (first signup) or employee account requires a **valid email** format (`name@domain.tld`). Clearly invalid addresses are rejected.
+- Profile editing updates name/photo only (not email). Email is set at account creation.
+- **Forgot password** looks up the account by email, generates a 6-digit verification code, and emails it to that registered address.
+- **Production mail:** set `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` on the Render web service. Optionally set `APP_URL` to the public HTTPS URL so the email includes a reset link. When SMTP is configured, the API attempts a real send and returns an error if delivery fails (it does not fake success). The code is never returned in the API body when SMTP is on.
+- **Local/dev without SMTP:** leave `SMTP_HOST` unset. The server stubs mail (logs the message) and may include `devCode` in the forgot-password response so you can finish the reset flow without a mailbox.
+
 ### How to use
 
 1. **Admin console** → **Sign up** (first time).

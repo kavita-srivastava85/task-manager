@@ -8,6 +8,7 @@ import {
   forgetRememberedLogin,
   rememberLogin,
 } from '../rememberedLogins';
+import { isValidEmail } from '../emailValidation';
 import { IconPlus, IconTrash, IconUsers } from '../icons';
 
 export default function Employees() {
@@ -56,9 +57,14 @@ export default function Employees() {
     e.preventDefault();
     setError('');
     setCopied(false);
+    const trimmedEmail = email.trim();
+    if (!isValidEmail(trimmedEmail)) {
+      setError('Enter a valid email address');
+      return;
+    }
     setBusy(true);
     const payload = {
-      email: email.trim(),
+      email: trimmedEmail,
       password,
       displayName: displayName.trim() || undefined,
     };
@@ -179,7 +185,7 @@ export default function Employees() {
           </span>
           Create login
         </h2>
-        <form onSubmit={onCreate} className="stack">
+        <form onSubmit={onCreate} className="stack" noValidate>
           <label>
             Name
             <input

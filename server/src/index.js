@@ -25,6 +25,8 @@ import {
   mapNotification,
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
+import { isValidEmail, normalizeEmail } from './emailValidation.js';
+import { isMailConfigured, sendPasswordResetCode } from './mailer.js';
 
 function normalizeBody(raw) {
   const sanitized = sanitizeHtml(String(raw || ''));
@@ -337,18 +339,7 @@ app.get('/api/auth/status', async (_req, res) => {
 
 /** First-time admin creates their own login ID (sign up). */
 app.post('/api/auth/admin/signup', async (req, res) => {
-  const existingAdmins = await db
-    .prepare(`SELECT COUNT(*) AS count FROM users WHERE role = 'admin'`)
-    .get();
-  if (Number(existingAdmins?.count || 0) > 0) {
-    return res.status(403).json({
-      error: 'An admin account already exists. Please sign in to the admin console.',
-    });
-  }
-
-  const email = String(req.body?.email || '')
-    .trim()
-    .toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   const displayName = String(
     req.body?.displayName || email.split('@')[0] || 'admin',
@@ -357,10 +348,22 @@ app.post('/api/auth/admin/signup', async (req, res) => {
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
   }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
   if (password.length < 6) {
     return res
       .status(400)
       .json({ error: 'Password must be at least 6 characters' });
+  }
+
+  const existingAdmins = await db
+    .prepare(`SELECT COUNT(*) AS count FROM users WHERE role = 'admin'`)
+    .get();
+  if (Number(existingAdmins?.count || 0) > 0) {
+    return res.status(403).json({
+      error: 'An admin account already exists. Please sign in to the admin console.',
+    });
   }
 
   try {
@@ -422,37 +425,84 @@ app.get('/api/auth/me', authRequired, (req, res) => {
 });
 
 app.post('/api/auth/forgot-password', async (req, res) => {
-  const email = String(req.body?.email || '')
-    .trim()
-    .toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   if (!email) {
     return res.status(400).json({ error: 'Email required' });
   }
-
-  const user = await db.prepare('SELECT id, email, role FROM users WHERE email = ?').get(email);
-  if (!user) {
-    return res.status(404).json({ error: 'No account found with that email' });
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
   }
 
-  const token = crypto.randomBytes(24).toString('hex');
+  const genericMessage =
+    'If an account exists for that email, a reset code has been sent.';
+
+  const user = await db
+    .prepare('SELECT id, email, role FROM users WHERE email = ?')
+    .get(email);
+
+  // Always return a generic success when the address format is valid so we
+  // do not leak whether the mailbox is registered — but still deliver a code
+  // to the registered address when the account exists.
+  if (!user) {
+    return res.json({ ok: true, message: genericMessage });
+  }
+
+  // 6-digit code for email entry; also works as the reset token in the URL.
+  const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-  await db.prepare(
-    `UPDATE password_resets SET used_at = datetime('now')
+  await db
+    .prepare(
+      `UPDATE password_resets SET used_at = datetime('now')
      WHERE user_id = ? AND used_at IS NULL`,
-  ).run(user.id);
+    )
+    .run(user.id);
 
-  await db.prepare(
-    `INSERT INTO password_resets (user_id, token, expires_at)
+  await db
+    .prepare(
+      `INSERT INTO password_resets (user_id, token, expires_at)
      VALUES (?, ?, ?)`,
-  ).run(user.id, token, expiresAt);
+    )
+    .run(user.id, code, expiresAt);
 
-  // Local MVP: return token so the client can go straight to reset password.
-  res.json({
-    ok: true,
-    resetToken: token,
-    role: user.role,
-  });
+  const publicBase = String(
+    process.env.APP_URL || process.env.PUBLIC_URL || CLIENT_ORIGIN || '',
+  )
+    .split(',')[0]
+    .trim()
+    .replace(/\/$/, '');
+  const resetUrl =
+    publicBase && publicBase !== '*'
+      ? `${publicBase}/reset-password?token=${encodeURIComponent(code)}`
+      : null;
+
+  try {
+    const delivery = await sendPasswordResetCode({
+      to: user.email,
+      code,
+      resetUrl,
+    });
+
+    const payload = {
+      ok: true,
+      message: genericMessage,
+      mailed: !delivery.stubbed,
+    };
+    // Dev-only: when SMTP is not configured, expose the code so local smoke
+    // tests can continue without a real mailbox. Production with SMTP never
+    // returns the code in the API body.
+    if (delivery.stubbed && !isMailConfigured()) {
+      payload.devCode = code;
+      payload.role = user.role;
+    }
+    return res.json(payload);
+  } catch (err) {
+    console.error('Failed to send password reset email:', err);
+    return res.status(502).json({
+      error:
+        'Could not send the reset code to that email. Try again later or contact an admin.',
+    });
+  }
 });
 
 app.post('/api/auth/reset-password', async (req, res) => {
@@ -569,9 +619,7 @@ app.get('/api/admin/employees', authRequired, adminRequired, async (_req, res) =
 });
 
 app.post('/api/admin/employees', authRequired, adminRequired, async (req, res) => {
-  const email = String(req.body?.email || '')
-    .trim()
-    .toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   const displayName = String(
     req.body?.displayName || email.split('@')[0] || 'employee',
@@ -579,6 +627,9 @@ app.post('/api/admin/employees', authRequired, adminRequired, async (req, res) =
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
+  }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
   }
   if (password.length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
