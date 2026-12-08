@@ -60,15 +60,6 @@ export default function Rewards() {
   return (
     <div className="page rewards-page">
       <section className="rewards-hero" aria-label="Rewards">
-        <div className="rewards-hero-gift" aria-hidden="true">
-          <img
-            className="rewards-hero-illus rewards-hero-illus-gift"
-            src="/heroes/hero-rewards-gift.png"
-            alt=""
-            width={180}
-            height={180}
-          />
-        </div>
         <div className="rewards-hero-copy">
           <h1 className="rewards-hero-title">Rewards</h1>
           <p className="muted rewards-hero-sub">
@@ -85,8 +76,8 @@ export default function Rewards() {
             className="rewards-hero-illus rewards-hero-illus-trophy"
             src="/heroes/hero-rewards-trophy.png"
             alt=""
-            width={180}
-            height={180}
+            width={280}
+            height={280}
           />
         </div>
       </section>
