@@ -38,6 +38,34 @@ export async function notifyMentions({
   }
 }
 
+/**
+ * Notify the discussion starter when someone replies on their thread.
+ * Skips the actor and anyone already notified via @mention on the same reply.
+ */
+export async function notifyThreadStarter({
+  starterUserId,
+  postId,
+  replyId,
+  actorId,
+  alreadyNotifiedIds = [],
+}) {
+  if (!starterUserId) return null;
+  const skip = new Set(
+    (alreadyNotifiedIds || [])
+      .map((id) => Number(id))
+      .filter((id) => Number.isFinite(id)),
+  );
+  if (skip.has(Number(starterUserId))) return null;
+  return createNotification({
+    userId: starterUserId,
+    type: 'reply',
+    postId,
+    replyId,
+    actorId,
+    message: 'Reply',
+  });
+}
+
 /** @deprecated Prefer notifyMentions — kept for any legacy callers. */
 export async function notifyEveryone({ postId, replyId = null, actorId }) {
   await notifyMentions({

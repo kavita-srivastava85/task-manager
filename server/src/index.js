@@ -22,6 +22,7 @@ import { parseMentions } from './mentions.js';
 import {
   createNotification,
   notifyMentions,
+  notifyThreadStarter,
   mapNotification,
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
@@ -597,7 +598,7 @@ app.get('/api/notifications', authRequired, async (req, res) => {
        FROM notifications n
        LEFT JOIN users a ON a.id = n.actor_id
        WHERE n.user_id = ?
-       ORDER BY n.created_at DESC
+       ORDER BY n.created_at DESC, n.id DESC
        LIMIT 50`,
     )
     .all(req.user.id);
@@ -1325,6 +1326,13 @@ app.post(
         postId,
         replyId,
         actorId: req.user.id,
+      });
+      await notifyThreadStarter({
+        starterUserId: post.author_id,
+        postId,
+        replyId,
+        actorId: req.user.id,
+        alreadyNotifiedIds: mentioned.map((u) => u.userId ?? u.id),
       });
       return replyId;
     });

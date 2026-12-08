@@ -115,9 +115,11 @@ export default function NotificationBell() {
                       {item.actor?.displayName || 'Someone'}
                       {item.type === 'mention'
                         ? ' tagged you'
-                        : item.type === 'accepted_solution'
-                          ? ' accepted your reply'
-                          : ''}
+                        : item.type === 'reply'
+                          ? ' replied to your discussion'
+                          : item.type === 'accepted_solution'
+                            ? ' accepted your reply'
+                            : ''}
                     </span>
                     <span className="muted notif-time">
                       {formatWhen(item.createdAt)}
