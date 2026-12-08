@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import multer from 'multer';
 import db from './db.js';
 import './ensureAccounts.js';
+import './clearSampleArticles.js';
 import {
   authRequired,
   adminRequired,
