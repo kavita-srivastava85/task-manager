@@ -1552,13 +1552,15 @@ textarea { resize: vertical; }
   vertical-align: middle;
 }
 .attachments li {
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
   background: transparent;
   border: 0;
   padding: 0;
   border-radius: 0;
+}
+.attachments > li:not(.attach-item) {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
 }
 .mention-box {
   position: relative;
@@ -1863,7 +1865,8 @@ textarea { resize: vertical; }
 }
 .thread-reply-bottom.is-expanded {
   max-height: min(52vh, 28rem);
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 /* Keep Thought of the day chip clear of the bottom reply dock */
 .shell:has(.thread-page:not(.is-closed)) .thought-widget {
@@ -4125,9 +4128,17 @@ textarea { resize: vertical; }
   display: grid;
   gap: 0.65rem;
 }
+.attachments.is-compact,
+.reply-card .attachments {
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
 .attach-item {
   display: grid;
   gap: 0.45rem;
+}
+.attach-item.is-compact {
+  gap: 0.3rem;
 }
 .attach-meta-row {
   display: flex;
@@ -4142,6 +4153,7 @@ textarea { resize: vertical; }
   border-radius: 12px;
   display: block;
   width: fit-content;
+  border: 0;
 }
 .attach-thumb-btn:hover:not(:disabled) {
   transform: none;
@@ -4154,7 +4166,29 @@ textarea { resize: vertical; }
   max-height: 180px;
   border-radius: 12px;
   border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(121, 85, 140, 0.14);
+  background: var(--lavender-background, #f8f5ff);
   object-fit: cover;
+}
+.attach-item.is-compact .attach-thumb,
+.attachments.is-compact .attach-thumb,
+.reply-card .attach-thumb {
+  max-width: 96px;
+  max-height: 72px;
+  border-radius: 10px;
+  border-color: #eadcf7;
+}
+.pending-attachments {
+  margin-top: 0.35rem;
+  padding-bottom: 0.15rem;
+}
+.pending-attachments .attach-meta-row {
+  gap: 0.3rem;
+  font-size: 0.86rem;
+}
+a.attach-download-btn {
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .welcome-login-form {

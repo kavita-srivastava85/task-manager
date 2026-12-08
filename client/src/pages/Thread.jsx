@@ -7,6 +7,7 @@ import {
   MentionBody,
   MentionChips,
   AttachmentList,
+  PendingAttachmentPreview,
 } from '../components';
 import {
   IconBookmark,
@@ -200,13 +201,16 @@ function ReplyNode({
           </button>
         </div>
         {!expanded && !editing && (
-          <button
-            type="button"
-            className="reply-collapse-toggle"
-            onClick={() => setExpanded(true)}
-          >
-            <span className="reply-preview">{previewText(reply.body)}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className="reply-collapse-toggle"
+              onClick={() => setExpanded(true)}
+            >
+              <span className="reply-preview">{previewText(reply.body)}</span>
+            </button>
+            <AttachmentList attachments={reply.attachments} compact />
+          </>
         )}
 
         {(expanded || editing) && (
@@ -246,6 +250,7 @@ function ReplyNode({
                   }
                   onFiles={setEditFiles}
                 />
+                <PendingAttachmentPreview files={editFiles} />
                 <div className="nested-actions">
                   <button
                     type="button"
@@ -275,7 +280,7 @@ function ReplyNode({
             ) : (
               <>
                 <MentionBody text={reply.body} mentions={reply.mentions} />
-                <AttachmentList attachments={reply.attachments} />
+                <AttachmentList attachments={reply.attachments} compact />
                 <MentionChips mentions={reply.mentions} />
               </>
             )}
@@ -666,6 +671,7 @@ export default function Thread() {
                 }
                 onFiles={setEditPostFiles}
               />
+              <PendingAttachmentPreview files={editPostFiles} />
               <div className="nested-actions">
                 <button
                   type="button"
@@ -865,9 +871,11 @@ export default function Thread() {
                   <input
                     type="file"
                     multiple
+                    accept="image/*,.pdf,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp"
                     onChange={(e) => setFiles(e.target.files)}
                   />
                 </label>
+                <PendingAttachmentPreview files={files} />
                 {error && <p className="error">{error}</p>}
                 <button type="submit" className="btn-with-icon" disabled={busy}>
                   <IconSend size={16} />

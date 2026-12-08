@@ -80,14 +80,30 @@ async function fetchAttachmentBlob(a, { inline }) {
 }
 
 function isImageAttachment(a) {
-  return String(a.mimeType || '').startsWith('image/');
+  const mime = String(a.mimeType || a.type || '');
+  if (mime.startsWith('image/')) return true;
+  const name = String(a.originalName || a.name || '').toLowerCase();
+  return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
 }
 
-function AttachmentItem({ a }) {
+function openBlobInNewTab(blob) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 120_000);
+}
+
+function AttachmentItem({ a, compact = false }) {
   const [previewUrl, setPreviewUrl] = useState(null);
+  const isImage = isImageAttachment(a);
 
   useEffect(() => {
-    if (!isImageAttachment(a)) return undefined;
+    if (!isImage) return undefined;
     let revoked = false;
     let objectUrl = null;
     (async () => {
@@ -104,23 +120,25 @@ function AttachmentItem({ a }) {
       revoked = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [a.id, a.mimeType]);
+  }, [a.id, a.mimeType, isImage]);
 
   async function openAttachment() {
     const blob = await fetchAttachmentBlob(a, { inline: true });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    setTimeout(() => URL.revokeObjectURL(url), 120_000);
+    openBlobInNewTab(blob);
   }
 
   async function downloadAttachment() {
-    // Brief: download/open should open the file in a new tab.
+    // Download/open must open the file in a new tab (target=_blank).
     await openAttachment();
   }
 
   return (
-    <li className={`attach-item${isImageAttachment(a) ? ' is-image' : ''}`}>
-      {isImageAttachment(a) && previewUrl && (
+    <li
+      className={`attach-item${isImage ? ' is-image' : ''}${
+        compact ? ' is-compact' : ''
+      }`}
+    >
+      {isImage && previewUrl && (
         <button
           type="button"
           className="attach-thumb-btn"
@@ -148,29 +166,92 @@ function AttachmentItem({ a }) {
         <span className="muted">
           ({Math.max(1, Math.round(a.size / 1024))} KB)
         </span>
-        <button
-          type="button"
+        <a
           className="linkish attach-download-btn"
-          onClick={() => {
-            void downloadAttachment().catch(() => {});
-          }}
+          href={
+            a.source === 'article'
+              ? api.articleAttachmentUrl(a.id, { inline: true })
+              : api.attachmentUrl(a.id, { inline: true })
+          }
+          target="_blank"
+          rel="noopener noreferrer"
           title="Open in new tab"
           aria-label={`Download ${a.originalName}`}
+          onClick={(e) => {
+            e.preventDefault();
+            void downloadAttachment().catch(() => {});
+          }}
         >
           <IconDownload size={14} />
           Download
-        </button>
+        </a>
       </div>
     </li>
   );
 }
 
-export function AttachmentList({ attachments = [] }) {
+export function AttachmentList({ attachments = [], compact = false }) {
   if (!attachments.length) return null;
   return (
-    <ul className="attachments">
+    <ul className={`attachments${compact ? ' is-compact' : ''}`}>
       {attachments.map((a) => (
-        <AttachmentItem key={a.id} a={a} />
+        <AttachmentItem key={a.id} a={a} compact={compact} />
+      ))}
+    </ul>
+  );
+}
+
+/** Local preview for files selected in a composer before upload. */
+export function PendingAttachmentPreview({ files }) {
+  const [previews, setPreviews] = useState([]);
+
+  useEffect(() => {
+    const list = Array.from(files || []);
+    const next = list.map((file) => {
+      const isImage = isImageAttachment({
+        mimeType: file.type,
+        originalName: file.name,
+      });
+      return {
+        key: `${file.name}-${file.size}-${file.lastModified}`,
+        name: file.name,
+        size: file.size,
+        isImage,
+        url: isImage ? URL.createObjectURL(file) : null,
+      };
+    });
+    setPreviews(next);
+    return () => {
+      next.forEach((p) => {
+        if (p.url) URL.revokeObjectURL(p.url);
+      });
+    };
+  }, [files]);
+
+  if (!previews.length) return null;
+
+  return (
+    <ul className="attachments pending-attachments is-compact">
+      {previews.map((p) => (
+        <li
+          key={p.key}
+          className={`attach-item is-compact${p.isImage ? ' is-image' : ''}`}
+        >
+          {p.isImage && p.url && (
+            <span className="attach-thumb-btn" aria-hidden="true">
+              <img src={p.url} alt="" className="attach-thumb" />
+            </span>
+          )}
+          <div className="attach-meta-row">
+            <span className="attach-icon">
+              <IconPaperclip />
+            </span>
+            <span className="attach-open-btn">{p.name}</span>
+            <span className="muted">
+              ({Math.max(1, Math.round(p.size / 1024))} KB)
+            </span>
+          </div>
+        </li>
       ))}
     </ul>
   );
