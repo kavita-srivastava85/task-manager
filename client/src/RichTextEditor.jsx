@@ -28,7 +28,121 @@ export default function RichTextEditor({
   const [active, setActive] = useState(0);
   const [mention, setMention] = useState(null);
   const [menuPos, setMenuPos] = useState(null);
+  /** True only while highlight mode is still armed (should almost never stick). */
+  const [hlArmed, setHlArmed] = useState(false);
   const syncing = useRef(false);
+
+  const HIGHLIGHT_HEX = '#F6C945';
+
+  function normalizeCssColor(raw) {
+    const v = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '');
+    if (!v || v === 'transparent' || v === 'false' || v === 'none') return '';
+    if (v === 'rgba(0,0,0,0)') return '';
+    const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+      return `#${h.slice(0, 6)}`;
+    }
+    const rgb = v.match(/^rgba?\((\d+),(\d+),(\d+)/);
+    if (rgb) {
+      const toHex = (n) => Number(n).toString(16).padStart(2, '0');
+      return `#${toHex(rgb[1])}${toHex(rgb[2])}${toHex(rgb[3])}`;
+    }
+    return v;
+  }
+
+  /** Only Soft Plum gold counts as highlight-armed — not editor white/black backgrounds. */
+  function isHighlightColorValue(raw) {
+    const normalized = normalizeCssColor(raw);
+    return normalized === HIGHLIGHT_HEX.toLowerCase();
+  }
+
+  function readHighlightCommandArmed() {
+    try {
+      const hi = document.queryCommandValue('hiliteColor');
+      const back = document.queryCommandValue('backColor');
+      return isHighlightColorValue(hi) || isHighlightColorValue(back);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Clear sticky hiliteColor/backColor so further typing is plain. */
+  function clearHighlightCommandState() {
+    document.execCommand('styleWithCSS', false, true);
+    try {
+      document.execCommand('hiliteColor', false, 'transparent');
+    } catch {
+      /* ignore */
+    }
+    try {
+      document.execCommand('backColor', false, 'transparent');
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Place caret after a highlight wrapper so new text is outside it. */
+  function placeCaretAfterHighlight(el, selection) {
+    if (!el || !selection || selection.rangeCount === 0) return;
+    let node = selection.getRangeAt(0).startContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    const highlighted =
+      node && typeof node.closest === 'function'
+        ? node.closest('mark, span[style*="background"]')
+        : null;
+    if (!highlighted || !el.contains(highlighted)) return;
+
+    const after = document.createRange();
+    if (highlighted.nextSibling && highlighted.nextSibling.nodeType === Node.TEXT_NODE) {
+      after.setStart(highlighted.nextSibling, 0);
+    } else {
+      const plain = document.createTextNode('');
+      highlighted.after(plain);
+      after.setStart(plain, 0);
+    }
+    after.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(after);
+  }
+
+  function syncHlArmedFromDom() {
+    const el = editorRef.current;
+    if (!el || document.activeElement !== el) {
+      setHlArmed(false);
+      return;
+    }
+    // Caret inside an existing highlight is content, not sticky HL mode.
+    const selection = window.getSelection();
+    if (selection?.rangeCount) {
+      let node = selection.getRangeAt(0).startContainer;
+      if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+      const inHighlight =
+        node && typeof node.closest === 'function'
+          ? node.closest('mark, span[style*="background"]')
+          : null;
+      if (inHighlight && el.contains(inHighlight)) {
+        setHlArmed(false);
+        return;
+      }
+    }
+    setHlArmed(readHighlightCommandArmed());
+  }
+
+  function exitHighlightMode() {
+    const el = editorRef.current;
+    const selection = window.getSelection();
+    if (el) el.focus();
+    clearHighlightCommandState();
+    placeCaretAfterHighlight(el, selection);
+    // Clear again after moving caret — engines often re-arm on caret move.
+    clearHighlightCommandState();
+    setHlArmed(false);
+  }
 
   const suggestions = useMemo(() => {
     if (!mention) return [];
@@ -143,45 +257,49 @@ export default function RichTextEditor({
     updateMentionState();
   }
 
-  /** Highlight only the current selection, then exit highlight mode. */
-  function applyHighlightOnce() {
+  /**
+   * HL toggle: with a selection, highlight it once then exit so typing is plain.
+   * If highlight mode is still armed (stuck), a second click turns it off.
+   */
+  function toggleHighlight() {
     const el = editorRef.current;
     if (!el) return;
     el.focus();
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    const stillArmed = hlArmed || readHighlightCommandArmed();
+
+    if (
+      selection &&
+      selection.rangeCount > 0 &&
+      !selection.isCollapsed &&
+      el.contains(selection.getRangeAt(0).commonAncestorContainer)
+    ) {
+      const range = selection.getRangeAt(0);
+
+      // Wrap with a styled span (survives sanitize) so we never leave hiliteColor sticky.
+      const wrap = document.createElement('span');
+      wrap.style.backgroundColor = HIGHLIGHT_HEX;
+      try {
+        range.surroundContents(wrap);
+      } catch {
+        // Selection crosses element boundaries — fall back to execCommand apply.
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('hiliteColor', false, HIGHLIGHT_HEX);
+      }
+
+      if (selection.rangeCount) selection.collapseToEnd();
+      exitHighlightMode();
+      emitHtml();
+      updateMentionState();
       return;
     }
-    const before = selection.getRangeAt(0);
-    if (!el.contains(before.commonAncestorContainer)) return;
 
-    document.execCommand('styleWithCSS', false, true);
-    document.execCommand('hiliteColor', false, '#F6C945');
-
-    // Leave the highlighted span and turn highlight off so further typing
-    // is plain (not sticky HL mode).
-    selection.collapseToEnd();
-    document.execCommand('hiliteColor', false, 'transparent');
-
-    const caret = selection.rangeCount ? selection.getRangeAt(0) : null;
-    if (caret) {
-      let node = caret.startContainer;
-      if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
-      const highlighted =
-        node && typeof node.closest === 'function'
-          ? node.closest('span[style*="background"], mark')
-          : null;
-      if (highlighted && el.contains(highlighted)) {
-        const after = document.createRange();
-        after.setStartAfter(highlighted);
-        after.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(after);
-      }
+    // No usable selection: if still armed, second click turns highlight off.
+    if (stillArmed) {
+      exitHighlightMode();
+      emitHtml();
+      updateMentionState();
     }
-
-    emitHtml();
-    updateMentionState();
   }
 
   function insertUser(user) {
@@ -244,6 +362,8 @@ export default function RichTextEditor({
   const minHeight = `${Math.max(2, rows) * 1.45}rem`;
   const plain = plainTextFromHtml(value || '');
   const showMenu = open && suggestions.length > 0 && menuPos;
+  // Keep contentEditable selection when clicking toolbar controls.
+  const keepSelection = { onMouseDown: (e) => e.preventDefault() };
 
   return (
     <div
@@ -251,15 +371,28 @@ export default function RichTextEditor({
       className={`rich-editor${open && suggestions.length > 0 ? ' mention-open' : ''}`}
     >
       <div className="rich-toolbar" role="toolbar" aria-label="Formatting">
-        <button type="button" className="rich-tool" onClick={() => runCommand('bold')} title="Bold">
+        <button
+          type="button"
+          className="rich-tool"
+          {...keepSelection}
+          onClick={() => runCommand('bold')}
+          title="Bold"
+        >
           <strong>B</strong>
         </button>
-        <button type="button" className="rich-tool" onClick={() => runCommand('italic')} title="Italic">
+        <button
+          type="button"
+          className="rich-tool"
+          {...keepSelection}
+          onClick={() => runCommand('italic')}
+          title="Italic"
+        >
           <em>I</em>
         </button>
         <button
           type="button"
           className="rich-tool"
+          {...keepSelection}
           onClick={() => runCommand('underline')}
           title="Underline"
         >
@@ -267,15 +400,19 @@ export default function RichTextEditor({
         </button>
         <button
           type="button"
-          className="rich-tool"
-          onClick={applyHighlightOnce}
-          title="Highlight selection"
+          className={`rich-tool${hlArmed ? ' is-active' : ''}`}
+          {...keepSelection}
+          onClick={toggleHighlight}
+          title={hlArmed ? 'Turn off highlight' : 'Highlight selection'}
+          aria-pressed={hlArmed}
+          aria-label={hlArmed ? 'Turn off highlight' : 'Highlight selection'}
         >
           HL
         </button>
         <button
           type="button"
           className="rich-tool"
+          {...keepSelection}
           onClick={() => runCommand('fontSize', '4')}
           title="Larger text"
         >
@@ -284,6 +421,7 @@ export default function RichTextEditor({
         <button
           type="button"
           className="rich-tool"
+          {...keepSelection}
           onClick={() => runCommand('fontSize', '2')}
           title="Smaller text"
         >
@@ -303,12 +441,20 @@ export default function RichTextEditor({
         onInput={() => {
           emitHtml();
           updateMentionState();
+          syncHlArmedFromDom();
         }}
-        onKeyUp={updateMentionState}
-        onClick={updateMentionState}
+        onKeyUp={() => {
+          updateMentionState();
+          syncHlArmedFromDom();
+        }}
+        onClick={() => {
+          updateMentionState();
+          syncHlArmedFromDom();
+        }}
         onKeyDown={onKeyDown}
         onBlur={() => {
           setTimeout(() => setOpen(false), 180);
+          setHlArmed(false);
         }}
         suppressContentEditableWarning
       />
