@@ -1,30 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import {
-  IconArticleDoc,
-  IconBulb,
-  IconChartBars,
-  IconChatBubbleFill,
-  IconHeartFillPink,
-  IconInfoCircle,
-  IconReplyArrowFill,
-  IconStarGold,
-} from '../icons';
+import { IconChartBars, IconInfoCircle, IconStarGold } from '../icons';
 
 const BREAKDOWN_ICONS = {
-  discussions: IconChatBubbleFill,
-  replies: IconReplyArrowFill,
-  helpful: IconHeartFillPink,
-  articles: IconArticleDoc,
+  discussions: '/rewards/icon-discussions.png',
+  replies: '/rewards/icon-replies.png',
+  helpful: '/rewards/icon-helpful.png',
+  articles: '/rewards/icon-articles.png',
 };
 
 const RULE_ROWS = [
-  { key: 'discussions', label: 'Start a discussion', icon: IconChatBubbleFill },
-  { key: 'replies', label: 'Post a reply', icon: IconReplyArrowFill },
-  { key: 'helpful', label: 'Reply marked Helpful', icon: IconHeartFillPink },
-  { key: 'articles', label: 'Publish an article/blog', icon: IconArticleDoc },
+  { key: 'discussions', label: 'Start a discussion', icon: '/rewards/icon-discussions.png' },
+  { key: 'replies', label: 'Post a reply', icon: '/rewards/icon-replies.png' },
+  { key: 'helpful', label: 'Reply marked Helpful', icon: '/rewards/icon-helpful.png' },
+  { key: 'articles', label: 'Publish an article/blog', icon: '/rewards/icon-publish.png' },
 ];
+
+function YellowSparks({ className = '' }) {
+  return (
+    <span className={`rewards-sparks ${className}`} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
 
 export default function Rewards() {
   const [data, setData] = useState(null);
@@ -88,15 +89,18 @@ export default function Rewards() {
             <span className="rewards-panel-icon" aria-hidden="true">
               <IconChartBars size={18} />
             </span>
-            Your breakdown
+            <span className="rewards-panel-heading-text">
+              Your breakdown
+              <YellowSparks />
+            </span>
           </h2>
           <ul className="rewards-breakdown">
             {data.breakdown.map((row) => {
-              const Icon = BREAKDOWN_ICONS[row.key] || IconChatBubbleFill;
+              const src = BREAKDOWN_ICONS[row.key] || BREAKDOWN_ICONS.discussions;
               return (
                 <li key={row.key}>
-                  <span className={`rewards-row-icon tone-${row.key}`} aria-hidden="true">
-                    <Icon size={20} />
+                  <span className="rewards-row-icon" aria-hidden="true">
+                    <img src={src} alt="" width={40} height={40} />
                   </span>
                   <div>
                     <strong>{row.label}</strong>
@@ -115,26 +119,39 @@ export default function Rewards() {
           <div className="rewards-rules-main">
             <h2 className="rewards-panel-title">
               <span className="rewards-panel-icon tone-bulb" aria-hidden="true">
-                <IconBulb size={18} />
+                <img src="/rewards/icon-bulb.png" alt="" width={22} height={22} />
               </span>
-              How points work
+              <span className="rewards-panel-heading-text">
+                How points work
+                <YellowSparks />
+              </span>
             </h2>
-            <ul className="rewards-rules">
-              {RULE_ROWS.map((rule) => {
-                const row = byKey[rule.key];
-                const Icon = rule.icon;
-                const pts = row?.pointsEach;
-                return (
-                  <li key={rule.key}>
-                    <span className={`rewards-row-icon tone-${rule.key}`} aria-hidden="true">
-                      <Icon size={20} />
-                    </span>
-                    <strong>{rule.label}</strong>
-                    <span className="points-pill">+{pts} pts</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="rewards-rules-body">
+              <ul className="rewards-rules">
+                {RULE_ROWS.map((rule) => {
+                  const row = byKey[rule.key];
+                  const pts = row?.pointsEach;
+                  return (
+                    <li key={rule.key}>
+                      <span className="rewards-row-icon" aria-hidden="true">
+                        <img src={rule.icon} alt="" width={40} height={40} />
+                      </span>
+                      <strong>{rule.label}</strong>
+                      <span className="points-pill">+{pts} pts</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="rewards-rocket-wrap" aria-hidden="true">
+                <img
+                  className="rewards-rocket"
+                  src="/heroes/hero-rewards-rocket.png"
+                  alt=""
+                  width={180}
+                  height={180}
+                />
+              </div>
+            </div>
             <p className="rewards-likes-note">
               <IconStarGold size={16} />
               <span>{likesNote}</span>
@@ -146,15 +163,6 @@ export default function Rewards() {
                 reply Helpful in a thread.
               </span>
             </p>
-          </div>
-          <div className="rewards-rocket-wrap" aria-hidden="true">
-            <img
-              className="rewards-rocket"
-              src="/heroes/hero-rewards-rocket.png"
-              alt=""
-              width={160}
-              height={160}
-            />
           </div>
         </section>
       </div>
