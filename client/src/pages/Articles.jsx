@@ -233,7 +233,7 @@ export default function Articles() {
         </div>
         <div className="home-hero-visual" aria-hidden="true">
           <img
-            className="hero-illustration"
+            className="hero-illustration articles-hero-art"
             src="/heroes/hero-articles-book.png"
             alt=""
             width={340}
