@@ -251,28 +251,30 @@ export default function Profile() {
                 </div>
               </form>
             ) : (
-              <div className="profile-name-readonly">
-                <dl className="cred-grid profile-name-cred">
-                  <div>
-                    <dt>First name</dt>
-                    <dd>{profile.firstName || '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Last name</dt>
-                    <dd>{profile.lastName || '—'}</dd>
-                  </div>
-                </dl>
-                <button
-                  type="button"
-                  className="profile-name-pen"
-                  onClick={startNameEdit}
-                  aria-label="Edit name"
-                  title="Edit name"
-                >
-                  <IconEdit size={14} />
-                </button>
+              <>
+                <div className="profile-name-readonly">
+                  <dl className="cred-grid profile-name-cred">
+                    <div>
+                      <dt>First name</dt>
+                      <dd>{profile.firstName || '—'}</dd>
+                    </div>
+                    <div>
+                      <dt>Last name</dt>
+                      <dd>{profile.lastName || '—'}</dd>
+                    </div>
+                  </dl>
+                  <button
+                    type="button"
+                    className="profile-name-pen"
+                    onClick={startNameEdit}
+                    aria-label="Edit name"
+                    title="Edit name"
+                  >
+                    <IconEdit size={14} />
+                  </button>
+                </div>
                 {nameMsg && <p className="ok profile-name-saved">{nameMsg}</p>}
-              </div>
+              </>
             )}
             <dl className="cred-grid">
               <div>

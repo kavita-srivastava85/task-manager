@@ -2311,8 +2311,8 @@ button.profile-name-pen:focus-visible {
   outline-offset: 2px;
 }
 .profile-name-saved {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: -0.35rem 0 0.75rem;
+  font-size: 0.88rem;
 }
 .profile-name-form {
   margin-bottom: 0.85rem;
