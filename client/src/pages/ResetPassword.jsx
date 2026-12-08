@@ -25,9 +25,9 @@ export default function ResetPassword() {
     return (
       <div className="auth-page compact">
         <div className="auth-panel">
-          <p className="error">Missing reset code. Request a new code from Forgot password.</p>
+          <p className="error">Missing reset code. Enter your email on sign-in, then use Forgot password.</p>
           <p className="switch-link">
-            <Link to={`/forgot-password?mode=${modeParam}`}>Forgot password</Link>
+            <Link to="/">Back to sign in</Link>
           </p>
         </div>
       </div>
@@ -61,7 +61,7 @@ export default function ResetPassword() {
     <div className="auth-page compact">
       <div className="auth-panel">
         <div className="auth-top-row">
-          <Link to={`/forgot-password?mode=${modeParam}`} className="back-chip">
+          <Link to="/" className="back-chip">
             ← Back
           </Link>
         </div>

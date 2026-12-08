@@ -168,6 +168,15 @@ textarea { resize: vertical; }
 .stack { display: grid; gap: 0.9rem; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); margin: 0; }
+.error-plum {
+  color: var(--primary-dark);
+  background: var(--lavender-background);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
 .ok { color: var(--ok); margin: 0; }
 
 .password-field {
@@ -423,14 +432,30 @@ textarea { resize: vertical; }
   margin: 0.9rem 0 0;
   font-size: 0.9rem;
 }
-.welcome-forgot a {
+.welcome-forgot a,
+.welcome-forgot-btn {
   color: var(--primary);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }
-.welcome-forgot a:hover {
+.welcome-forgot a:hover,
+.welcome-forgot-btn:hover {
   color: var(--accent-3);
+}
+.forgot-email-hint {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.9rem;
+}
+.forgot-email-hint strong {
+  color: var(--primary-dark);
+  font-weight: 700;
+  word-break: break-all;
 }
 .stack.tight { gap: 0.7rem; }
 .btn-compact {
