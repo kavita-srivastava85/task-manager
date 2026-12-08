@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
@@ -113,108 +113,59 @@ const NOTIF_ROWS = [
     key: 'like',
     label: 'Someone liked your post',
     tone: 'like',
-    fallbackTo: '/discussions?view=likes',
     icon: <IconHeartFilled size={18} />,
   },
   {
     key: 'reply',
     label: 'Someone replied to you',
     tone: 'reply',
-    fallbackTo: '/discussions?view=mine',
     icon: <IconMessageBox size={18} />,
   },
   {
     key: 'mention',
     label: 'You were mentioned',
     tone: 'mention',
-    fallbackTo: '/discussions?view=mentions',
     icon: <IconAt size={18} />,
   },
 ];
 
+/** Home right Notifications: heading + static rows (display-only; Stay Engaged stays clickable). */
 function HomeNotificationsCard({ summary }) {
-  const navigate = useNavigate();
   const unread = Number(summary?.unreadCount || 0);
-
-  async function openTarget(entry, fallbackTo) {
-    const postId = Number(entry?.postId);
-    if (entry?.id && !entry.readAt) {
-      try {
-        await api.markNotificationRead(entry.id);
-      } catch {
-        // still navigate
-      }
-    }
-    if (postId) {
-      navigate(`/posts/${postId}`);
-      return;
-    }
-    navigate(fallbackTo);
-  }
-
-  async function openFirstUnreadOrLatest() {
-    for (const key of ['reply', 'mention']) {
-      const entry = summary?.[key];
-      if (entry?.postId && !entry.readAt) {
-        await openTarget(entry, NOTIF_ROWS.find((r) => r.key === key).fallbackTo);
-        return;
-      }
-    }
-    for (const row of NOTIF_ROWS) {
-      const entry = summary?.[row.key];
-      if (entry?.postId) {
-        await openTarget(entry, row.fallbackTo);
-        return;
-      }
-    }
-  }
 
   return (
     <section className="home-notif-card" aria-label="Notifications">
-      <button
-        type="button"
-        className="home-notif-head"
-        onClick={() => {
-          void openFirstUnreadOrLatest();
-        }}
-      >
+      <header className="home-notif-head">
         <span className="home-notif-title-wrap">
           <Bell3D size={30} />
-          <span className="home-notif-title">
+          <h2 className="home-notif-title">
             Notifications
             <YellowSparks className="home-notif-sparks" />
-          </span>
+          </h2>
         </span>
         {unread > 0 && (
           <span className="home-notif-badge" aria-label={`${unread} unread`}>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-      </button>
+      </header>
       <ul className="home-notif-list">
         {NOTIF_ROWS.map((row) => {
           const entry = summary?.[row.key] || null;
           const when = formatRelativeWhen(entry?.createdAt);
           return (
-            <li key={row.key}>
-              <button
-                type="button"
-                className="home-notif-row"
-                onClick={() => {
-                  void openTarget(entry, row.fallbackTo);
-                }}
-              >
-                <span className={`home-notif-row-icon tone-${row.tone}`} aria-hidden="true">
-                  {row.icon}
-                </span>
-                <span className="home-notif-row-copy">
-                  <strong>{row.label}</strong>
-                </span>
+            <li key={row.key} className="home-notif-row">
+              <span className={`home-notif-row-icon tone-${row.tone}`} aria-hidden="true">
+                {row.icon}
+              </span>
+              <span className="home-notif-row-copy">
+                <strong>{row.label}</strong>
+              </span>
+              {when && (
                 <span className="home-notif-row-meta">
-                  {when && <span className="home-notif-when">{when}</span>}
-                  <IconChevronRight size={14} />
+                  <span className="home-notif-when">{when}</span>
                 </span>
-              </button>
+              )}
             </li>
           );
         })}
