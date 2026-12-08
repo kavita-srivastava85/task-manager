@@ -2576,6 +2576,25 @@ textarea { resize: vertical; }
   max-width: 40rem;
   line-height: 1.35;
 }
+.hero-sub-with-spark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  position: relative;
+}
+.hero-line-spark {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.28rem;
+  background: var(--highlight);
+  border-radius: 2px;
+  transform: rotate(18deg);
+  box-shadow:
+    0.42rem 0.5rem 0 -0.08rem var(--highlight),
+    -0.28rem 0.38rem 0 -0.12rem var(--highlight);
+  animation: spark-twinkle 2.4s ease-in-out infinite;
+}
 .page-hero-cta {
   margin-top: 0.5rem;
   width: auto;

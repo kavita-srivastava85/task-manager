@@ -389,8 +389,9 @@ export default function Feed() {
             <span className="hero-greeting">Welcome Back,</span>
             <span className="hero-name">{user?.displayName || 'there'}!</span>
           </h1>
-          <p className="muted hero-sub">
-            Start a discussion, share updates, ask questions, or collaborate with your team.
+          <p className="muted hero-sub hero-sub-with-spark">
+            <span className="hero-line-spark" aria-hidden="true" />
+            Let&apos;s start exploring discussions, share ideas and grow together.
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
