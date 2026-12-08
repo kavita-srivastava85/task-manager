@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
@@ -10,31 +10,65 @@ export default function ForgotPassword() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const mode = params.get('mode') === 'admin' ? 'admin' : 'employee';
-  const [email, setEmail] = useState('');
+  const emailFromLogin = String(params.get('email') || '').trim();
+  const emailOk = Boolean(emailFromLogin && isValidEmail(emailFromLogin));
   const [code, setCode] = useState('');
-  const [step, setStep] = useState('email');
   const [info, setInfo] = useState('');
   const [devHint, setDevHint] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // StrictMode remounts effects in dev: allow a second send; ignore the
+  // cancelled first response so busy/info state still settles.
+  useEffect(() => {
+    if (user || !emailOk) return undefined;
+    let cancelled = false;
+
+    (async () => {
+      setError('');
+      setInfo('');
+      setDevHint('');
+      setBusy(true);
+      try {
+        const result = await api.forgotPassword(emailFromLogin);
+        if (cancelled) return;
+        setInfo(
+          result.message ||
+            'If an account exists for that email, a reset code has been sent.',
+        );
+        if (result.devCode) {
+          setDevHint(`Dev only (SMTP not configured): code ${result.devCode}`);
+          setCode(String(result.devCode));
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setError(err.message || 'Could not start password reset');
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, emailOk, emailFromLogin]);
+
   if (user) {
     return <Navigate to="/home" replace />;
   }
 
-  async function onRequestCode(e) {
-    e.preventDefault();
+  // Forgot password must reuse the login email — no second email prompt.
+  if (!emailOk) {
+    return <Navigate to="/" replace state={{ forgotNeedsEmail: true }} />;
+  }
+
+  async function onResend() {
     setError('');
     setInfo('');
     setDevHint('');
-    const trimmed = email.trim();
-    if (!isValidEmail(trimmed)) {
-      setError('Enter a valid email address');
-      return;
-    }
     setBusy(true);
     try {
-      const result = await api.forgotPassword(trimmed);
+      const result = await api.forgotPassword(emailFromLogin);
       setInfo(
         result.message ||
           'If an account exists for that email, a reset code has been sent.',
@@ -43,7 +77,6 @@ export default function ForgotPassword() {
         setDevHint(`Dev only (SMTP not configured): code ${result.devCode}`);
         setCode(String(result.devCode));
       }
-      setStep('code');
     } catch (err) {
       setError(err.message || 'Could not start password reset');
     } finally {
@@ -69,10 +102,7 @@ export default function ForgotPassword() {
     <div className="auth-page compact">
       <div className="auth-panel">
         <div className="auth-top-row">
-          <Link
-            to={mode === 'admin' ? '/admin/login' : '/login'}
-            className="back-chip"
-          >
+          <Link to="/" className="back-chip">
             ← Back
           </Link>
         </div>
@@ -82,55 +112,43 @@ export default function ForgotPassword() {
           </span>
           <span className="brand-name">Discussions App</span>
         </p>
-        <p className="auth-subtitle">Reset your password</p>
-        {step === 'email' ? (
-          <form onSubmit={onRequestCode} className="stack tight" noValidate>
-            <label>
-              Email
-              <input
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </label>
-            {error && <p className="error">{error}</p>}
-            <button type="submit" className="btn-compact" disabled={busy}>
-              {busy ? 'Sending…' : 'Send reset code'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={onContinueWithCode} className="stack tight">
-            {info && <p className="ok">{info}</p>}
-            {devHint && <p className="muted">{devHint}</p>}
-            <label>
-              Verification code
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                required
-              />
-            </label>
-            {error && <p className="error">{error}</p>}
-            <button type="submit" className="btn-compact">
-              Continue
-            </button>
-            <button
-              type="button"
-              className="btn-compact"
-              disabled={busy}
-              onClick={onRequestCode}
-            >
-              {busy ? 'Sending…' : 'Resend code'}
-            </button>
-          </form>
-        )}
+        <p className="auth-subtitle">Enter the verification code</p>
+        <p className="muted forgot-email-hint">
+          Code sent to <strong>{emailFromLogin}</strong>
+        </p>
+        <form onSubmit={onContinueWithCode} className="stack tight">
+          {busy && !info && !error && (
+            <p className="muted">Sending verification code…</p>
+          )}
+          {info && <p className="ok">{info}</p>}
+          {devHint && <p className="muted">{devHint}</p>}
+          <label>
+            Verification code
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              required
+              disabled={busy && !info && !error}
+            />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <button type="submit" className="btn-compact" disabled={busy}>
+            Continue
+          </button>
+          <button
+            type="button"
+            className="btn-compact"
+            disabled={busy}
+            onClick={onResend}
+          >
+            {busy ? 'Sending…' : 'Resend code'}
+          </button>
+        </form>
       </div>
     </div>
   );
