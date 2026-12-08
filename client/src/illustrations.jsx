@@ -266,3 +266,87 @@ export function ChatBubblesArt({ className = '' }) {
     </svg>
   );
 }
+
+/** Soft Plum Quick Links footer — overlapping 3D purple + yellow speech bubbles. */
+export function QuickLinksBubbleArt({ className = '' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 210 148"
+      width="210"
+      height="148"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* soft cloud / wave base — fully inside viewBox */}
+      <ellipse cx="72" cy="126" rx="54" ry="18" fill="url(#qlCloud)" opacity="0.95" />
+      <ellipse cx="108" cy="132" rx="40" ry="12" fill="#EADCF7" opacity="0.5" />
+
+      {/* yellow round bubble — behind / peeking bottom-right */}
+      <g filter="url(#qlYellowShadow)">
+        <ellipse cx="148" cy="108" rx="28" ry="26" fill="url(#qlYellowGrad)" />
+        <path
+          d="M138 128c4 6 10 12 10 12s2-8 1-14"
+          fill="url(#qlYellowGrad)"
+        />
+        <path
+          d="M132 96c7-5 18-6 26-2"
+          stroke="#FFF8E1"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          opacity="0.8"
+        />
+      </g>
+
+      {/* primary purple bubble — foreground, tilted up-right, typing dots */}
+      <g transform="rotate(-11 102 72)" filter="url(#qlPurpleShadow)">
+        <path
+          d="M42 36c0-13.2 12.6-24 28-24h64c15.4 0 28 10.8 28 24v26c0 13.2-12.6 24-28 24H84l-16 14v-14h-6c-15.4 0-28-10.8-28-24V36Z"
+          fill="url(#qlPurpleGrad)"
+        />
+        <path
+          d="M56 44c7-6 20-9 34-7"
+          stroke="#F0E6FA"
+          strokeWidth="3"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+        {/* typing dots */}
+        <circle cx="86" cy="56" r="5" fill="#ffffff" />
+        <circle cx="104" cy="56" r="5" fill="#ffffff" opacity="0.95" />
+        <circle cx="122" cy="56" r="5" fill="#ffffff" opacity="0.9" />
+      </g>
+
+      {/* yellow spark / pop dashes — above right */}
+      <g className="ql-bubble-sparks" stroke="#F6C945" strokeLinecap="round">
+        <path d="M164 24l13-9" strokeWidth="3.2" />
+        <path d="M170 36l15-5" strokeWidth="2.8" opacity="0.92" />
+        <path d="M174 48l13-2" strokeWidth="2.4" opacity="0.82" />
+      </g>
+
+      <defs>
+        <linearGradient id="qlCloud" x1="20" y1="114" x2="130" y2="144" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#EADCF7" />
+          <stop offset="1" stopColor="#F8F5FF" stopOpacity="0.15" />
+        </linearGradient>
+        <linearGradient id="qlPurpleGrad" x1="42" y1="12" x2="162" y2="100" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#A67BD8" />
+          <stop offset="0.42" stopColor="#79558C" />
+          <stop offset="1" stopColor="#59396F" />
+        </linearGradient>
+        <linearGradient id="qlYellowGrad" x1="120" y1="82" x2="176" y2="132" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFE7A8" />
+          <stop offset="0.45" stopColor="#F6C945" />
+          <stop offset="1" stopColor="#d4a017" />
+        </linearGradient>
+        <filter id="qlPurpleShadow" x="24" y="0" width="160" height="130" filterUnits="userSpaceOnUse">
+          <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#59396F" floodOpacity="0.32" />
+        </filter>
+        <filter id="qlYellowShadow" x="110" y="72" width="80" height="80" filterUnits="userSpaceOnUse">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#b89530" floodOpacity="0.28" />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
