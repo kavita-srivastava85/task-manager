@@ -629,9 +629,22 @@ textarea { resize: vertical; }
   overflow: visible;
 }
 .reply-card.is-collapsed .attachments,
-.reply-card .attachments {
+.reply-card .attachments,
+.reply-card.is-collapsed .attach-item,
+.reply-card.is-collapsed .attach-thumb-btn {
   overflow: visible;
   max-height: none;
+  clip: auto;
+  clip-path: none;
+}
+/* Collapsed replies still show the Soft Plum image thumb above the meta row. */
+.reply-card.is-collapsed .attach-item.is-image {
+  display: grid;
+  gap: 0.3rem;
+}
+.reply-card.is-collapsed .attach-thumb {
+  visibility: visible;
+  opacity: 1;
 }
 .nav-link.active {
   color: var(--primary);
@@ -1882,7 +1895,8 @@ textarea { resize: vertical; }
   gap: 1.25rem;
   align-content: start;
   padding-right: 0.15rem;
-  padding-bottom: 0.85rem;
+  /* Extra bottom room so collapsed reply thumbs are not covered by the dock. */
+  padding-bottom: 1.35rem;
   scrollbar-gutter: stable;
 }
 .thread-reply-bottom {
@@ -4243,13 +4257,17 @@ button.attach-thumb-btn:hover:not(:disabled),
 }
 .attach-item.is-compact .attach-thumb,
 .attachments.is-compact .attach-thumb,
-.reply-card .attach-thumb {
+.reply-card .attach-thumb,
+.reply-card.is-collapsed .attach-thumb {
   max-width: 112px;
   max-height: 84px;
   min-width: 56px;
   min-height: 42px;
   border-radius: 10px;
-  border-color: #eadcf7;
+  border: 1px solid #eadcf7;
+  box-shadow: 0 3px 10px rgba(121, 85, 140, 0.16);
+  background: #ffffff;
+  object-fit: contain;
 }
 .pending-attachments {
   margin-top: 0.35rem;

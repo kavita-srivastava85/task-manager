@@ -93,23 +93,39 @@ async function listUsersForMentions() {
     .all();
 }
 
+/** Postgres folds unquoted aliases to lowercase; normalize for the client. */
+function mapAttachmentRow(row, extra = {}) {
+  if (!row) return row;
+  return {
+    id: row.id,
+    originalName:
+      row.originalName ?? row.originalname ?? row.original_name ?? '',
+    mimeType: row.mimeType ?? row.mimetype ?? row.mime_type ?? '',
+    size: Number(row.size) || 0,
+    storedName: row.storedName ?? row.storedname ?? row.stored_name ?? '',
+    createdAt: row.createdAt ?? row.createdat ?? row.created_at ?? null,
+    ...extra,
+  };
+}
+
 async function attachmentsFor(postId = null, replyId = null) {
-  if (postId != null) {
-    return await db
-      .prepare(
-        `SELECT id, original_name AS originalName, mime_type AS mimeType,
-                size, stored_name AS storedName, created_at AS createdAt
-         FROM attachments WHERE post_id = ?`,
-      )
-      .all(postId);
-  }
-  return await db
-    .prepare(
-      `SELECT id, original_name AS originalName, mime_type AS mimeType,
-              size, stored_name AS storedName, created_at AS createdAt
-       FROM attachments WHERE reply_id = ?`,
-    )
-    .all(replyId);
+  const rows =
+    postId != null
+      ? await db
+          .prepare(
+            `SELECT id, original_name AS originalName, mime_type AS mimeType,
+                    size, stored_name AS storedName, created_at AS createdAt
+             FROM attachments WHERE post_id = ?`,
+          )
+          .all(postId)
+      : await db
+          .prepare(
+            `SELECT id, original_name AS originalName, mime_type AS mimeType,
+                    size, stored_name AS storedName, created_at AS createdAt
+             FROM attachments WHERE reply_id = ?`,
+          )
+          .all(replyId);
+  return (rows || []).map((row) => mapAttachmentRow(row));
 }
 
 async function articleAttachmentsFor(articleId) {
@@ -120,7 +136,7 @@ async function articleAttachmentsFor(articleId) {
        FROM article_attachments WHERE article_id = ?`,
     )
     .all(articleId);
-  return rows.map((row) => ({ ...row, source: 'article' }));
+  return (rows || []).map((row) => mapAttachmentRow(row, { source: 'article' }));
 }
 
 async function saveArticleAttachments({ articleId, files = [] }) {
@@ -1510,9 +1526,19 @@ app.post(
 );
 
 function attachmentContentType(att) {
-  const mime = String(att.mime_type || '').toLowerCase();
+  const mime = String(
+    att.mime_type || att.mimeType || att.mimetype || '',
+  ).toLowerCase();
   if (mime && mime !== 'application/octet-stream') return mime;
-  const name = String(att.original_name || att.stored_name || '').toLowerCase();
+  const name = String(
+    att.original_name ||
+      att.originalName ||
+      att.originalname ||
+      att.stored_name ||
+      att.storedName ||
+      att.storedname ||
+      '',
+  ).toLowerCase();
   if (name.endsWith('.png')) return 'image/png';
   if (/\.jpe?g$/.test(name)) return 'image/jpeg';
   if (name.endsWith('.gif')) return 'image/gif';
@@ -1522,32 +1548,46 @@ function attachmentContentType(att) {
   return mime || 'application/octet-stream';
 }
 
+function attachmentBytes(content) {
+  if (!content) return null;
+  if (Buffer.isBuffer(content)) return content;
+  if (content instanceof ArrayBuffer) return Buffer.from(content);
+  if (ArrayBuffer.isView(content)) {
+    return Buffer.from(content.buffer, content.byteOffset, content.byteLength);
+  }
+  return Buffer.from(content);
+}
+
 async function sendStoredAttachment(att, req, res) {
-  const filePath = path.join(UPLOAD_DIR, att.stored_name);
+  const storedName = att.stored_name || att.storedName || att.storedname;
+  const originalName =
+    att.original_name || att.originalName || att.originalname || 'download';
+  const filePath = path.join(UPLOAD_DIR, storedName);
   const contentType = attachmentContentType(att);
+  const inline = String(req.query?.inline || '') === '1';
+  const safeName = String(originalName).replace(/"/g, '');
+
   if (!fs.existsSync(filePath)) {
-    if (!att.content) {
+    const bytes = attachmentBytes(att.content);
+    if (!bytes?.length) {
       return res.status(404).json({ error: 'File missing on disk' });
     }
-    const inlineMissing = String(req.query?.inline || '') === '1';
-    if (contentType) res.type(contentType);
+    res.setHeader('Content-Type', contentType);
     res.setHeader(
       'Content-Disposition',
-      `${inlineMissing ? 'inline' : 'attachment'}; filename="${String(att.original_name).replace(/"/g, '')}"`,
+      `${inline ? 'inline' : 'attachment'}; filename="${safeName}"`,
     );
-    return res.send(att.content);
+    return res.send(bytes);
   }
-  const inline = String(req.query?.inline || '') === '1';
+
+  // Set Content-Type before sendFile/download so Express does not fall back to
+  // octet-stream when the stored filename is missing a usable extension.
+  res.setHeader('Content-Type', contentType);
   if (inline) {
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename="${att.original_name.replace(/"/g, '')}"`,
-    );
-    if (contentType) res.type(contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
     return res.sendFile(filePath);
   }
-  if (contentType) res.type(contentType);
-  return res.download(filePath, att.original_name);
+  return res.download(filePath, originalName);
 }
 
 app.get('/api/attachments/:id', authRequired, async (req, res) => {
