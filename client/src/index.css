@@ -3097,7 +3097,7 @@ button.profile-name-pen:focus-visible {
   padding: 0.15rem 0.1rem 0.45rem;
   border: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
   color: inherit;
   font: inherit;
@@ -3116,6 +3116,7 @@ button.profile-name-pen:focus-visible {
   position: relative;
   display: inline-flex;
   align-items: center;
+  margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--primary-dark);
@@ -3155,15 +3156,11 @@ button.profile-name-pen:focus-visible {
   padding: 0.7rem 0.15rem;
   border: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
   color: inherit;
   font: inherit;
   border-radius: 10px;
-  transition: background 140ms ease;
-}
-.home-notif-row:hover {
-  background: var(--page-background);
 }
 .home-notif-row-icon {
   display: inline-grid;
