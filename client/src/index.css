@@ -19,6 +19,16 @@
   --card-shadow: 0 4px 15px rgba(121, 85, 140, 0.10);
   --purple-gradient: linear-gradient(135deg, #79558C, #A67BD8);
   --lavender-gradient: linear-gradient(135deg, #EADCF7, #F8F5FF);
+  /* Richer Soft Plum hero wash — still light enough for dark text */
+  --hero-gradient: linear-gradient(
+    118deg,
+    #e8daf6 0%,
+    #dfc8f0 26%,
+    #d7b8eb 48%,
+    #eadcf7 70%,
+    #ffe9a8 100%
+  );
+  --hero-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Ccircle cx='8' cy='10' r='1.8' fill='%23A67BD8' fill-opacity='0.34'/%3E%3Ccircle cx='40' cy='28' r='1.35' fill='%2379558C' fill-opacity='0.26'/%3E%3Ccircle cx='58' cy='52' r='1.7' fill='%23F6C945' fill-opacity='0.42'/%3E%3Ccircle cx='22' cy='56' r='1.25' fill='%23A67BD8' fill-opacity='0.28'/%3E%3Cpath d='M12 36c8-7 16-7 24 0s16 7 24 0' fill='none' stroke='%2379558C' stroke-opacity='0.22' stroke-width='1.75'/%3E%3C/svg%3E");
 
   /* Legacy Soft Plum aliases remapped to 70:25:5 */
   --plum: var(--primary);
@@ -53,7 +63,7 @@
   --box-dark: var(--soft-lavender);
   --box-darker: var(--lavender-background);
   --lavender: var(--lavender-background);
-  --hero: var(--lavender-gradient);
+  --hero: var(--hero-gradient);
   --accent-rgb: 121, 85, 140;
   --accent-2-rgb: 166, 123, 216;
   --accent-3-rgb: 166, 123, 216;
@@ -2523,12 +2533,30 @@ textarea { resize: vertical; }
   box-sizing: border-box;
   padding: 0.75rem 1.15rem;
   border-radius: 18px;
-  background: var(--hero);
+  background:
+    radial-gradient(ellipse 52% 110% at 98% 12%, rgba(166, 123, 216, 0.55), transparent 64%),
+    radial-gradient(ellipse 46% 95% at 2% 92%, rgba(121, 85, 140, 0.32), transparent 60%),
+    radial-gradient(ellipse 40% 80% at 70% 100%, rgba(246, 201, 69, 0.36), transparent 58%),
+    radial-gradient(ellipse 34% 65% at 28% -5%, rgba(240, 230, 250, 0.95), transparent 62%),
+    var(--hero);
   border: var(--highlight-width) solid var(--highlight);
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
   position: relative;
   overflow: hidden;
   animation: rise-in 420ms ease both;
+}
+.home-hero::before,
+.page-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--hero-pattern);
+  background-size: 72px 72px;
+  opacity: 1;
+  pointer-events: none;
+  z-index: 0;
 }
 .home-hero::after,
 .page-hero::after {
@@ -2536,11 +2564,19 @@ textarea { resize: vertical; }
   position: absolute;
   right: -36px;
   top: -44px;
-  width: 160px;
-  height: 160px;
+  width: 210px;
+  height: 210px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(173, 143, 188, 0.32), transparent 70%);
+  background:
+    radial-gradient(circle at 40% 40%, rgba(246, 201, 69, 0.4), transparent 52%),
+    radial-gradient(circle, rgba(166, 123, 216, 0.55), transparent 70%);
   pointer-events: none;
+  z-index: 0;
+}
+.home-hero-copy,
+.page-hero > .home-hero-copy {
+  position: relative;
+  z-index: 1;
 }
 .home-hero-copy h1,
 .home-hero-title,
@@ -3770,14 +3806,43 @@ textarea { resize: vertical; }
   padding: 0.7rem 1.15rem 0.75rem;
   border-radius: 24px;
   background:
-    radial-gradient(ellipse 46% 90% at 92% 40%, rgba(173, 143, 188, 0.34), transparent 62%),
-    linear-gradient(120deg, var(--page-background) 0%, var(--soft-lavender) 48%, var(--soft-lavender) 100%);
+    radial-gradient(ellipse 52% 110% at 98% 12%, rgba(166, 123, 216, 0.55), transparent 64%),
+    radial-gradient(ellipse 46% 95% at 2% 92%, rgba(121, 85, 140, 0.32), transparent 60%),
+    radial-gradient(ellipse 40% 80% at 70% 100%, rgba(246, 201, 69, 0.36), transparent 58%),
+    radial-gradient(ellipse 34% 65% at 28% -5%, rgba(240, 230, 250, 0.95), transparent 62%),
+    var(--hero);
   border: var(--highlight-width) solid var(--highlight);
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
   position: relative;
   overflow: hidden;
   animation: rise-in 420ms ease both;
   min-height: 0;
+}
+.rewards-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--hero-pattern);
+  background-size: 72px 72px;
+  opacity: 1;
+  pointer-events: none;
+  z-index: 0;
+}
+.rewards-hero::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -48px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 40% 40%, rgba(246, 201, 69, 0.42), transparent 52%),
+    radial-gradient(circle, rgba(166, 123, 216, 0.55), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
 }
 .rewards-hero-copy {
   text-align: left;
