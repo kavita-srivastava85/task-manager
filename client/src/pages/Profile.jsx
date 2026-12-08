@@ -4,7 +4,7 @@ import { api, getToken } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen } from '../components';
 import PasswordField from '../PasswordField';
-import { IconCamera, IconUsers } from '../icons';
+import { IconCamera, IconEdit, IconUsers } from '../icons';
 
 export default function Profile() {
   const { id } = useParams();
@@ -22,6 +22,7 @@ export default function Profile() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [nameMsg, setNameMsg] = useState('');
+  const [nameEditing, setNameEditing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -34,6 +35,9 @@ export default function Profile() {
 
   useEffect(() => {
     let cancelled = false;
+    setNameEditing(false);
+    setNameMsg('');
+    setLoading(true);
     (async () => {
       try {
         const next = await load();
@@ -94,6 +98,22 @@ export default function Profile() {
     }
   }
 
+  function startNameEdit() {
+    setFirstName(profile?.firstName || '');
+    setLastName(profile?.lastName || '');
+    setNameMsg('');
+    setError('');
+    setNameEditing(true);
+  }
+
+  function cancelNameEdit() {
+    setFirstName(profile?.firstName || '');
+    setLastName(profile?.lastName || '');
+    setNameMsg('');
+    setError('');
+    setNameEditing(false);
+  }
+
   async function onSaveName(e) {
     e.preventDefault();
     setNameMsg('');
@@ -108,6 +128,7 @@ export default function Profile() {
         acceptSession(getToken(), { ...me, ...user });
       }
       setNameMsg('Name saved.');
+      setNameEditing(false);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -185,28 +206,74 @@ export default function Profile() {
       <section className="account-card">
         <h2 className="section-title">Details</h2>
         {isSelf ? (
-          <form className="stack tight profile-name-form" onSubmit={onSaveName}>
-            <div className="profile-name-grid">
-              <label>
-                First name
-                <input
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  maxLength={80}
-                  autoComplete="given-name"
-                />
-              </label>
-              <label>
-                Last name
-                <input
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  maxLength={80}
-                  autoComplete="family-name"
-                />
-              </label>
-            </div>
+          <>
+            {nameEditing ? (
+              <form className="stack tight profile-name-form" onSubmit={onSaveName}>
+                <div className="profile-name-grid">
+                  <label>
+                    First name
+                    <input
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      required
+                      maxLength={80}
+                      autoComplete="given-name"
+                      autoFocus
+                    />
+                  </label>
+                  <label>
+                    Last name
+                    <input
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      maxLength={80}
+                      autoComplete="family-name"
+                    />
+                  </label>
+                </div>
+                <div className="profile-name-actions">
+                  <button
+                    type="submit"
+                    className="btn-compact"
+                    disabled={busy || !firstName.trim()}
+                  >
+                    {busy ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary profile-name-cancel"
+                    onClick={cancelNameEdit}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                  {nameMsg && <p className="ok">{nameMsg}</p>}
+                </div>
+              </form>
+            ) : (
+              <div className="profile-name-readonly">
+                <dl className="cred-grid profile-name-cred">
+                  <div>
+                    <dt>First name</dt>
+                    <dd>{profile.firstName || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Last name</dt>
+                    <dd>{profile.lastName || '—'}</dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  className="profile-name-pen"
+                  onClick={startNameEdit}
+                  aria-label="Edit name"
+                  title="Edit name"
+                >
+                  <IconEdit size={14} />
+                </button>
+                {nameMsg && <p className="ok profile-name-saved">{nameMsg}</p>}
+              </div>
+            )}
             <dl className="cred-grid">
               <div>
                 <dt>Email</dt>
@@ -257,13 +324,7 @@ export default function Profile() {
                 <dd>{formatWhen(profile.createdAt)}</dd>
               </div>
             </dl>
-            <div className="profile-name-actions">
-              <button type="submit" className="btn-compact" disabled={busy || !firstName.trim()}>
-                {busy ? 'Saving…' : 'Save name'}
-              </button>
-              {nameMsg && <p className="ok">{nameMsg}</p>}
-            </div>
-          </form>
+          </>
         ) : (
           <dl className="cred-grid">
             <div>
