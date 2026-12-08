@@ -2259,8 +2259,93 @@ textarea { resize: vertical; }
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+.profile-name-readonly {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 0.75rem;
+  align-items: start;
+  margin-bottom: 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff, var(--soft-lavender));
+  border: 1px solid var(--border-color, var(--line));
+  box-shadow: var(--card-shadow, var(--shadow-soft));
+}
+.profile-name-readonly .profile-name-cred {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+button.profile-name-pen {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  max-width: 1.75rem;
+  max-height: 1.75rem;
+  padding: 0 !important;
+  margin-top: 0.35rem;
+  border: 1px solid rgba(121, 85, 140, 0.28);
+  border-radius: 50%;
+  background: #fff !important;
+  color: var(--primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(121, 85, 140, 0.12);
+  filter: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+button.profile-name-pen:hover:not(:disabled) {
+  background: var(--lavender-background) !important;
+  border-color: rgba(121, 85, 140, 0.5);
+  transform: translateY(-1px);
+  filter: none;
+  box-shadow: 0 4px 12px rgba(121, 85, 140, 0.18);
+}
+button.profile-name-pen:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+.profile-name-saved {
+  margin: -0.35rem 0 0.75rem;
+  font-size: 0.88rem;
+}
+.profile-name-form {
+  margin-bottom: 0.85rem;
+}
+.profile-name-cancel.btn-secondary {
+  color: var(--primary);
+  border: 1px solid rgba(121, 85, 140, 0.35);
+  background: #fff;
+  padding: 0.45rem 0.9rem;
+}
+.profile-name-cancel.btn-secondary:hover:not(:disabled) {
+  background: var(--lavender-background);
+  border-color: rgba(121, 85, 140, 0.55);
+}
+.profile-name-form label {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.profile-name-form input {
+  margin-top: 0.3rem;
+  border-color: var(--border-color, var(--line));
+  background: #fff;
+}
+.profile-name-form input:focus {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(166, 123, 216, 0.22);
+}
 @media (max-width: 640px) {
-  .profile-name-grid {
+  .profile-name-grid,
+  .profile-name-readonly .profile-name-cred {
     grid-template-columns: 1fr;
   }
 }
