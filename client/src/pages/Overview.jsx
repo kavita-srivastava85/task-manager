@@ -17,7 +17,6 @@ import {
   IconMention,
   IconMessageBox,
   IconPlus,
-  IconProgress,
   IconUser,
 } from '../icons';
 
@@ -84,8 +83,8 @@ export default function Overview() {
             className="hero-illustration overview-hero-art"
             src="/heroes/hero-home-desk.png"
             alt=""
-            width={340}
-            height={340}
+            width={400}
+            height={400}
           />
         </div>
       </section>
@@ -98,15 +97,6 @@ export default function Overview() {
           <span className="stat-copy">
             <span className="stat-label">Open Discussions</span>
             <strong className="stat-value">{stats.openCount}</strong>
-          </span>
-        </Link>
-        <Link to="/discussions?view=progress" className="stat-card progress">
-          <span className="stat-icon" aria-hidden="true">
-            <IconProgress size={18} />
-          </span>
-          <span className="stat-copy">
-            <span className="stat-label">In Progress</span>
-            <strong className="stat-value">{stats.inProgressCount}</strong>
           </span>
         </Link>
         <Link to="/discussions?view=closed" className="stat-card closed">
