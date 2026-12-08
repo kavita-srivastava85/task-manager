@@ -347,8 +347,8 @@ export default function Articles() {
               ))}
             </div>
           </fieldset>
-          <label>
-            Body
+          <div className="field">
+            <span className="field-label">Body</span>
             <RichTextEditor
               value={body}
               onChange={setBody}
@@ -357,7 +357,7 @@ export default function Articles() {
               required
               placeholder="Share a short write-up…"
             />
-          </label>
+          </div>
           <div className="articles-file-label">
             <span className="articles-file-row">Attachments</span>
             <div className="articles-file-input-wrap">

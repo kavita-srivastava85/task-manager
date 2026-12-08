@@ -128,6 +128,7 @@ export default function Feed() {
   const [body, setBody] = useState('');
   const [files, setFiles] = useState(null);
   const [draftId, setDraftId] = useState(null);
+  const [copyFlashId, setCopyFlashId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -335,6 +336,38 @@ export default function Feed() {
     }
   }
 
+  async function copyDraft(draft) {
+    const title = String(draft.title || '').trim();
+    const plain = plainTextFromHtml(draft.body || '');
+    const text = title ? `${title}\n\n${plain}` : plain;
+    if (!text.trim()) {
+      setError('Draft is empty');
+      return;
+    }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setError('');
+      setCopyFlashId(draft.id);
+      window.setTimeout(() => {
+        setCopyFlashId((cur) => (cur === draft.id ? null : cur));
+      }, 1600);
+    } catch (err) {
+      setError(err.message || 'Could not copy draft');
+    }
+  }
+
   async function clearSearch() {
     setSearch('');
     setSearchBusy(true);
@@ -502,8 +535,8 @@ export default function Feed() {
                   maxLength={120}
                 />
               </label>
-              <label>
-                Discussion
+              <div className="field">
+                <span className="field-label">Discussion</span>
                 <RichTextEditor
                   value={body}
                   onChange={setBody}
@@ -516,7 +549,7 @@ export default function Feed() {
                       : 'Write the full discussion…'
                   }
                 />
-              </label>
+              </div>
               {!isDraftsView && (
                 <label className="file-label">
                   <span className="file-label-text">
@@ -577,16 +610,28 @@ export default function Feed() {
                       <span className="snippet">{snippetText(draft.body, 100)}</span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    className="linkish draft-delete"
-                    disabled={busy}
-                    onClick={() => {
-                      void removeDraft(draft.id);
-                    }}
-                  >
-                    Delete
-                  </button>
+                  <div className="draft-card-actions">
+                    <button
+                      type="button"
+                      className="linkish draft-copy"
+                      disabled={busy}
+                      onClick={() => {
+                        void copyDraft(draft);
+                      }}
+                    >
+                      {copyFlashId === draft.id ? 'Copied!' : 'Copy'}
+                    </button>
+                    <button
+                      type="button"
+                      className="linkish draft-delete"
+                      disabled={busy}
+                      onClick={() => {
+                        void removeDraft(draft.id);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

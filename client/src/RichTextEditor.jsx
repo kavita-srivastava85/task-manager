@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { plainTextFromHtml, sanitizeHtml } from './sanitizeHtml';
 
 function getMentionQuery(text, caret) {
@@ -21,10 +22,12 @@ export default function RichTextEditor({
   autoFocus = false,
   onEnterSubmit,
 }) {
+  const rootRef = useRef(null);
   const editorRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [mention, setMention] = useState(null);
+  const [menuPos, setMenuPos] = useState(null);
   const syncing = useRef(false);
 
   const suggestions = useMemo(() => {
@@ -53,6 +56,49 @@ export default function RichTextEditor({
   useEffect(() => {
     if (autoFocus) editorRef.current?.focus();
   }, [autoFocus]);
+
+  useLayoutEffect(() => {
+    if (!(open && suggestions.length > 0)) {
+      setMenuPos(null);
+      return undefined;
+    }
+    function place() {
+      const root = rootRef.current;
+      if (!root) return;
+      const rect = root.getBoundingClientRect();
+      const width = Math.min(Math.max(rect.width, 220), Math.min(360, window.innerWidth - 16));
+      const left = Math.min(
+        Math.max(8, rect.left),
+        Math.max(8, window.innerWidth - width - 8),
+      );
+      const menuHeight = Math.min(220, suggestions.length * 52 + 16);
+      const spaceAbove = rect.top - 8;
+      const spaceBelow = window.innerHeight - rect.bottom - 8;
+      const openUp = spaceAbove >= menuHeight || spaceAbove >= spaceBelow;
+      if (openUp) {
+        setMenuPos({
+          left,
+          width,
+          bottom: window.innerHeight - rect.top + 6,
+          top: 'auto',
+        });
+      } else {
+        setMenuPos({
+          left,
+          width,
+          top: rect.bottom + 6,
+          bottom: 'auto',
+        });
+      }
+    }
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, suggestions.length, value]);
 
   function emitHtml() {
     const el = editorRef.current;
@@ -100,6 +146,7 @@ export default function RichTextEditor({
   function insertUser(user) {
     if (!mention || !editorRef.current) return;
     const token = `@${user.email.split('@')[0]} `;
+    editorRef.current.focus();
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
@@ -155,9 +202,13 @@ export default function RichTextEditor({
 
   const minHeight = `${Math.max(2, rows) * 1.45}rem`;
   const plain = plainTextFromHtml(value || '');
+  const showMenu = open && suggestions.length > 0 && menuPos;
 
   return (
-    <div className="rich-editor">
+    <div
+      ref={rootRef}
+      className={`rich-editor${open && suggestions.length > 0 ? ' mention-open' : ''}`}
+    >
       <div className="rich-toolbar" role="toolbar" aria-label="Formatting">
         <button type="button" className="rich-tool" onClick={() => runCommand('bold')} title="Bold">
           <strong>B</strong>
@@ -216,7 +267,7 @@ export default function RichTextEditor({
         onClick={updateMentionState}
         onKeyDown={onKeyDown}
         onBlur={() => {
-          setTimeout(() => setOpen(false), 150);
+          setTimeout(() => setOpen(false), 180);
         }}
         suppressContentEditableWarning
       />
@@ -230,25 +281,39 @@ export default function RichTextEditor({
           required
         />
       )}
-      {open && suggestions.length > 0 && (
-        <ul className="mention-suggest" role="listbox">
-          {suggestions.map((u, i) => (
-            <li key={u.id}>
-              <button
-                type="button"
-                className={i === active ? 'active' : ''}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  insertUser(u);
-                }}
-              >
-                <span className="suggest-name">{u.displayName}</span>
-                <span className="suggest-email">{u.email}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {showMenu &&
+        createPortal(
+          <ul
+            className="mention-suggest mention-suggest-portal"
+            role="listbox"
+            style={{
+              position: 'fixed',
+              left: menuPos.left,
+              width: menuPos.width,
+              top: menuPos.top === 'auto' ? 'auto' : menuPos.top,
+              bottom: menuPos.bottom === 'auto' ? 'auto' : menuPos.bottom,
+              right: 'auto',
+              zIndex: 1200,
+            }}
+          >
+            {suggestions.map((u, i) => (
+              <li key={u.id}>
+                <button
+                  type="button"
+                  className={i === active ? 'active' : ''}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    insertUser(u);
+                  }}
+                >
+                  <span className="suggest-name">{u.displayName}</span>
+                  <span className="suggest-email">{u.email}</span>
+                </button>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
     </div>
   );
 }

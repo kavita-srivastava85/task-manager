@@ -725,12 +725,12 @@ app.get('/api/posts', authRequired, async (req, res) => {
     );
     rows = rows.filter((row) => ids.has(Number(row.id)));
   } else if (view === 'new_replies' || view === 'replies') {
+    // Discussions where the signed-in user has written at least one reply
     const ids = new Set(
       (
         await db
           .prepare(
-            `SELECT DISTINCT post_id AS id FROM notifications
-             WHERE user_id = ? AND type = 'reply'`,
+            `SELECT DISTINCT post_id AS id FROM replies WHERE author_id = ?`,
           )
           .all(uid)
       ).map((r) => Number(r.id)),
@@ -1849,12 +1849,10 @@ app.get('/api/overview', authRequired, async (req, res) => {
       )
       .get(uid))?.c || 0,
   );
+  // Total replies the signed-in user has written (own reply activity)
   const newReplyCount = Number(
     (await db
-      .prepare(
-        `SELECT COUNT(*) AS c FROM notifications
-         WHERE user_id = ? AND type = 'reply' AND read_at IS NULL`,
-      )
+      .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`)
       .get(uid))?.c || 0,
   );
   const likesReceived = Number(
@@ -1934,9 +1932,7 @@ app.post('/api/posts/:id/bookmark', authRequired, async (req, res) => {
       .prepare(`DELETE FROM post_bookmarks WHERE post_id = ? AND user_id = ?`)
       .run(id, req.user.id);
   } else {
-    if ((post.status || 'open') === 'closed') {
-      return res.status(400).json({ error: 'Only open discussions can be saved' });
-    }
+    // Any discussion can be saved (own or others'; open or closed)
     await db
       .prepare(`INSERT INTO post_bookmarks (user_id, post_id) VALUES (?, ?)`)
       .run(req.user.id, id);
