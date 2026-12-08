@@ -1489,14 +1489,28 @@ app.post(
   },
 );
 
+function attachmentContentType(att) {
+  const mime = String(att.mime_type || '').toLowerCase();
+  if (mime && mime !== 'application/octet-stream') return mime;
+  const name = String(att.original_name || att.stored_name || '').toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (/\.jpe?g$/.test(name)) return 'image/jpeg';
+  if (name.endsWith('.gif')) return 'image/gif';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.bmp')) return 'image/bmp';
+  if (name.endsWith('.svg')) return 'image/svg+xml';
+  return mime || 'application/octet-stream';
+}
+
 async function sendStoredAttachment(att, req, res) {
   const filePath = path.join(UPLOAD_DIR, att.stored_name);
+  const contentType = attachmentContentType(att);
   if (!fs.existsSync(filePath)) {
     if (!att.content) {
       return res.status(404).json({ error: 'File missing on disk' });
     }
     const inlineMissing = String(req.query?.inline || '') === '1';
-    if (att.mime_type) res.type(att.mime_type);
+    if (contentType) res.type(contentType);
     res.setHeader(
       'Content-Disposition',
       `${inlineMissing ? 'inline' : 'attachment'}; filename="${String(att.original_name).replace(/"/g, '')}"`,
@@ -1509,9 +1523,10 @@ async function sendStoredAttachment(att, req, res) {
       'Content-Disposition',
       `inline; filename="${att.original_name.replace(/"/g, '')}"`,
     );
-    if (att.mime_type) res.type(att.mime_type);
+    if (contentType) res.type(contentType);
     return res.sendFile(filePath);
   }
+  if (contentType) res.type(contentType);
   return res.download(filePath, att.original_name);
 }
 
