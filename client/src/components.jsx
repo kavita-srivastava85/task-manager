@@ -67,10 +67,38 @@ export function MentionBody({ text, mentions = [] }) {
   );
 }
 
+/** Postgres may lowercase aliases (originalName → originalname). */
+function attachmentMeta(a = {}) {
+  const lower = {};
+  for (const [key, value] of Object.entries(a)) {
+    lower[String(key).toLowerCase()] = value;
+  }
+  const pick = (...keys) => {
+    for (const key of keys) {
+      if (a[key] != null && a[key] !== '') return a[key];
+      const fromLower = lower[String(key).toLowerCase()];
+      if (fromLower != null && fromLower !== '') return fromLower;
+    }
+    return '';
+  };
+  return {
+    id: a.id,
+    originalName: String(
+      pick('originalName', 'originalname', 'original_name', 'name') || '',
+    ),
+    mimeType: String(
+      pick('mimeType', 'mimetype', 'mime_type', 'type') || '',
+    ),
+    size: Number(a.size) || 0,
+    source: a.source,
+  };
+}
+
 function guessImageMime(a) {
-  const mime = String(a.mimeType || a.type || '').toLowerCase();
+  const meta = attachmentMeta(a);
+  const mime = meta.mimeType.toLowerCase();
   if (mime.startsWith('image/')) return mime;
-  const name = String(a.originalName || a.name || '').toLowerCase();
+  const name = meta.originalName.toLowerCase();
   if (name.endsWith('.png')) return 'image/png';
   if (/\.jpe?g$/.test(name)) return 'image/jpeg';
   if (name.endsWith('.gif')) return 'image/gif';
@@ -81,8 +109,9 @@ function guessImageMime(a) {
 }
 
 async function fetchAttachmentBlob(a, { inline }) {
+  const meta = attachmentMeta(a);
   const url =
-    a.source === 'article'
+    meta.source === 'article'
       ? api.articleAttachmentUrl(a.id, { inline })
       : api.attachmentUrl(a.id, { inline });
   const token = getToken();
@@ -92,8 +121,18 @@ async function fetchAttachmentBlob(a, { inline }) {
   });
   if (!res.ok) throw new Error('Could not open file');
   const blob = await res.blob();
-  // Auth'd fetch often returns application/octet-stream; <img> needs a real
-  // image MIME or the thumbnail stays blank / shows as a solid block.
+  // Auth'd fetch / proxies can yield application/octet-stream; <img> needs a
+  // real image MIME or the thumbnail stays blank.
+  const headerType = String(
+    res.headers.get('Content-Type') || blob.type || '',
+  )
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (headerType.startsWith('image/')) {
+    if (blob.type === headerType) return blob;
+    return new Blob([await blob.arrayBuffer()], { type: headerType });
+  }
   if (blob.type?.startsWith('image/')) return blob;
   const guessed = guessImageMime(a);
   if (!guessed) return blob;
@@ -118,6 +157,7 @@ function openBlobInNewTab(blob) {
 
 function AttachmentItem({ a, compact = false }) {
   const [previewUrl, setPreviewUrl] = useState(null);
+  const meta = attachmentMeta(a);
   const isImage = isImageAttachment(a);
 
   useEffect(() => {
@@ -125,23 +165,28 @@ function AttachmentItem({ a, compact = false }) {
       setPreviewUrl(null);
       return undefined;
     }
-    let revoked = false;
+    let cancelled = false;
     let objectUrl = null;
     (async () => {
       try {
         const blob = await fetchAttachmentBlob(a, { inline: true });
-        if (revoked) return;
+        if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+          return;
+        }
         setPreviewUrl(objectUrl);
       } catch {
-        if (!revoked) setPreviewUrl(null);
+        if (!cancelled) setPreviewUrl(null);
       }
     })();
     return () => {
-      revoked = true;
+      cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [a.id, a.mimeType, a.originalName, isImage]);
+  }, [a.id, meta.mimeType, meta.originalName, isImage]);
 
   async function openAttachment() {
     const blob = await fetchAttachmentBlob(a, { inline: true });
@@ -166,11 +211,11 @@ function AttachmentItem({ a, compact = false }) {
           onClick={() => {
             void openAttachment().catch(() => {});
           }}
-          aria-label={`Open ${a.originalName}`}
+          aria-label={`Open ${meta.originalName || 'attachment'}`}
         >
           <img
             src={previewUrl}
-            alt={a.originalName || 'Attachment preview'}
+            alt={meta.originalName || 'Attachment preview'}
             className="attach-thumb"
             loading="lazy"
             decoding="async"
@@ -188,22 +233,22 @@ function AttachmentItem({ a, compact = false }) {
             void openAttachment().catch(() => {});
           }}
         >
-          {a.originalName}
+          {meta.originalName || 'Attachment'}
         </button>
         <span className="muted">
-          ({Math.max(1, Math.round(a.size / 1024))} KB)
+          ({Math.max(1, Math.round(meta.size / 1024))} KB)
         </span>
         <a
           className="linkish attach-download-btn"
           href={
-            a.source === 'article'
+            meta.source === 'article'
               ? api.articleAttachmentUrl(a.id, { inline: true })
               : api.attachmentUrl(a.id, { inline: true })
           }
           target="_blank"
           rel="noopener noreferrer"
           title="Open in new tab"
-          aria-label={`Download ${a.originalName}`}
+          aria-label={`Download ${meta.originalName || 'attachment'}`}
           onClick={(e) => {
             e.preventDefault();
             void downloadAttachment().catch(() => {});

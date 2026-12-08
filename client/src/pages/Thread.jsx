@@ -70,7 +70,12 @@ function AttachmentEditor({ attachments, removeIds, onToggleRemove, onFiles }) {
             const removing = removeIds.includes(a.id);
             return (
               <li key={a.id} className={removing ? 'removing' : ''}>
-                <span>{a.originalName}</span>
+                <span>
+                  {a.originalName ||
+                    a.originalname ||
+                    a.original_name ||
+                    'Attachment'}
+                </span>
                 <button
                   type="button"
                   className="linkish"
