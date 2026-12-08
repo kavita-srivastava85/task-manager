@@ -3383,6 +3383,71 @@ button.profile-name-pen:focus-visible {
   opacity: 0.7;
   flex-shrink: 0;
 }
+/* Soft Plum Quick Links footer art — overlapping 3D purple + yellow bubbles */
+.overview-quick-links {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+.quick-links-art {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0.85rem 0 0;
+  pointer-events: none;
+  animation: ql-bubble-rise 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quick-links-bubble-svg {
+  width: min(100%, 190px);
+  height: auto;
+  display: block;
+  transform-origin: 55% 70%;
+  animation: ql-bubble-float 4.8s ease-in-out 680ms infinite;
+}
+.quick-links-bubble-svg .ql-bubble-sparks {
+  transform-origin: 168px 40px;
+  animation: ql-spark-pop 2.4s ease-in-out 900ms infinite;
+}
+@keyframes ql-bubble-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ql-bubble-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes ql-spark-pop {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-links-art,
+  .quick-links-bubble-svg,
+  .quick-links-bubble-svg .ql-bubble-sparks {
+    animation: none;
+  }
+}
 .activity-list li {
   display: flex;
   align-items: center;

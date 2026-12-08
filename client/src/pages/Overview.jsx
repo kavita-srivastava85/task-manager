@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
+import { QuickLinksBubbleArt } from '../illustrations';
 import {
   IconArrowRight,
   IconAt,
@@ -277,7 +278,7 @@ export default function Overview() {
       </div>
 
       <div className="overview-grid">
-        <aside className="overview-card">
+        <aside className="overview-card overview-quick-links">
           <h2 className="panel-heading">
             <IconBolt size={16} /> Quick Links
           </h2>
@@ -318,6 +319,9 @@ export default function Overview() {
               tone="drafts"
             />
           </ul>
+          <div className="quick-links-art" aria-hidden="true">
+            <QuickLinksBubbleArt className="quick-links-bubble-svg" />
+          </div>
         </aside>
 
         <section className="overview-card wide">
