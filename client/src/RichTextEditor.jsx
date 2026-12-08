@@ -32,16 +32,33 @@ export default function RichTextEditor({
   const [hlArmed, setHlArmed] = useState(false);
   const syncing = useRef(false);
 
-  function isHighlightColorValue(raw) {
+  const HIGHLIGHT_HEX = '#F6C945';
+
+  function normalizeCssColor(raw) {
     const v = String(raw || '')
       .trim()
-      .toLowerCase();
-    if (!v || v === 'transparent' || v === 'false' || v === 'none') return false;
-    if (v === 'rgba(0, 0, 0, 0)' || v === 'rgb(0, 0, 0)' || v === '#000000' || v === '#000') {
-      // Some engines report black/transparent-ish when highlight is off.
-      return false;
+      .toLowerCase()
+      .replace(/\s+/g, '');
+    if (!v || v === 'transparent' || v === 'false' || v === 'none') return '';
+    if (v === 'rgba(0,0,0,0)') return '';
+    const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+      return `#${h.slice(0, 6)}`;
     }
-    return true;
+    const rgb = v.match(/^rgba?\((\d+),(\d+),(\d+)/);
+    if (rgb) {
+      const toHex = (n) => Number(n).toString(16).padStart(2, '0');
+      return `#${toHex(rgb[1])}${toHex(rgb[2])}${toHex(rgb[3])}`;
+    }
+    return v;
+  }
+
+  /** Only Soft Plum gold counts as highlight-armed — not editor white/black backgrounds. */
+  function isHighlightColorValue(raw) {
+    const normalized = normalizeCssColor(raw);
+    return normalized === HIGHLIGHT_HEX.toLowerCase();
   }
 
   function readHighlightCommandArmed() {
@@ -261,13 +278,13 @@ export default function RichTextEditor({
 
       // Wrap with a styled span (survives sanitize) so we never leave hiliteColor sticky.
       const wrap = document.createElement('span');
-      wrap.style.backgroundColor = '#F6C945';
+      wrap.style.backgroundColor = HIGHLIGHT_HEX;
       try {
         range.surroundContents(wrap);
       } catch {
         // Selection crosses element boundaries — fall back to execCommand apply.
         document.execCommand('styleWithCSS', false, true);
-        document.execCommand('hiliteColor', false, '#F6C945');
+        document.execCommand('hiliteColor', false, HIGHLIGHT_HEX);
       }
 
       if (selection.rangeCount) selection.collapseToEnd();
