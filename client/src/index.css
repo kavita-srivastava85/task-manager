@@ -1842,7 +1842,7 @@ textarea { resize: vertical; }
 .thread-reply-bottom {
   flex: 0 0 auto;
   position: relative;
-  z-index: 6;
+  z-index: 12;
   margin: 0;
   margin-inline: calc(-1 * clamp(0.85rem, 1.6vw, 1.5rem));
   width: calc(100% + 2 * clamp(0.85rem, 1.6vw, 1.5rem));
@@ -1863,7 +1863,7 @@ textarea { resize: vertical; }
 }
 .thread-reply-bottom.is-expanded {
   max-height: min(52vh, 28rem);
-  overflow-y: auto;
+  overflow: visible;
 }
 /* Keep Thought of the day chip clear of the bottom reply dock */
 .shell:has(.thread-page:not(.is-closed)) .thought-widget {
@@ -3087,9 +3087,19 @@ textarea { resize: vertical; }
   color: inherit;
   cursor: pointer;
 }
-.draft-delete {
-  align-self: center;
+.draft-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.25rem;
   flex-shrink: 0;
+  align-self: center;
+}
+.draft-copy,
+.draft-delete {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .save-discussion-btn {
   display: inline-flex;
@@ -3954,7 +3964,19 @@ textarea { resize: vertical; }
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
-  overflow: hidden;
+  overflow: visible;
+}
+.mention-suggest-portal {
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.field-label {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 0.92rem;
 }
 .rich-toolbar {
   display: flex;

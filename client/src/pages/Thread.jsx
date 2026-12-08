@@ -601,19 +601,17 @@ export default function Thread() {
             ← Back
           </Link>
           <div className="thread-nav-actions">
-            {!isClosed && (
-              <button
-                type="button"
-                className={`save-discussion-btn${post.bookmarked ? ' saved' : ''}`}
-                onClick={() => {
-                  void toggleSave();
-                }}
-                aria-pressed={Boolean(post.bookmarked)}
-              >
-                {post.bookmarked ? <IconBookmarkFilled size={15} /> : <IconBookmark size={15} />}
-                {post.bookmarked ? 'Saved' : 'Save'}
-              </button>
-            )}
+            <button
+              type="button"
+              className={`save-discussion-btn${post.bookmarked ? ' saved' : ''}`}
+              onClick={() => {
+                void toggleSave();
+              }}
+              aria-pressed={Boolean(post.bookmarked)}
+            >
+              {post.bookmarked ? <IconBookmarkFilled size={15} /> : <IconBookmark size={15} />}
+              {post.bookmarked ? 'Saved' : 'Save'}
+            </button>
             {canCloseReopen && !isClosed && (
               <button type="button" className="close-chat-btn" onClick={closeChat}>
                 Close discussion
@@ -849,8 +847,8 @@ export default function Thread() {
                 </button>
               </div>
               <form onSubmit={onReply} className="stack">
-                <label>
-                  Message
+                <div className="field">
+                  <span className="field-label">Message</span>
                   <RichTextEditor
                     value={body}
                     onChange={setBody}
@@ -859,7 +857,7 @@ export default function Thread() {
                     rows={4}
                     autoFocus
                   />
-                </label>
+                </div>
                 <label className="file-label">
                   <span className="file-label-text">
                     <IconPaperclip /> Attachments
