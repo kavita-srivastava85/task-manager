@@ -2033,6 +2033,52 @@ app.get('/api/overview', authRequired, async (req, res) => {
     (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
   );
 
+  const unreadNotifCount = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM notifications
+           WHERE user_id = ? AND read_at IS NULL`,
+        )
+        .get(uid)
+    )?.c || 0,
+  );
+
+  async function latestNotifOfType(type) {
+    const row = await db
+      .prepare(
+        `SELECT id, post_id, created_at, read_at
+         FROM notifications
+         WHERE user_id = ? AND type = ?
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1`,
+      )
+      .get(uid, type);
+    if (!row) return null;
+    return {
+      id: row.id,
+      postId: row.post_id,
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    };
+  }
+
+  const latestLike = await db
+    .prepare(
+      `SELECT r.created_at AS created_at,
+              COALESCE(r.post_id, (SELECT post_id FROM replies WHERE id = r.reply_id)) AS post_id
+       FROM reactions r
+       WHERE r.kind = 'heart'
+         AND r.user_id != ?
+         AND (
+           r.post_id IN (SELECT id FROM posts WHERE author_id = ?)
+           OR r.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
+         )
+       ORDER BY r.created_at DESC, r.id DESC
+       LIMIT 1`,
+    )
+    .get(uid, uid, uid);
+
   res.json({
     stats: {
       openCount,
@@ -2049,6 +2095,14 @@ app.get('/api/overview', authRequired, async (req, res) => {
       totalCount: openCount + inProgressCount + closedCount,
     },
     recent,
+    homeRight: {
+      unreadCount: unreadNotifCount,
+      like: latestLike?.post_id
+        ? { postId: latestLike.post_id, createdAt: latestLike.created_at }
+        : null,
+      reply: await latestNotifOfType('reply'),
+      mention: await latestNotifOfType('mention'),
+    },
   });
 });
 

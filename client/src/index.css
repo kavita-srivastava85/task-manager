@@ -3078,6 +3078,193 @@ button.profile-name-pen:focus-visible {
   gap: 1rem;
   align-content: start;
 }
+
+/* Home right: Notifications + Stay Engaged (Soft Plum) */
+.home-notif-card {
+  background: #fff;
+  border: 1.5px solid var(--accent);
+  border-radius: 20px;
+  padding: 0.85rem 0.95rem 0.55rem;
+  box-shadow: var(--shadow-soft);
+}
+.home-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0.15rem 0.1rem 0.45rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.home-notif-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.home-notif-bell-art {
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(121, 85, 140, 0.22));
+}
+.home-notif-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  letter-spacing: -0.01em;
+}
+.home-notif-sparks {
+  left: calc(100% + 0.15rem);
+  top: -0.4rem;
+}
+.home-notif-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(121, 85, 140, 0.28);
+  flex-shrink: 0;
+}
+.home-notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.home-notif-list li + li {
+  border-top: 1px solid var(--border-color);
+}
+.home-notif-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.7rem 0.15rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border-radius: 10px;
+  transition: background 140ms ease;
+}
+.home-notif-row:hover {
+  background: var(--page-background);
+}
+.home-notif-row-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(95, 64, 110, 0.1);
+}
+.home-notif-row-icon.tone-like {
+  background: #fde8ef;
+}
+.home-notif-row-icon.tone-reply {
+  background: var(--lavender-background);
+}
+.home-notif-row-icon.tone-mention {
+  background: var(--accent-light);
+}
+.home-notif-row-copy {
+  flex: 1;
+  min-width: 0;
+}
+.home-notif-row-copy strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.home-notif-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.home-notif-when {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.home-engage-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.95rem 1rem;
+  border-radius: 20px;
+  background: var(--lavender-background);
+  border: 1px solid rgba(121, 85, 140, 0.12);
+  box-shadow: var(--shadow-soft);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.home-engage-card:hover {
+  transform: translateY(-1px);
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgba(95, 64, 110, 0.12);
+}
+.home-engage-gift {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(121, 85, 140, 0.2));
+  flex-shrink: 0;
+}
+.home-engage-copy {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+}
+.home-engage-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  letter-spacing: -0.01em;
+}
+.home-engage-sub {
+  font-size: 0.84rem;
+  font-weight: 550;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+.home-engage-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 750;
+  box-shadow: 0 4px 12px rgba(121, 85, 140, 0.28);
+}
 .overview-card {
   background: #fff;
   border: 0;
