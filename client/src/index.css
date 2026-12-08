@@ -3077,6 +3077,17 @@ button.profile-name-pen:focus-visible {
   display: grid;
   gap: 1rem;
   align-content: start;
+  /* After removing My Discussions, keep Notifications top and drop Stay Engaged lower */
+  min-height: 100%;
+}
+.overview-side-stack .home-engage-card {
+  /* Sit a bit lower into the space left by removing My Discussions */
+  margin-top: 2.35rem;
+}
+@media (max-width: 980px) {
+  .overview-side-stack .home-engage-card {
+    margin-top: 0.85rem;
+  }
 }
 
 /* Home right: Notifications + Stay Engaged (Soft Plum) */
@@ -3293,41 +3304,84 @@ button.profile-name-pen:focus-visible {
   display: grid;
   gap: 0.55rem;
 }
+/* Soft Plum Quick Links — soft message-box rows */
+.quick-links {
+  gap: 0.65rem;
+}
 .quick-link-row,
 .quick-links a {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 0.65rem;
-  border-radius: 12px;
+  gap: 0.7rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 16px;
   color: var(--ink);
   font-weight: 650;
   text-decoration: none;
   background: var(--soft-lavender);
+  border: 1px solid rgba(121, 85, 140, 0.08);
+  box-shadow: 0 2px 8px rgba(121, 85, 140, 0.06);
+  transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 .quick-link-row:hover,
 .quick-links a:hover {
-  background: var(--page-background);
+  background: var(--lavender-background);
   text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(121, 85, 140, 0.1);
 }
 .quick-link-icon {
   display: inline-grid;
   place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 9px;
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 12px;
   background: #fff;
   color: var(--primary);
-  box-shadow: 0 1px 4px rgba(95, 64, 110, 0.1);
+  box-shadow: 0 2px 6px rgba(95, 64, 110, 0.1);
   flex-shrink: 0;
+}
+.quick-link-row.tone-open .quick-link-icon {
+  color: #79558C;
+  background: linear-gradient(160deg, #fff 0%, #f3ebfa 100%);
+}
+.quick-link-row.tone-mine .quick-link-icon {
+  color: #6D477F;
+  background: linear-gradient(160deg, #fff 0%, #eadcf7 100%);
+}
+.quick-link-row.tone-replies .quick-link-icon {
+  color: #59396F;
+  background: linear-gradient(160deg, #fff 0%, #fff8e1 100%);
+}
+.quick-link-row.tone-saved .quick-link-icon {
+  color: #79558C;
+  background: linear-gradient(160deg, #fff 0%, #f0e6fa 100%);
+}
+.quick-link-row.tone-drafts .quick-link-icon {
+  color: #6D477F;
+  background: linear-gradient(160deg, #fff 0%, #f8f5ff 100%);
 }
 .quick-link-label {
   flex: 1;
   min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--primary-dark);
 }
 .quick-link-row .count-badge,
-.quick-links a .count-badge {
+.quick-links a .count-badge,
+.quick-link-count {
   margin-left: 0;
+  background: var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 2px 6px rgba(184, 149, 48, 0.28);
+}
+.quick-link-chevron {
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+  opacity: 0.7;
+  flex-shrink: 0;
 }
 .activity-list li {
   display: flex;

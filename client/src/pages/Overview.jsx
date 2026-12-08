@@ -20,18 +20,20 @@ import {
   IconUser,
 } from '../icons';
 
-function QuickLink({ to, icon, label, count, soft }) {
+function QuickLink({ to, icon, label, count, tone = 'chat' }) {
   return (
     <li>
-      <Link to={to} className="quick-link-row">
+      <Link to={to} className={`quick-link-row tone-${tone}`}>
         <span className="quick-link-icon" aria-hidden="true">
           {icon}
         </span>
         <span className="quick-link-label">{label}</span>
         {count != null && Number(count) > 0 && (
-          <span className={`count-badge${soft ? ' soft' : ''}`}>{count}</span>
+          <span className="count-badge quick-link-count">{count}</span>
         )}
-        <IconChevronRight size={14} />
+        <span className="quick-link-chevron" aria-hidden="true">
+          <IconChevronRight size={14} />
+        </span>
       </Link>
     </li>
   );
@@ -282,36 +284,38 @@ export default function Overview() {
           <ul className="quick-links">
             <QuickLink
               to="/discussions?view=open"
-              icon={<IconChat size={15} />}
+              icon={<IconChat size={16} />}
               label="Open Discussions"
               count={stats.openCount}
+              tone="open"
             />
             <QuickLink
               to="/discussions?view=mine"
-              icon={<IconUser size={15} />}
+              icon={<IconUser size={16} />}
               label="My Discussions"
               count={stats.mineCount}
-              soft
+              tone="mine"
             />
             <QuickLink
               to="/discussions?view=replied"
-              icon={<IconReply size={15} />}
+              icon={<IconReply size={16} />}
               label="My Replies"
               count={stats.repliedCount}
+              tone="replies"
             />
             <QuickLink
               to="/discussions?view=saved"
-              icon={<IconBookmark size={15} />}
+              icon={<IconBookmark size={16} />}
               label="Saved Discussions"
               count={stats.savedCount}
-              soft
+              tone="saved"
             />
             <QuickLink
               to="/discussions?view=drafts"
-              icon={<IconDraft size={15} />}
+              icon={<IconDraft size={16} />}
               label="Drafts"
               count={stats.draftCount}
-              soft
+              tone="drafts"
             />
           </ul>
         </aside>
@@ -353,27 +357,6 @@ export default function Overview() {
         <aside className="overview-side-stack">
           <HomeNotificationsCard summary={homeRight} />
           <StayEngagedCard />
-          <section className="overview-card">
-            <h2 className="panel-heading">
-              <IconUser size={16} /> My Discussions
-            </h2>
-            <ul className="my-discussions-counts">
-              <li>
-                <Link to="/discussions?view=mine" className="mine-count-row">
-                  <span className="mine-count-box started">{stats.mineCount}</span>
-                  <span className="mine-count-label">Started by me</span>
-                  <IconChevronRight size={14} />
-                </Link>
-              </li>
-              <li>
-                <Link to="/discussions?view=replied" className="mine-count-row">
-                  <span className="mine-count-box replied">{stats.repliedCount}</span>
-                  <span className="mine-count-label">Replied by me</span>
-                  <IconChevronRight size={14} />
-                </Link>
-              </li>
-            </ul>
-          </section>
         </aside>
       </div>
     </div>
