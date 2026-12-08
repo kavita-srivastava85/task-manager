@@ -19,16 +19,15 @@
   --card-shadow: 0 4px 15px rgba(121, 85, 140, 0.10);
   --purple-gradient: linear-gradient(135deg, #79558C, #A67BD8);
   --lavender-gradient: linear-gradient(135deg, #EADCF7, #F8F5FF);
-  /* Richer Soft Plum hero wash — still light enough for dark text */
+  /* Soft Plum hero wash — lighter / softer purple-lavender (no geometric overlays) */
   --hero-gradient: linear-gradient(
     118deg,
-    #e8daf6 0%,
-    #dfc8f0 26%,
-    #d7b8eb 48%,
-    #eadcf7 70%,
-    #ffe9a8 100%
+    #f6f0fb 0%,
+    #efe4f8 28%,
+    #e8daf4 52%,
+    #f3ebfa 74%,
+    #fff6d6 100%
   );
-  --hero-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Ccircle cx='8' cy='10' r='1.8' fill='%23A67BD8' fill-opacity='0.34'/%3E%3Ccircle cx='40' cy='28' r='1.35' fill='%2379558C' fill-opacity='0.26'/%3E%3Ccircle cx='58' cy='52' r='1.7' fill='%23F6C945' fill-opacity='0.42'/%3E%3Ccircle cx='22' cy='56' r='1.25' fill='%23A67BD8' fill-opacity='0.28'/%3E%3Cpath d='M12 36c8-7 16-7 24 0s16 7 24 0' fill='none' stroke='%2379558C' stroke-opacity='0.22' stroke-width='1.75'/%3E%3C/svg%3E");
 
   /* Legacy Soft Plum aliases remapped to 70:25:5 */
   --plum: var(--primary);
@@ -598,6 +597,12 @@ textarea { resize: vertical; }
 }
 .reply-card.is-collapsed {
   padding-bottom: 0.55rem;
+  overflow: visible;
+}
+.reply-card.is-collapsed .attachments,
+.reply-card .attachments {
+  overflow: visible;
+  max-height: none;
 }
 .nav-link.active {
   color: var(--primary);
@@ -2533,12 +2538,7 @@ textarea { resize: vertical; }
   box-sizing: border-box;
   padding: 0.75rem 1.15rem;
   border-radius: 18px;
-  background:
-    radial-gradient(ellipse 52% 110% at 98% 12%, rgba(166, 123, 216, 0.55), transparent 64%),
-    radial-gradient(ellipse 46% 95% at 2% 92%, rgba(121, 85, 140, 0.32), transparent 60%),
-    radial-gradient(ellipse 40% 80% at 70% 100%, rgba(246, 201, 69, 0.36), transparent 58%),
-    radial-gradient(ellipse 34% 65% at 28% -5%, rgba(240, 230, 250, 0.95), transparent 62%),
-    var(--hero);
+  background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
   box-shadow:
     var(--shadow-soft),
@@ -2548,30 +2548,11 @@ textarea { resize: vertical; }
   animation: rise-in 420ms ease both;
 }
 .home-hero::before,
-.page-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--hero-pattern);
-  background-size: 72px 72px;
-  opacity: 1;
-  pointer-events: none;
-  z-index: 0;
-}
+.page-hero::before,
 .home-hero::after,
 .page-hero::after {
-  content: '';
-  position: absolute;
-  right: -36px;
-  top: -44px;
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 40% 40%, rgba(246, 201, 69, 0.4), transparent 52%),
-    radial-gradient(circle, rgba(166, 123, 216, 0.55), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+  content: none;
+  display: none;
 }
 .home-hero-copy,
 .page-hero > .home-hero-copy {
@@ -3805,12 +3786,7 @@ textarea { resize: vertical; }
   box-sizing: border-box;
   padding: 0.7rem 1.15rem 0.75rem;
   border-radius: 24px;
-  background:
-    radial-gradient(ellipse 52% 110% at 98% 12%, rgba(166, 123, 216, 0.55), transparent 64%),
-    radial-gradient(ellipse 46% 95% at 2% 92%, rgba(121, 85, 140, 0.32), transparent 60%),
-    radial-gradient(ellipse 40% 80% at 70% 100%, rgba(246, 201, 69, 0.36), transparent 58%),
-    radial-gradient(ellipse 34% 65% at 28% -5%, rgba(240, 230, 250, 0.95), transparent 62%),
-    var(--hero);
+  background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
   box-shadow:
     var(--shadow-soft),
@@ -3820,29 +3796,10 @@ textarea { resize: vertical; }
   animation: rise-in 420ms ease both;
   min-height: 0;
 }
-.rewards-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--hero-pattern);
-  background-size: 72px 72px;
-  opacity: 1;
-  pointer-events: none;
-  z-index: 0;
-}
+.rewards-hero::before,
 .rewards-hero::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -48px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 40% 40%, rgba(246, 201, 69, 0.42), transparent 52%),
-    radial-gradient(circle, rgba(166, 123, 216, 0.55), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+  content: none;
+  display: none;
 }
 .rewards-hero-copy {
   text-align: left;
@@ -4208,6 +4165,7 @@ textarea { resize: vertical; }
 .attach-item {
   display: grid;
   gap: 0.45rem;
+  overflow: visible;
 }
 .attach-item.is-compact {
   gap: 0.3rem;
@@ -4218,35 +4176,49 @@ textarea { resize: vertical; }
   align-items: center;
   gap: 0.4rem;
 }
+/* Beat global `button { background: purple-gradient }` so failed/loading
+   thumbs never read as a solid Soft Plum block. */
+button.attach-thumb-btn,
 .attach-thumb-btn {
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
+  background: transparent !important;
+  color: inherit;
+  box-shadow: none !important;
+  padding: 0 !important;
   border-radius: 12px;
-  display: block;
+  display: inline-block;
   width: fit-content;
+  max-width: 100%;
   border: 0;
-}
-.attach-thumb-btn:hover:not(:disabled) {
-  transform: none;
+  line-height: 0;
   filter: none;
-  box-shadow: none;
+  transform: none;
+}
+button.attach-thumb-btn:hover:not(:disabled),
+.attach-thumb-btn:hover:not(:disabled) {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 .attach-thumb {
   display: block;
+  width: auto;
+  height: auto;
   max-width: min(280px, 100%);
   max-height: 180px;
   border-radius: 12px;
   border: 1px solid var(--line);
   box-shadow: 0 4px 14px rgba(121, 85, 140, 0.14);
-  background: var(--lavender-background, #f8f5ff);
-  object-fit: cover;
+  background: #ffffff;
+  object-fit: contain;
 }
 .attach-item.is-compact .attach-thumb,
 .attachments.is-compact .attach-thumb,
 .reply-card .attach-thumb {
-  max-width: 96px;
-  max-height: 72px;
+  max-width: 112px;
+  max-height: 84px;
+  min-width: 56px;
+  min-height: 42px;
   border-radius: 10px;
   border-color: #eadcf7;
 }

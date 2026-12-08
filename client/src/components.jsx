@@ -67,23 +67,41 @@ export function MentionBody({ text, mentions = [] }) {
   );
 }
 
+function guessImageMime(a) {
+  const mime = String(a.mimeType || a.type || '').toLowerCase();
+  if (mime.startsWith('image/')) return mime;
+  const name = String(a.originalName || a.name || '').toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (/\.jpe?g$/.test(name)) return 'image/jpeg';
+  if (name.endsWith('.gif')) return 'image/gif';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.bmp')) return 'image/bmp';
+  if (name.endsWith('.svg')) return 'image/svg+xml';
+  return '';
+}
+
 async function fetchAttachmentBlob(a, { inline }) {
   const url =
     a.source === 'article'
       ? api.articleAttachmentUrl(a.id, { inline })
       : api.attachmentUrl(a.id, { inline });
+  const token = getToken();
+  if (!token) throw new Error('Not signed in');
   const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${getToken()}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error('Could not open file');
-  return res.blob();
+  const blob = await res.blob();
+  // Auth'd fetch often returns application/octet-stream; <img> needs a real
+  // image MIME or the thumbnail stays blank / shows as a solid block.
+  if (blob.type?.startsWith('image/')) return blob;
+  const guessed = guessImageMime(a);
+  if (!guessed) return blob;
+  return new Blob([await blob.arrayBuffer()], { type: guessed });
 }
 
 function isImageAttachment(a) {
-  const mime = String(a.mimeType || a.type || '');
-  if (mime.startsWith('image/')) return true;
-  const name = String(a.originalName || a.name || '').toLowerCase();
-  return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
+  return Boolean(guessImageMime(a));
 }
 
 function openBlobInNewTab(blob) {
@@ -103,7 +121,10 @@ function AttachmentItem({ a, compact = false }) {
   const isImage = isImageAttachment(a);
 
   useEffect(() => {
-    if (!isImage) return undefined;
+    if (!isImage) {
+      setPreviewUrl(null);
+      return undefined;
+    }
     let revoked = false;
     let objectUrl = null;
     (async () => {
@@ -113,14 +134,14 @@ function AttachmentItem({ a, compact = false }) {
         objectUrl = URL.createObjectURL(blob);
         setPreviewUrl(objectUrl);
       } catch {
-        // ignore preview errors
+        if (!revoked) setPreviewUrl(null);
       }
     })();
     return () => {
       revoked = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [a.id, a.mimeType, isImage]);
+  }, [a.id, a.mimeType, a.originalName, isImage]);
 
   async function openAttachment() {
     const blob = await fetchAttachmentBlob(a, { inline: true });
@@ -147,7 +168,13 @@ function AttachmentItem({ a, compact = false }) {
           }}
           aria-label={`Open ${a.originalName}`}
         >
-          <img src={previewUrl} alt={a.originalName} className="attach-thumb" />
+          <img
+            src={previewUrl}
+            alt={a.originalName || 'Attachment preview'}
+            className="attach-thumb"
+            loading="lazy"
+            decoding="async"
+          />
         </button>
       )}
       <div className="attach-meta-row">
