@@ -79,8 +79,8 @@ Open **http://localhost:5173** locally.
 
 - Creating an admin (first signup) or employee account requires a **valid email** format (`name@domain.tld`). Clearly invalid addresses are rejected.
 - Profile editing updates name/photo only (not email). Email is set at account creation.
-- **Forgot password** looks up the account by email, generates a 6-digit verification code, and emails it to that registered address.
-- **Production mail:** set `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` on the Render web service. Optionally set `APP_URL` to the public HTTPS URL so the email includes a reset link. When SMTP is configured, the API attempts a real send and returns an error if delivery fails (it does not fake success). The code is never returned in the API body when SMTP is on.
+- **Forgot password** looks up the account by email, immediately generates a 6-digit verification code, and emails it to that registered address (no extra confirmation step). The user then enters the code and sets a new password.
+- **Production mail (Render):** set these env vars on the web service — **required:** `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`; **optional:** `SMTP_PORT` (default `587`), `SMTP_SECURE` (`true` for port 465), `APP_URL` (public HTTPS URL so the email can include a reset link). When SMTP is configured, submit → real send; delivery failure returns an error (no fake success). The code is never returned in the API body. If `SMTP_HOST` is missing in production (`NODE_ENV=production` or Render), forgot-password returns **503** with a clear configuration error instead of stubbing.
 - **Local/dev without SMTP:** leave `SMTP_HOST` unset. The server stubs mail (logs the message) and may include `devCode` in the forgot-password response so you can finish the reset flow without a mailbox.
 
 ### How to use
