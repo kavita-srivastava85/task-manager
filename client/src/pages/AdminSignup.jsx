@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext';
 import { api } from '../api';
 import PasswordField from '../PasswordField';
 import { rememberLogin } from '../rememberedLogins';
+import { isValidEmail } from '../emailValidation';
 import { IconChat } from '../icons';
 
 export default function AdminSignup() {
@@ -50,6 +51,10 @@ export default function AdminSignup() {
   async function onSubmit(e) {
     e.preventDefault();
     setError('');
+    if (!isValidEmail(email.trim())) {
+      setError('Enter a valid email address');
+      return;
+    }
     if (password !== confirm) {
       setError('Passwords do not match');
       return;
@@ -89,7 +94,7 @@ export default function AdminSignup() {
           <span className="brand-name">Discussions App</span>
         </p>
         <p className="auth-subtitle">Create the first admin account</p>
-        <form onSubmit={onSubmit} className="stack tight">
+        <form onSubmit={onSubmit} className="stack tight" noValidate>
           <label>
             Name
             <input
