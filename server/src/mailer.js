@@ -5,6 +5,8 @@ import nodemailer from 'nodemailer';
  *
  * Production: set SMTP_HOST (and usually SMTP_USER / SMTP_PASS / SMTP_FROM).
  * Optional: SMTP_PORT (default 587), SMTP_SECURE ("true" for 465).
+ * On Render / NODE_ENV=production, SMTP_HOST is required — forgot-password
+ * returns 503 instead of stubbing or exposing a code.
  *
  * Dev: when SMTP_HOST is unset, sendMail stubs (logs to console) and
  * returns { stubbed: true } so the API can expose the code only locally.
@@ -12,6 +14,14 @@ import nodemailer from 'nodemailer';
 
 function smtpConfigured() {
   return Boolean(String(process.env.SMTP_HOST || '').trim());
+}
+
+/** True on Render or when NODE_ENV is production. */
+export function isProductionRuntime() {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    Boolean(String(process.env.RENDER || '').trim())
+  );
 }
 
 function buildTransport() {

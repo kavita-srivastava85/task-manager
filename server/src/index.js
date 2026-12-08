@@ -26,7 +26,11 @@ import {
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
 import { isValidEmail, normalizeEmail } from './emailValidation.js';
-import { isMailConfigured, sendPasswordResetCode } from './mailer.js';
+import {
+  isMailConfigured,
+  isProductionRuntime,
+  sendPasswordResetCode,
+} from './mailer.js';
 
 function normalizeBody(raw) {
   const sanitized = sanitizeHtml(String(raw || ''));
@@ -433,6 +437,18 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     return res.status(400).json({ error: 'Enter a valid email address' });
   }
 
+  // Production (Render / NODE_ENV=production) must send real mail — do not
+  // stub or return a code in the API body when SMTP_* is missing.
+  if (!isMailConfigured() && isProductionRuntime()) {
+    console.error(
+      'Forgot password: SMTP_HOST is not configured in production',
+    );
+    return res.status(503).json({
+      error:
+        'Password reset email is not configured on this server. An admin must set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and SMTP_FROM.',
+    });
+  }
+
   const genericMessage =
     'If an account exists for that email, a reset code has been sent.';
 
@@ -489,9 +505,13 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       mailed: !delivery.stubbed,
     };
     // Dev-only: when SMTP is not configured, expose the code so local smoke
-    // tests can continue without a real mailbox. Production with SMTP never
-    // returns the code in the API body.
-    if (delivery.stubbed && !isMailConfigured()) {
+    // tests can continue without a real mailbox. Production never returns the
+    // code in the API body (SMTP required above).
+    if (
+      delivery.stubbed &&
+      !isMailConfigured() &&
+      !isProductionRuntime()
+    ) {
       payload.devCode = code;
       payload.role = user.role;
     }
