@@ -2849,7 +2849,8 @@ textarea { resize: vertical; }
   box-shadow: 0 10px 22px rgba(95, 64, 110, 0.12);
 }
 .stat-card.open {
-  background: var(--lavender-background);
+  /* Light yellow (same tone Progress used) — not lavender */
+  background: var(--accent-light);
 }
 .stat-card.progress {
   background: var(--accent-light);
@@ -2866,8 +2867,8 @@ textarea { resize: vertical; }
   flex-shrink: 0;
 }
 .stat-card.open .stat-icon {
-  background: rgba(121, 85, 140, 0.16);
-  color: var(--primary);
+  background: rgba(184, 149, 48, 0.18);
+  color: #9a7a1f;
 }
 .stat-card.progress .stat-icon {
   background: rgba(184, 149, 48, 0.18);
@@ -3085,7 +3086,6 @@ textarea { resize: vertical; }
   border: 0;
   padding: 0.3rem;
   color: inherit;
-  cursor: pointer;
 }
 .draft-card-actions {
   display: flex;
@@ -3100,6 +3100,9 @@ textarea { resize: vertical; }
 .draft-delete {
   flex-shrink: 0;
   white-space: nowrap;
+}
+.draft-copy {
+  font-weight: 700;
 }
 .save-discussion-btn {
   display: inline-flex;
