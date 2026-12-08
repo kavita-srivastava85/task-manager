@@ -59,6 +59,8 @@
   --radius: 18px;
   --font: 'Manrope', system-ui, sans-serif;
   --display: 'Sora', 'Manrope', sans-serif;
+  /* Login hero brand — soft optical serif for Soft Plum polish */
+  --brand-display: 'Fraunces', 'Sora', serif;
   --box-dark: var(--soft-lavender);
   --box-darker: var(--lavender-background);
   --lavender: var(--lavender-background);
@@ -362,11 +364,13 @@ textarea { resize: vertical; }
 .welcome-brand-name,
 .welcome-brand-main,
 .welcome-brand-app {
-  font-family: var(--display);
-  font-weight: 800;
+  font-family: var(--brand-display);
+  font-optical-sizing: auto;
+  font-weight: 700;
   font-size: clamp(2.05rem, 7vw, 2.65rem);
-  letter-spacing: -0.04em;
-  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: var(--primary-dark);
   background: none;
   -webkit-background-clip: unset;
   background-clip: unset;
