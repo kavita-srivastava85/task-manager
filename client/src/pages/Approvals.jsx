@@ -3,12 +3,11 @@ import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
-import { IconBook, IconChat, IconCheck, IconShield } from '../icons';
+import { IconBook, IconCheck, IconShield } from '../icons';
 import UserChip from '../UserChip';
 
 export default function Approvals() {
   const { user } = useAuth();
-  const [posts, setPosts] = useState([]);
   const [articles, setArticles] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -17,7 +16,6 @@ export default function Approvals() {
 
   async function load() {
     const data = await api.listApprovals();
-    setPosts(data.posts || []);
     setArticles(data.articles || []);
   }
 
@@ -41,19 +39,6 @@ export default function Approvals() {
 
   if (!isAdmin) return <Navigate to="/home" replace />;
 
-  async function decidePost(id, decision) {
-    setBusyKey(`post-${id}`);
-    setError('');
-    try {
-      await api.decidePostApproval(id, decision);
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyKey('');
-    }
-  }
-
   async function decideArticle(id, decision) {
     setBusyKey(`article-${id}`);
     setError('');
@@ -67,7 +52,7 @@ export default function Approvals() {
     }
   }
 
-  const empty = !loading && posts.length === 0 && articles.length === 0;
+  const empty = !loading && articles.length === 0;
 
   return (
     <div className="page approvals-page">
@@ -78,8 +63,8 @@ export default function Approvals() {
           </p>
           <h1>Approvals</h1>
           <p className="muted">
-            New discussion posts and articles wait here until you approve them for
-            publishing.
+            New articles wait here until you approve them for publishing.
+            Discussions publish immediately and do not need approval.
           </p>
         </div>
         <Link to="/admin/employees" className="linkish">
@@ -93,57 +78,9 @@ export default function Approvals() {
         <div className="mine-empty">
           <p className="mine-empty-title">Nothing pending</p>
           <p className="muted mine-empty-sub">
-            When someone submits a discussion or article, it will show up here for
-            approval.
+            When someone submits an article, it will show up here for approval.
           </p>
         </div>
-      )}
-
-      {posts.length > 0 && (
-        <section className="approvals-section">
-          <h2>
-            <IconChat size={18} /> Discussion posts
-            <span className="approvals-count">{posts.length}</span>
-          </h2>
-          <ul className="approvals-list">
-            {posts.map((post) => {
-              const key = `post-${post.id}`;
-              return (
-                <li key={post.id} className="approvals-card">
-                  <div className="approvals-card-main">
-                    <UserChip user={post.author} />
-                    <h3>{post.title}</h3>
-                    <p className="muted">{snippetText(post.body, 160)}</p>
-                    <p className="muted approvals-meta">
-                      Submitted {formatWhen(post.createdAt)}
-                    </p>
-                  </div>
-                  <div className="approvals-card-actions">
-                    <Link to={`/posts/${post.id}`} className="linkish">
-                      Preview
-                    </Link>
-                    <button
-                      type="button"
-                      className="approvals-approve-btn"
-                      disabled={busyKey === key}
-                      onClick={() => void decidePost(post.id, 'approved')}
-                    >
-                      <IconCheck size={14} /> Approve
-                    </button>
-                    <button
-                      type="button"
-                      className="approvals-reject-btn"
-                      disabled={busyKey === key}
-                      onClick={() => void decidePost(post.id, 'rejected')}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       )}
 
       {articles.length > 0 && (

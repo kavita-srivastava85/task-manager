@@ -800,9 +800,10 @@ app.get('/api/posts', authRequired, async (req, res) => {
     )
     .all();
 
-  // Public lists only show approved discussions. Authors keep their own pending
-  // items in "mine"; admins review pending items on the Approvals page.
-  if (view !== 'mine') {
+  // Public discussion lists hide unapproved rows. Saved always returns the
+  // viewer's bookmarks (approval never blocks a saved discussion). Mine still
+  // shows the author's own items. Articles alone require admin approval.
+  if (view !== 'mine' && view !== 'saved') {
     rows = rows.filter((row) => isPubliclyVisibleApproval(postApprovalStatus(row)));
   }
 
@@ -935,9 +936,8 @@ app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) 
     .trim()
     .slice(0, 120);
   const title = topic || titleFromBody(body);
-  // New discussion posts require admin approval before they are published.
-  // Admins can publish immediately.
-  const approvalStatus = req.user.role === 'admin' ? 'approved' : 'pending';
+  // Discussions publish immediately. Only articles require admin approval.
+  const approvalStatus = 'approved';
 
   const create = db.transaction(async () => {
     const result = await db
@@ -949,14 +949,11 @@ app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) 
     const postId = result.lastInsertRowid;
     const mentioned = await saveMentions({ postId, body });
     await saveAttachments({ postId, files: req.files || [] });
-    // Mentions only notify once the discussion is publicly approved.
-    if (approvalStatus === 'approved') {
-      await notifyMentions({
-        mentionedUsers: mentioned,
-        postId,
-        actorId: req.user.id,
-      });
-    }
+    await notifyMentions({
+      mentionedUsers: mentioned,
+      postId,
+      actorId: req.user.id,
+    });
     return postId;
   });
 
@@ -2660,24 +2657,7 @@ app.delete('/api/articles/:id', authRequired, async (req, res) => {
 });
 
 app.get('/api/admin/approvals', authRequired, adminRequired, async (_req, res) => {
-  const pendingPosts = await Promise.all(
-    (
-      await db
-        .prepare(
-          `SELECT p.*,
-                  u.email AS author_email,
-                  u.display_name AS author_display_name,
-                  u.role AS author_role,
-                  u.avatar_path AS author_avatar_path,
-                  (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
-           FROM posts p
-           JOIN users u ON u.id = p.author_id
-           WHERE COALESCE(p.approval_status, 'approved') = 'pending'
-           ORDER BY p.created_at ASC`,
-        )
-        .all()
-    ).map(async (row) => await mapPost(row, _req.user.id)),
-  );
+  // Discussions publish immediately — Approvals is articles-only.
   const pendingArticles = await Promise.all(
     (
       await db
@@ -2690,9 +2670,9 @@ app.get('/api/admin/approvals', authRequired, adminRequired, async (_req, res) =
     ).map((row) => mapArticle(row, _req.user.id, { includeAttachments: false })),
   );
   res.json({
-    posts: pendingPosts,
+    posts: [],
     articles: pendingArticles,
-    pendingCount: pendingPosts.length + pendingArticles.length,
+    pendingCount: pendingArticles.length,
   });
 });
 

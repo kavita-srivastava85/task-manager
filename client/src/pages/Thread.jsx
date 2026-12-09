@@ -598,8 +598,6 @@ export default function Thread() {
   const canCloseReopen = isAuthor || isAdmin;
   const canAccept = isAdmin || isAuthor;
   const isClosed = post.status === 'closed';
-  const isPending = post.approvalStatus === 'pending';
-  const isRejected = post.approvalStatus === 'rejected';
 
   return (
     <div
@@ -608,17 +606,6 @@ export default function Thread() {
       }`}
     >
       <div className="thread-scroll">
-        {(isPending || isRejected) && (
-          <p
-            className={`approval-status-banner ${
-              isPending ? 'is-pending' : 'is-rejected'
-            }`}
-          >
-            {isPending
-              ? 'This discussion is awaiting admin approval and is not public yet.'
-              : 'This discussion was rejected by an admin and is not published.'}
-          </p>
-        )}
         <div className="thread-nav">
           <Link to="/discussions" className="back">
             ← Back
@@ -824,7 +811,7 @@ export default function Thread() {
         )}
       </div>
 
-      {!isClosed && !isPending && !isRejected && (
+      {!isClosed && (
         <section
           className={`composer reply-composer thread-reply-bottom${
             showReplyBox ? ' is-expanded' : ' is-collapsed'

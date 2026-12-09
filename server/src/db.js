@@ -834,6 +834,16 @@ async function migrateSqlite() {
   `);
 }
 
+async function publishExistingDiscussions() {
+  // Discussions no longer require admin approval — publish any leftover
+  // pending/rejected posts so Saved Discussions and the feed stay consistent.
+  await execRaw(
+    `UPDATE posts
+     SET approval_status = 'approved'
+     WHERE COALESCE(approval_status, 'approved') != 'approved'`,
+  );
+}
+
 async function init() {
   if (usePg) {
     let lastError = null;
@@ -857,6 +867,7 @@ async function init() {
       throw lastError;
     }
     await execScript(postgresSchema);
+    await publishExistingDiscussions();
     let host = 'postgres';
     try {
       const parsed = new URL(databaseUrl);
@@ -868,6 +879,7 @@ async function init() {
     return;
   }
   await migrateSqlite();
+  await publishExistingDiscussions();
 }
 
 await init();
