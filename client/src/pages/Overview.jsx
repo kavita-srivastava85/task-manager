@@ -17,6 +17,7 @@ import {
   IconMessageBox,
   IconPlus,
   IconReply,
+  IconStarGold,
   IconUser,
 } from '../icons';
 
@@ -226,6 +227,7 @@ export default function Overview() {
   if (!data) return null;
 
   const { stats, recent, homeRight } = data;
+  const totalPoints = Number(stats.totalPoints || 0);
 
   return (
     <div className="overview-page">
@@ -239,15 +241,24 @@ export default function Overview() {
             Let&apos;s start exploring discussions, share ideas and grow together.
           </p>
         </div>
-        <div className="home-hero-visual" aria-hidden="true">
+        <Link
+          to="/rewards"
+          className="home-hero-visual home-banner-trophy"
+          aria-label={`${totalPoints} reward points earned`}
+        >
           <img
-            className="hero-illustration overview-hero-art"
-            src="/heroes/hero-home-desk.png"
+            className="hero-illustration overview-hero-art overview-hero-trophy"
+            src="/heroes/hero-rewards-trophy.png"
             alt=""
             width={400}
             height={400}
           />
-        </div>
+          <span className="home-banner-points">
+            <IconStarGold size={16} />
+            <strong>{totalPoints}</strong>
+            <span>pts</span>
+          </span>
+        </Link>
       </section>
 
       <div className="overview-stats-row">
