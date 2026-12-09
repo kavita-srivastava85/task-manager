@@ -2994,18 +2994,29 @@ button.profile-name-pen:focus-visible {
   display: grid;
   gap: 1.1rem;
 }
-.overview-hero { margin-bottom: 0.2rem; }
-.overview-hero-art {
-  /* Home banner image: larger to fill middle gap without raising banner much */
-  width: min(360px, 100%);
-  max-height: 200px;
+/* Home: left welcome | center trophy+points | right desk/laptop */
+.overview-hero {
+  margin-bottom: 0.2rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.4rem clamp(0.65rem, 2.2vw, 1.6rem);
 }
-/* Soft Plum Home banner trophy + earned reward points */
+.overview-hero-art {
+  /* Desk/laptop on the right — modest inset, compact height */
+  width: min(300px, 100%);
+  max-height: 176px;
+}
+/* Soft Plum Home banner trophy + earned reward points (center) */
 a.home-banner-trophy {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
   text-decoration: none;
   color: inherit;
   position: relative;
   isolation: isolate;
+  z-index: 1;
 }
 a.home-banner-trophy:hover .home-banner-points,
 a.home-banner-trophy:focus-visible .home-banner-points {
@@ -3013,8 +3024,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   box-shadow: 0 8px 20px rgba(121, 85, 140, 0.16);
 }
 .overview-hero-trophy {
-  width: min(300px, 100%);
-  max-height: 188px;
+  width: min(210px, 100%);
+  max-height: 158px;
 }
 .home-banner-points {
   position: absolute;
@@ -4791,6 +4802,10 @@ a.attach-download-btn {
     gap: 0.45rem 0.85rem;
     padding: 0.7rem 0.95rem;
   }
+  .overview-hero {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.35rem 0.55rem;
+  }
   .home-hero-copy,
   .page-hero > .home-hero-copy {
     justify-self: start;
@@ -4809,12 +4824,12 @@ a.attach-download-btn {
     max-height: 118px;
   }
   .overview-hero-art {
-    width: min(210px, 46vw);
-    max-height: 142px;
+    width: min(168px, 36vw);
+    max-height: 120px;
   }
   .overview-hero-trophy {
-    width: min(190px, 42vw);
-    max-height: 132px;
+    width: min(132px, 30vw);
+    max-height: 108px;
   }
   .home-banner-points {
     font-size: 0.76rem;
