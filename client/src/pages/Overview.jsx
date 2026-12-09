@@ -116,23 +116,29 @@ const NOTIF_ROWS = [
     key: 'like',
     label: 'Someone liked your post',
     tone: 'like',
+    to: '/discussions?view=likes',
+    listLabel: 'hearts received',
     icon: <IconHeartFilled size={18} />,
   },
   {
     key: 'reply',
     label: 'Someone replied to you',
     tone: 'reply',
+    to: '/discussions?view=replies',
+    listLabel: 'replies received',
     icon: <IconMessageBox size={18} />,
   },
   {
     key: 'mention',
     label: 'You were mentioned',
     tone: 'mention',
+    to: '/discussions?view=mentions',
+    listLabel: 'mentions',
     icon: <IconAt size={18} />,
   },
 ];
 
-/** Home right Notifications: heading + static rows (display-only; Stay Engaged stays clickable). */
+/** Home right Notifications: rows show counts and open matching discussion lists. */
 function HomeNotificationsCard({ summary }) {
   const unread = Number(summary?.unreadCount || 0);
 
@@ -155,20 +161,33 @@ function HomeNotificationsCard({ summary }) {
       <ul className="home-notif-list">
         {NOTIF_ROWS.map((row) => {
           const entry = summary?.[row.key] || null;
+          const count = Number(entry?.count || 0);
           const when = formatRelativeWhen(entry?.createdAt);
+          const countLabel =
+            count > 0
+              ? `${count} ${row.listLabel}`
+              : `Open ${row.listLabel}`;
           return (
-            <li key={row.key} className="home-notif-row">
-              <span className={`home-notif-row-icon tone-${row.tone}`} aria-hidden="true">
-                {row.icon}
-              </span>
-              <span className="home-notif-row-copy">
-                <strong>{row.label}</strong>
-              </span>
-              {when && (
-                <span className="home-notif-row-meta">
-                  <span className="home-notif-when">{when}</span>
+            <li key={row.key}>
+              <Link
+                to={row.to}
+                className="home-notif-row"
+                aria-label={`${row.label}. ${countLabel}`}
+              >
+                <span className={`home-notif-row-icon tone-${row.tone}`} aria-hidden="true">
+                  {row.icon}
                 </span>
-              )}
+                <span className="home-notif-row-copy">
+                  <strong>{row.label}</strong>
+                  {when && <span className="home-notif-when">{when}</span>}
+                </span>
+                <span className="home-notif-row-meta">
+                  <span className="count-badge home-notif-count" aria-hidden="true">
+                    {count}
+                  </span>
+                  <IconChevronRight size={14} />
+                </span>
+              </Link>
             </li>
           );
         })}

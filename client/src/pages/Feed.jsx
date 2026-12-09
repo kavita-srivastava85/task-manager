@@ -122,11 +122,11 @@ function filterTitle(view) {
       return 'Replied by me';
     case 'new_replies':
     case 'replies':
-      return 'New Replies';
+      return 'Replies received';
     case 'mentions':
       return 'Mentions';
     case 'likes':
-      return 'Likes received';
+      return 'Hearts received';
     default:
       return '';
   }

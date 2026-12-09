@@ -839,14 +839,17 @@ app.get('/api/posts', authRequired, async (req, res) => {
     );
     rows = rows.filter((row) => ids.has(Number(row.id)));
   } else if (view === 'new_replies' || view === 'replies') {
-    // Discussions where the signed-in user has written at least one reply
+    // Discussions you started that received at least one reply from someone else
     const ids = new Set(
       (
         await db
           .prepare(
-            `SELECT DISTINCT post_id AS id FROM replies WHERE author_id = ?`,
+            `SELECT DISTINCT p.id AS id
+             FROM posts p
+             JOIN replies r ON r.post_id = p.id
+             WHERE p.author_id = ? AND r.author_id != ?`,
           )
-          .all(uid)
+          .all(uid, uid)
       ).map((r) => Number(r.id)),
     );
     rows = rows.filter((row) => ids.has(Number(row.id)));
@@ -2046,6 +2049,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
       .prepare(`SELECT COUNT(DISTINCT post_id) AS c FROM replies WHERE author_id = ?`)
       .get(uid))?.c || 0,
   );
+  // Unread @mention notifications (legacy stats field; Home uses total mentions below)
   const mentionCount = Number(
     (await db
       .prepare(
@@ -2054,7 +2058,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
       )
       .get(uid))?.c || 0,
   );
-  // Total replies the signed-in user has written (own reply activity)
+  // Total replies the signed-in user has written (own reply activity / rewards)
   const newReplyCount = Number(
     (await db
       .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`)
@@ -2070,6 +2074,22 @@ app.get('/api/overview', authRequired, async (req, res) => {
          )`,
       )
       .get(uid, uid))?.c || 0,
+  );
+  // Replies others left on discussions you started
+  const repliesReceived = Number(
+    (await db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM replies r
+         JOIN posts p ON p.id = r.post_id
+         WHERE p.author_id = ? AND r.author_id != ?`,
+      )
+      .get(uid, uid))?.c || 0,
+  );
+  // Times you were @mentioned (posts + replies)
+  const mentionsReceived = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM mentions WHERE mentioned_user_id = ?`)
+      .get(uid))?.c || 0,
   );
   const savedCount = Number(
     (await db
@@ -2180,6 +2200,9 @@ app.get('/api/overview', authRequired, async (req, res) => {
     )
     .get(uid, uid, uid);
 
+  const latestReply = await latestNotifOfType('reply');
+  const latestMention = await latestNotifOfType('mention');
+
   res.json({
     stats: {
       openCount,
@@ -2190,6 +2213,8 @@ app.get('/api/overview', authRequired, async (req, res) => {
       mentionCount,
       newReplyCount,
       likesReceived,
+      repliesReceived,
+      mentionsReceived,
       savedCount,
       draftCount,
       articleCount,
@@ -2199,11 +2224,25 @@ app.get('/api/overview', authRequired, async (req, res) => {
     recent,
     homeRight: {
       unreadCount: unreadNotifCount,
-      like: latestLike?.post_id
-        ? { postId: latestLike.post_id, createdAt: latestLike.created_at }
-        : null,
-      reply: await latestNotifOfType('reply'),
-      mention: await latestNotifOfType('mention'),
+      like: {
+        postId: latestLike?.post_id || null,
+        createdAt: latestLike?.created_at || null,
+        count: likesReceived,
+      },
+      reply: {
+        id: latestReply?.id || null,
+        postId: latestReply?.postId || null,
+        createdAt: latestReply?.createdAt || null,
+        readAt: latestReply?.readAt || null,
+        count: repliesReceived,
+      },
+      mention: {
+        id: latestMention?.id || null,
+        postId: latestMention?.postId || null,
+        createdAt: latestMention?.createdAt || null,
+        readAt: latestMention?.readAt || null,
+        count: mentionsReceived,
+      },
     },
   });
 });
