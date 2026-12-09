@@ -19,7 +19,7 @@ export function DeskScene({ className = '' }) {
       <ellipse cx="118" cy="126" rx="110" ry="42" fill="#e5d8ee" opacity="0.45" />
       <path
         d="M188 18c28 8 48 28 52 58"
-        stroke="#9AD6CF"
+        stroke="#c9b5d4"
         strokeWidth="10"
         strokeLinecap="round"
         opacity="0.35"
@@ -28,7 +28,7 @@ export function DeskScene({ className = '' }) {
       {/* desk surface — shallow perspective */}
       <path
         d="M12 148c28-12 78-20 138-20s110 8 138 20v14c-28 10-78 16-138 16S40 172 12 162v-14Z"
-        fill="#9AD6CF"
+        fill="#c9b5d4"
         opacity="0.4"
       />
       <path
@@ -38,11 +38,11 @@ export function DeskScene({ className = '' }) {
 
       {/* notepad + pen (instead of colorful book stack on the left) */}
       <g transform="translate(26 96)">
-        <rect x="2" y="8" width="62" height="48" rx="5" fill="#ffffff" stroke="#9AD6CF" strokeWidth="2" />
-        <rect x="0" y="6" width="62" height="48" rx="5" fill="#f7f0fa" stroke="#5BB8AE" strokeWidth="1.5" />
-        <path d="M12 20h38M12 30h34M12 40h28" stroke="#9AD6CF" strokeWidth="2.2" strokeLinecap="round" />
-        <rect x="48" y="0" width="6" height="38" rx="3" fill="#0A9C92" transform="rotate(18 51 19)" />
-        <rect x="49.5" y="-2" width="3" height="8" rx="1.5" fill="#5EEAD4" transform="rotate(18 51 2)" />
+        <rect x="2" y="8" width="62" height="48" rx="5" fill="#ffffff" stroke="#c9b5d4" strokeWidth="2" />
+        <rect x="0" y="6" width="62" height="48" rx="5" fill="#f7f0fa" stroke="#ad8fbc" strokeWidth="1.5" />
+        <path d="M12 20h38M12 30h34M12 40h28" stroke="#c9b5d4" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="48" y="0" width="6" height="38" rx="3" fill="#79558C" transform="rotate(18 51 19)" />
+        <rect x="49.5" y="-2" width="3" height="8" rx="1.5" fill="#F6C945" transform="rotate(18 51 2)" />
       </g>
 
       {/* angled open laptop — lid tilted back, base foreshortened */}
@@ -54,22 +54,22 @@ export function DeskScene({ className = '' }) {
         />
         <path
           d="M46 14 140 7.2l4.2 52.5-98.5 10.2z"
-          fill="#DCF4F0"
+          fill="#efe6f4"
         />
         {/* soft UI on screen */}
-        <path d="M58 28h36" stroke="#9AD6CF" strokeWidth="5" strokeLinecap="round" />
+        <path d="M58 28h36" stroke="#c9b5d4" strokeWidth="5" strokeLinecap="round" />
         <path d="M58 40h48" stroke="#e5d8ee" strokeWidth="3.5" strokeLinecap="round" />
         <path d="M58 50h40" stroke="#e5d8ee" strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="128" cy="28" r="7" fill="#e5d8ee" />
-        <circle cx="128" cy="28" r="4" fill="#5BB8AE" />
+        <circle cx="128" cy="28" r="4" fill="#ad8fbc" />
         {/* hinge / keyboard deck */}
         <path
           d="M18 82h148c3 0 5 2.4 4.2 5.1L164 104H22l-5.8-16.9C15.4 84.4 17.2 82 20 82Z"
-          fill="#0B4F48"
+          fill="#59396F"
         />
-        <path d="M58 90h68" stroke="#0A9C92" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+        <path d="M58 90h68" stroke="#79558C" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
         {/* front edge highlight */}
-        <path d="M24 102h138" stroke="#0B4F48" strokeWidth="1.5" opacity="0.45" />
+        <path d="M24 102h138" stroke="#9470a6" strokeWidth="1.5" opacity="0.45" />
       </g>
 
       {/* two hardcover books — blue + warm tan, tucked under right edge */}
@@ -82,8 +82,8 @@ export function DeskScene({ className = '' }) {
 
       {/* plant in white pot — behind / right of desk cluster */}
       <g transform="translate(250 52)">
-        <ellipse cx="20" cy="68" rx="16" ry="6" fill="#9AD6CF" opacity="0.35" />
-        <path d="M8 52h24l-2.5 20H10.5L8 52Z" fill="#ffffff" stroke="#9AD6CF" strokeWidth="1.6" />
+        <ellipse cx="20" cy="68" rx="16" ry="6" fill="#c9b5d4" opacity="0.35" />
+        <path d="M8 52h24l-2.5 20H10.5L8 52Z" fill="#ffffff" stroke="#c9b5d4" strokeWidth="1.6" />
         <path d="M10 52h20l-1 8H11l-1-8Z" fill="#f7f0fa" />
         <path d="M20 52c-3-16 9-26 9-26s9 12 1 26" fill="#4ade80" />
         <path d="M20 52c3-18-11-28-11-28s-7 14 2 28" fill="#22c55e" />
@@ -93,24 +93,24 @@ export function DeskScene({ className = '' }) {
 
       {/* white ceramic mug — plain, no heart; forward of the plant */}
       <g transform="translate(214 112)">
-        <ellipse cx="18" cy="42" rx="16" ry="5" fill="#9AD6CF" opacity="0.35" />
+        <ellipse cx="18" cy="42" rx="16" ry="5" fill="#c9b5d4" opacity="0.35" />
         <path
           d="M4 8h28c2.2 0 4 1.8 4 4v20c0 7.2-6 13-14 13s-14-5.8-14-13V12c0-2.2 1.8-4 4-4Z"
           fill="#ffffff"
-          stroke="#5BB8AE"
+          stroke="#ad8fbc"
           strokeWidth="2"
         />
         <path
           d="M36 14h7c3.6 0 6.5 2.9 6.5 6.5S46.6 27 43 27h-7"
-          stroke="#5BB8AE"
+          stroke="#ad8fbc"
           strokeWidth="2"
           strokeLinecap="round"
         />
         <ellipse cx="18" cy="11" rx="11" ry="3.5" fill="#ede0f3" />
         {/* steam */}
-        <path d="M12 2c0 3.5 1.5 4.5 1.5 7" stroke="#9AD6CF" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
-        <path d="M18 0c0 4 1.5 5 1.5 8.5" stroke="#5BB8AE" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
-        <path d="M24 2c0 3.5 1 4.5 1 7" stroke="#9AD6CF" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
+        <path d="M12 2c0 3.5 1.5 4.5 1.5 7" stroke="#c9b5d4" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+        <path d="M18 0c0 4 1.5 5 1.5 8.5" stroke="#ad8fbc" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
+        <path d="M24 2c0 3.5 1 4.5 1 7" stroke="#c9b5d4" strokeWidth="1.6" strokeLinecap="round" opacity="0.65" />
       </g>
     </svg>
   );
@@ -134,21 +134,21 @@ export function BlogScene({ className = '' }) {
       <path
         d="M28 42c22-14 48-18 70-10v78c-24-6-50-2-70 12V42Z"
         fill="#ffffff"
-        stroke="#9AD6CF"
+        stroke="#c9b5d4"
         strokeWidth="2"
       />
       <path
         d="M192 42c-22-14-48-18-70-10v78c24-6 50-2 70 12V42Z"
-        fill="#E8F6F4"
-        stroke="#5BB8AE"
+        fill="#F8F5FF"
+        stroke="#ad8fbc"
         strokeWidth="2"
       />
-      <path d="M98 32v78" stroke="#0A9C92" strokeWidth="3" strokeLinecap="round" />
-      <path d="M44 58h36M44 70h30M44 82h34" stroke="#9AD6CF" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M140 58h36M140 70h28M140 82h32" stroke="#5BB8AE" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+      <path d="M98 32v78" stroke="#79558C" strokeWidth="3" strokeLinecap="round" />
+      <path d="M44 58h36M44 70h30M44 82h34" stroke="#c9b5d4" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M140 58h36M140 70h28M140 82h32" stroke="#ad8fbc" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
       {/* soft yellow bookmark */}
-      <path d="M98 28l8-12 8 12v22l-8-5-8 5V28Z" fill="#5EEAD4" />
-      <circle cx="168" cy="28" r="10" fill="#0A9C92" opacity="0.9" />
+      <path d="M98 28l8-12 8 12v22l-8-5-8 5V28Z" fill="#F6C945" />
+      <circle cx="168" cy="28" r="10" fill="#79558C" opacity="0.9" />
       <path d="M163 28h10M168 23v10" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
@@ -172,36 +172,36 @@ export function TrophyScene({ className = '' }) {
       <path
         d="M62 28h76c2 28 0 48-14 64H76C62 76 60 56 62 28Z"
         fill="url(#trophyCup)"
-        stroke="#0B4F48"
+        stroke="#59396F"
         strokeWidth="1.6"
       />
-      <path d="M70 34h60" stroke="#5EEAD4" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      <path d="M70 34h60" stroke="#F6C945" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
       {/* handles */}
       <path
         d="M62 40c-16 2-22 18-14 30 6 10 16 12 22 10"
-        stroke="#0B4F48"
+        stroke="#9470a6"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M138 40c16 2 22 18 14 30-6 10-16 12-22 10"
-        stroke="#0B4F48"
+        stroke="#9470a6"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       {/* stem + base */}
-      <rect x="92" y="92" width="16" height="18" rx="4" fill="#0A9C92" />
-      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#0B4F48" />
-      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#0B4F48" />
+      <rect x="92" y="92" width="16" height="18" rx="4" fill="#79558C" />
+      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#59396F" />
+      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#9470a6" />
       {/* spark */}
-      <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#5EEAD4" />
+      <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#F6C945" />
       <defs>
         <linearGradient id="trophyCup" x1="62" y1="28" x2="138" y2="92" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#5BB8AE" />
-          <stop offset="0.55" stopColor="#0A9C92" />
-          <stop offset="1" stopColor="#0B4F48" />
+          <stop stopColor="#ad8fbc" />
+          <stop offset="0.55" stopColor="#79558C" />
+          <stop offset="1" stopColor="#59396F" />
         </linearGradient>
       </defs>
     </svg>
@@ -220,12 +220,12 @@ export function ChatBubblesArt({ className = '' }) {
       aria-hidden="true"
     >
       {/* diagonal spark / motion dashes — like the purple ref */}
-      <path d="M14 34l10-6" stroke="#0A9C92" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M16 42l10-4" stroke="#0B4F48" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
-      <path d="M20 48l8-2" stroke="#0B4F48" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
-      <path d="M126 30l10 5" stroke="#0A9C92" strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
-      <path d="M128 38l9 3" stroke="#0B4F48" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
-      <path d="M130 46l7 2" stroke="#0B4F48" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+      <path d="M14 34l10-6" stroke="#79558C" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M16 42l10-4" stroke="#9470a6" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
+      <path d="M20 48l8-2" stroke="#59396F" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+      <path d="M126 30l10 5" stroke="#79558C" strokeWidth="2.6" strokeLinecap="round" opacity="0.8" />
+      <path d="M128 38l9 3" stroke="#9470a6" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
+      <path d="M130 46l7 2" stroke="#59396F" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
 
       {/* back bubble — vibrant purple gradient with avatar + message bars */}
       <path
@@ -241,7 +241,7 @@ export function ChatBubblesArt({ className = '' }) {
       <path
         d="M54 48c0-7.6 6.8-13.8 15.2-13.8H108c8.4 0 15.2 6.2 15.2 13.8v20c0 7.6-6.8 13.8-15.2 13.8H86l-12 11v-11h-4.8C60.8 81.8 54 75.6 54 68V48Z"
         fill="url(#bubbleGradB)"
-        stroke="#9AD6CF"
+        stroke="#c9b5d4"
         strokeWidth="1.6"
         opacity="0.96"
       />
@@ -251,16 +251,16 @@ export function ChatBubblesArt({ className = '' }) {
 
       <defs>
         <linearGradient id="bubbleGradA" x1="22" y1="3" x2="112" y2="74" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#5BB8AE" />
-          <stop offset="0.45" stopColor="#0B4F48" />
-          <stop offset="1" stopColor="#0B4F48" />
+          <stop stopColor="#ad8fbc" />
+          <stop offset="0.45" stopColor="#9470a6" />
+          <stop offset="1" stopColor="#59396F" />
         </linearGradient>
         <linearGradient id="bubbleGradB" x1="54" y1="34" x2="124" y2="96" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#E8F6F4" stopOpacity="0.92" />
+          <stop stopColor="#F8F5FF" stopOpacity="0.92" />
           <stop offset="1" stopColor="#e5d8ee" stopOpacity="0.88" />
         </linearGradient>
         <filter id="bubbleShadow" x="10" y="-4" width="116" height="96" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="7" stdDeviation="5" floodColor="#0B4F48" floodOpacity="0.3" />
+          <feDropShadow dx="0" dy="7" stdDeviation="5" floodColor="#59396F" floodOpacity="0.3" />
         </filter>
       </defs>
     </svg>
@@ -281,7 +281,7 @@ export function QuickLinksBubbleArt({ className = '' }) {
     >
       {/* soft cloud / wave base — fully inside viewBox */}
       <ellipse cx="72" cy="126" rx="54" ry="18" fill="url(#qlCloud)" opacity="0.95" />
-      <ellipse cx="108" cy="132" rx="40" ry="12" fill="#D0F0EC" opacity="0.5" />
+      <ellipse cx="108" cy="132" rx="40" ry="12" fill="#EADCF7" opacity="0.5" />
 
       {/* yellow round bubble — behind / peeking bottom-right */}
       <g filter="url(#qlYellowShadow)">
@@ -292,7 +292,7 @@ export function QuickLinksBubbleArt({ className = '' }) {
         />
         <path
           d="M132 96c7-5 18-6 26-2"
-          stroke="#E0F7F5"
+          stroke="#FFF8E1"
           strokeWidth="2.8"
           strokeLinecap="round"
           opacity="0.8"
@@ -307,7 +307,7 @@ export function QuickLinksBubbleArt({ className = '' }) {
         />
         <path
           d="M56 44c7-6 20-9 34-7"
-          stroke="#E4F4F0"
+          stroke="#F0E6FA"
           strokeWidth="3"
           strokeLinecap="round"
           opacity="0.55"
@@ -319,7 +319,7 @@ export function QuickLinksBubbleArt({ className = '' }) {
       </g>
 
       {/* yellow spark / pop dashes — above right */}
-      <g className="ql-bubble-sparks" stroke="#5EEAD4" strokeLinecap="round">
+      <g className="ql-bubble-sparks" stroke="#F6C945" strokeLinecap="round">
         <path d="M164 24l13-9" strokeWidth="3.2" />
         <path d="M170 36l15-5" strokeWidth="2.8" opacity="0.92" />
         <path d="M174 48l13-2" strokeWidth="2.4" opacity="0.82" />
@@ -327,24 +327,24 @@ export function QuickLinksBubbleArt({ className = '' }) {
 
       <defs>
         <linearGradient id="qlCloud" x1="20" y1="114" x2="130" y2="144" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#D0F0EC" />
-          <stop offset="1" stopColor="#E8F6F4" stopOpacity="0.15" />
+          <stop stopColor="#EADCF7" />
+          <stop offset="1" stopColor="#F8F5FF" stopOpacity="0.15" />
         </linearGradient>
         <linearGradient id="qlPurpleGrad" x1="42" y1="12" x2="162" y2="100" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#40C4B4" />
-          <stop offset="0.42" stopColor="#0A9C92" />
-          <stop offset="1" stopColor="#0B4F48" />
+          <stop stopColor="#A67BD8" />
+          <stop offset="0.42" stopColor="#79558C" />
+          <stop offset="1" stopColor="#59396F" />
         </linearGradient>
         <linearGradient id="qlYellowGrad" x1="120" y1="82" x2="176" y2="132" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#A7F3E8" />
-          <stop offset="0.45" stopColor="#5EEAD4" />
-          <stop offset="1" stopColor="#0D9488" />
+          <stop stopColor="#FFE7A8" />
+          <stop offset="0.45" stopColor="#F6C945" />
+          <stop offset="1" stopColor="#d4a017" />
         </linearGradient>
         <filter id="qlPurpleShadow" x="24" y="0" width="160" height="130" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#0B4F48" floodOpacity="0.32" />
+          <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#59396F" floodOpacity="0.32" />
         </filter>
         <filter id="qlYellowShadow" x="110" y="72" width="80" height="80" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#0D9488" floodOpacity="0.28" />
+          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#b89530" floodOpacity="0.28" />
         </filter>
       </defs>
     </svg>
