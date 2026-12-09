@@ -2034,6 +2034,19 @@ app.get('/api/overview', authRequired, async (req, res) => {
   const articleCount = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
   );
+  const helpfulCount = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ? AND is_accepted = 1`)
+      .get(uid))?.c || 0,
+  );
+  const myArticleCount = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM articles WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+  const totalPoints =
+    mineCount * REWARD_POINTS.discussion +
+    newReplyCount * REWARD_POINTS.reply +
+    helpfulCount * REWARD_POINTS.helpful +
+    myArticleCount * REWARD_POINTS.article;
 
   const unreadNotifCount = Number(
     (
@@ -2094,6 +2107,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
       savedCount,
       draftCount,
       articleCount,
+      totalPoints,
       totalCount: openCount + inProgressCount + closedCount,
     },
     recent,
