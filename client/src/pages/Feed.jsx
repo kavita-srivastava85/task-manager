@@ -17,9 +17,9 @@ import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
-const PREVIEW_COUNT = 3; // Open + Closed side previews
-const RECENT_PREVIEW = 5;
-const MINE_PREVIEW = 5;
+const PREVIEW_COUNT = 2; // Open + Closed side previews
+const RECENT_PREVIEW = 4;
+const MINE_PREVIEW = 3;
 
 const FILTER_VIEWS = new Set([
   'open',
