@@ -808,10 +808,8 @@ app.get('/api/posts', authRequired, async (req, res) => {
   }
 
   if (view === 'open') {
-    rows = rows.filter(
-      (row) =>
-        (row.status || 'open') !== 'closed' && Number(row.reply_count || 0) === 0,
-    );
+    // Open = all non-closed (Home no longer splits In Progress)
+    rows = rows.filter((row) => (row.status || 'open') !== 'closed');
   } else if (view === 'progress' || view === 'in_progress') {
     rows = rows.filter(
       (row) =>
@@ -1991,14 +1989,14 @@ const REWARD_POINTS = {
 
 app.get('/api/overview', authRequired, async (req, res) => {
   const uid = req.user.id;
+  // Open = all non-closed approved discussions (matches Home center + View more)
   const openCount = Number(
     (
       await db
         .prepare(
           `SELECT COUNT(*) AS c FROM posts p
            WHERE (p.status = 'open' OR p.status IS NULL)
-             AND COALESCE(p.approval_status, 'approved') = 'approved'
-             AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) = 0`,
+             AND COALESCE(p.approval_status, 'approved') = 'approved'`,
         )
         .get()
     )?.c || 0,
@@ -2100,6 +2098,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
   );
   // My Discussions = published posts started by me + drafts
   const mineCount = minePostCount + draftCount;
+  // Home center: latest 5 open discussions only (View more → full open list)
   const recent = await Promise.all(
     (
       await db
@@ -2112,9 +2111,10 @@ app.get('/api/overview', authRequired, async (req, res) => {
                   (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
            FROM posts p
            JOIN users u ON u.id = p.author_id
-           WHERE COALESCE(p.approval_status, 'approved') = 'approved'
+           WHERE (p.status = 'open' OR p.status IS NULL)
+             AND COALESCE(p.approval_status, 'approved') = 'approved'
            ORDER BY p.updated_at DESC
-           LIMIT 8`,
+           LIMIT 5`,
         )
         .all()
     ).map(async (row) => await mapPost(row, uid)),
@@ -2216,7 +2216,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
       draftCount,
       articleCount,
       totalPoints,
-      totalCount: openCount + inProgressCount + closedCount,
+      totalCount: openCount + closedCount,
     },
     recent,
     homeRight: {
