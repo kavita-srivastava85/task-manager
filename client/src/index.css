@@ -2657,16 +2657,16 @@ button.profile-name-pen:focus-visible {
 .home-hero,
 .page-hero {
   display: grid;
-  /* Centered copy+art cluster — closes empty middle without raising height */
-  grid-template-columns: minmax(0, 34rem) minmax(12rem, 22rem);
-  justify-content: center;
-  gap: 0.55rem clamp(1.35rem, 3.5vw, 2.75rem);
+  /* Text a bit left, art a bit right — modest inset, not edge-pinned */
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: stretch;
+  gap: 0.55rem clamp(1.5rem, 4vw, 3rem);
   align-items: center;
   /* Full width horizontally; compact vertically */
   width: 100%;
   max-width: none;
   box-sizing: border-box;
-  padding: 0.7rem clamp(1.25rem, 4vw, 2.5rem);
+  padding: 0.7rem clamp(1.35rem, 3.5vw, 2.35rem);
   border-radius: 18px;
   background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
@@ -2688,11 +2688,11 @@ button.profile-name-pen:focus-visible {
 .page-hero > .home-hero-copy {
   position: relative;
   z-index: 1;
-  /* Text sits toward center (shifted right from the far left) */
-  justify-self: end;
+  /* Text nudged left with modest inset (not flush to the edge) */
+  justify-self: start;
   text-align: left;
-  padding-left: 0.25rem;
-  max-width: 34rem;
+  padding-left: 0.35rem;
+  max-width: 36rem;
 }
 .home-hero-copy h1,
 .home-hero-title,
@@ -2760,10 +2760,10 @@ button.profile-name-pen:focus-visible {
 .home-hero-visual {
   display: grid;
   place-items: center;
-  /* Art sits toward center (shifted left from the far right) */
-  justify-self: start;
-  margin-right: 0;
-  padding-right: 0;
+  /* Art nudged right with modest inset (not pinned to the far edge) */
+  justify-self: end;
+  margin-right: clamp(0.85rem, 2.75vw, 1.85rem);
+  padding-right: 0.15rem;
   transform: none;
   min-height: 0;
   position: relative;
@@ -4216,14 +4216,14 @@ button.profile-name-pen:focus-visible {
 /* —— Rewards page (Kavita colorful reference) —— */
 .rewards-hero {
   display: grid;
-  grid-template-columns: minmax(0, 34rem) minmax(12rem, 22rem);
-  justify-content: center;
-  gap: 0.55rem clamp(1.35rem, 3.5vw, 2.75rem);
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: stretch;
+  gap: 0.55rem clamp(1.5rem, 4vw, 3rem);
   align-items: center;
   width: 100%;
   max-width: none;
   box-sizing: border-box;
-  padding: 0.7rem clamp(1.25rem, 4vw, 2.5rem) 0.75rem;
+  padding: 0.7rem clamp(1.35rem, 3.5vw, 2.35rem) 0.75rem;
   border-radius: 24px;
   background: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
@@ -4242,11 +4242,11 @@ button.profile-name-pen:focus-visible {
 }
 .rewards-hero-copy {
   text-align: left;
-  justify-self: end;
+  justify-self: start;
   align-self: center;
-  max-width: 34rem;
+  max-width: 36rem;
   z-index: 1;
-  padding-left: 0.25rem;
+  padding-left: 0.35rem;
 }
 .rewards-hero-title {
   font-family: var(--display);
@@ -4288,9 +4288,9 @@ button.profile-name-pen:focus-visible {
 .rewards-hero-trophy {
   display: grid;
   place-items: center;
-  justify-self: start;
-  margin-right: 0;
-  padding-right: 0;
+  justify-self: end;
+  margin-right: clamp(0.85rem, 2.75vw, 1.85rem);
+  padding-right: 0.15rem;
   transform: none;
   z-index: 1;
 }
@@ -4708,7 +4708,7 @@ a.attach-download-btn {
   }
   .home-hero-visual {
     justify-self: end;
-    margin-right: 0;
+    margin-right: clamp(0.45rem, 2vw, 1rem);
     transform: none;
   }
   .hero-desk-svg,
@@ -4756,7 +4756,7 @@ a.attach-download-btn {
   }
   .rewards-hero-trophy {
     justify-self: end;
-    margin-right: 0;
+    margin-right: clamp(0.45rem, 2vw, 1rem);
     transform: none;
   }
   .rewards-hero-illus {
