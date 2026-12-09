@@ -243,11 +243,11 @@ export default function Overview() {
         </div>
         <Link
           to="/rewards"
-          className="home-hero-visual home-banner-trophy"
+          className="home-banner-trophy"
           aria-label={`${totalPoints} reward points earned`}
         >
           <img
-            className="hero-illustration overview-hero-art overview-hero-trophy"
+            className="hero-illustration overview-hero-trophy"
             src="/heroes/hero-rewards-trophy.png"
             alt=""
             width={400}
@@ -259,6 +259,15 @@ export default function Overview() {
             <span>pts</span>
           </span>
         </Link>
+        <div className="home-hero-visual" aria-hidden="true">
+          <img
+            className="hero-illustration overview-hero-art"
+            src="/heroes/hero-home-desk.png"
+            alt=""
+            width={400}
+            height={400}
+          />
+        </div>
       </section>
 
       <div className="overview-stats-row">
