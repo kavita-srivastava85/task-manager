@@ -355,13 +355,14 @@ export default function Overview() {
           </div>
         </aside>
 
-        <section className="overview-card wide">
+        <section className="overview-card wide overview-open-recent">
           <div className="center-recent-head">
             <h2 className="panel-heading">
-              <IconChat size={16} /> Recent Discussions
+              <IconChat size={16} /> Open Discussions
             </h2>
-            <Link to="/discussions" className="view-all-link">
-              View All →
+            <Link to="/discussions?view=open" className="view-more-link">
+              View more
+              <IconArrowRight size={14} />
             </Link>
           </div>
           <ul className="center-recent-list">
@@ -385,7 +386,7 @@ export default function Overview() {
                 </Link>
               </li>
             ))}
-            {recent.length === 0 && <p className="muted">No discussions yet.</p>}
+            {recent.length === 0 && <p className="muted">No open discussions yet.</p>}
           </ul>
         </section>
 

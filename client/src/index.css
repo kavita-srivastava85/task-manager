@@ -2867,6 +2867,35 @@ button.profile-name-pen:focus-visible {
   white-space: nowrap;
   flex-shrink: 0;
 }
+.view-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: var(--lavender-background, #eadcf7);
+  border: 1px solid var(--border-color, #e8ddf5);
+  box-shadow: 0 2px 8px rgba(121, 85, 140, 0.1);
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease,
+    transform 140ms ease;
+}
+.view-more-link:hover {
+  color: #fff;
+  background: var(--purple-gradient, linear-gradient(135deg, #79558c, #a67bd8));
+  border-color: transparent;
+  box-shadow: var(--glow-purple, 0 4px 14px rgba(121, 85, 140, 0.28));
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.overview-open-recent .center-recent-list > li:nth-child(n + 6) {
+  display: none;
+}
 .recent-card {
   display: grid;
   grid-template-columns: auto 1fr auto;
