@@ -1,5 +1,5 @@
 :root {
-  /* Turquoise / teal theme — primary teal / mint wash / soft mint accent */
+  /* Turquoise / teal chrome + Soft Plum chrome-yellow accents */
   --primary: #0A9C92;
   --primary-light: #40C4B4;
   --primary-dark: #0B4F48;
@@ -9,9 +9,11 @@
   --lavender-background: #D0F0EC; /* mint wash (legacy token name) */
   --soft-lavender: #E4F4F0; /* soft mint (legacy token name) */
   --selected-background: #B2DFDB;
-  --accent: #5EEAD4;
-  --accent-light: #E0F7F5;
-  --accent-hover: #A7F3E8;
+  /* Chrome yellow borders / badges / highlights (Soft Plum gold family) */
+  --accent: #F6C945;
+  --accent-light: #FFF8E1;
+  --accent-hover: #FFE7A8;
+  --mint-accent: #5EEAD4; /* decorative mint only — not borders */
   --text-primary: #1A3D3A;
   --text-secondary: #5A7370;
   --text-muted: #8AA09C;
@@ -19,14 +21,14 @@
   --card-shadow: 0 4px 15px rgba(10, 156, 146, 0.10);
   --purple-gradient: linear-gradient(135deg, #0A9C92, #40C4B4); /* teal gradient (legacy name) */
   --lavender-gradient: linear-gradient(135deg, #D0F0EC, #E8F6F4);
-  /* Hero wash — light mint / turquoise tint */
+  /* Hero wash — soft mint / turquoise atmosphere */
   --hero-gradient: linear-gradient(
     118deg,
     #E0F2F1 0%,
     #E8F6F4 28%,
     #D0F0EC 52%,
     #E4F4F0 74%,
-    #F4FBFA 100%
+    #FFF8E1 100%
   );
 
   /* Legacy Soft Plum aliases remapped to turquoise */
@@ -48,7 +50,7 @@
   --accent-3: var(--primary-light);
   --accent-ink: #ffffff;
   --highlight: var(--accent);
-  --highlight-soft: rgba(94, 234, 212, 0.35);
+  --highlight-soft: rgba(246, 201, 69, 0.35);
   --highlight-width: 4px;
   --danger: #e11d48;
   --ok: #059669;
@@ -79,13 +81,15 @@ body {
   color: var(--text-primary);
   font-family: var(--font);
   background-color: var(--page-background);
+  /* Soft mint/turquoise wavy organic side atmosphere (no harsh polygons) */
   background-image:
-    radial-gradient(ellipse 48% 70% at 0% 35%, rgba(178, 223, 219, 0.72), transparent 58%),
-    radial-gradient(ellipse 48% 70% at 100% 55%, rgba(208, 240, 236, 0.78), transparent 58%),
-    radial-gradient(ellipse 70% 55% at 100% 0%, rgba(10, 156, 146, 0.10), transparent 55%),
-    radial-gradient(ellipse 40% 35% at 85% 85%, rgba(11, 79, 72, 0.05), transparent 55%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cpath d='M0 40c20-18 40-18 60 0s40 18 60 0' fill='none' stroke='%23B2DFDB' stroke-opacity='0.55' stroke-width='2'/%3E%3C/svg%3E");
-  background-size: auto, auto, auto, auto, 120px 80px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='900' viewBox='0 0 520 900' fill='none'%3E%3Cpath d='M-40 80c90 40 140 120 120 210s-40 150 30 220 110 140 40 210-150 90-190 160c-20 36-30 80-20 120H-80V40z' fill='%23B2DFDB' fill-opacity='0.55'/%3E%3Cpath d='M-20 140c70 30 110 100 95 175s-20 130 35 185 95 120 30 180-130 80-165 140' fill='%23D0F0EC' fill-opacity='0.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='900' viewBox='0 0 520 900' fill='none'%3E%3Cpath d='M560 40c-90 50-150 130-130 220s50 160-20 230-120 130-50 200 160 100 200 170c22 40 28 90 18 130H600V20z' fill='%23D0F0EC' fill-opacity='0.65'/%3E%3Cpath d='M540 120c-75 35-120 110-100 185s30 140-25 195-100 115-40 175 140 90 175 150' fill='%23E0F2F1' fill-opacity='0.85'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 55% 40% at 50% 0%, rgba(224, 242, 241, 0.9), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 80% 90%, rgba(178, 223, 219, 0.35), transparent 60%);
+  background-repeat: no-repeat;
+  background-size: min(42vw, 420px) auto, min(42vw, 420px) auto, auto, auto;
+  background-position: left -4% top -2%, right -6% top 8%, center top, right bottom;
   background-attachment: fixed;
   line-height: 1.5;
 }
@@ -2671,11 +2675,7 @@ button.profile-name-pen:focus-visible {
   padding: 0.48rem clamp(1.35rem, 3.5vw, 2.35rem);
   border-radius: 18px;
   background-color: #E0F2F1;
-  background-image:
-    radial-gradient(rgba(10, 156, 146, 0.14) 1px, transparent 1px),
-    var(--hero);
-  background-size: 18px 18px, auto;
-  background-position: right -0.5rem top 0.25rem, 0 0;
+  background-image: var(--hero);
   border: var(--highlight-width) solid var(--highlight);
   box-shadow:
     var(--shadow-soft),
@@ -3055,8 +3055,8 @@ a.home-banner-trophy {
 }
 a.home-banner-trophy:hover .home-banner-points,
 a.home-banner-trophy:focus-visible .home-banner-points {
-  border-color: rgba(10, 156, 146, 0.35);
-  box-shadow: 0 8px 20px rgba(10, 156, 146, 0.16);
+  border-color: rgba(246, 201, 69, 0.85);
+  box-shadow: 0 8px 20px rgba(246, 201, 69, 0.28);
 }
 .overview-hero-trophy {
   width: min(190px, 100%);
@@ -3074,8 +3074,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   padding: 0.32rem 0.75rem 0.32rem 0.48rem;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid rgba(94, 234, 212, 0.7);
-  box-shadow: 0 6px 16px rgba(11, 79, 72, 0.12);
+  border: 1px solid rgba(246, 201, 69, 0.7);
+  box-shadow: 0 6px 16px rgba(10, 156, 146, 0.12);
   color: var(--accent-deep, #0B4F48);
   font-weight: 700;
   font-size: 0.84rem;
@@ -3116,7 +3116,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   box-shadow: 0 10px 22px rgba(11, 79, 72, 0.12);
 }
 .stat-card.open {
-  /* Soft mint wash — turquoise theme */
+  /* Light chrome-yellow wash — Soft Plum gold family */
   background: var(--accent-light);
 }
 .stat-card.progress {
@@ -3134,12 +3134,12 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   flex-shrink: 0;
 }
 .stat-card.open .stat-icon {
-  background: rgba(10, 156, 146, 0.18);
-  color: #0A9C92;
+  background: rgba(184, 149, 48, 0.18);
+  color: #9a7a1f;
 }
 .stat-card.progress .stat-icon {
-  background: rgba(10, 156, 146, 0.18);
-  color: #0A9C92;
+  background: rgba(184, 149, 48, 0.18);
+  color: #9a7a1f;
 }
 .stat-card.closed .stat-icon {
   background: rgba(46, 140, 87, 0.16);
@@ -3221,7 +3221,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
 }
 .home-notif-bell-art {
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 6px rgba(10, 156, 146, 0.22));
+  filter: drop-shadow(0 3px 6px rgba(212, 160, 23, 0.28));
 }
 .home-notif-title {
   position: relative;
@@ -3295,7 +3295,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   background: #fde8ef;
 }
 .home-notif-row-icon.tone-reply {
-  background: var(--lavender-background);
+  /* Soft Plum lavender well — keeps reply icon multi-hue, not teal-washed */
+  background: #EADCF7;
 }
 .home-notif-row-icon.tone-mention {
   background: var(--accent-light);
@@ -3324,7 +3325,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   justify-content: center;
   background: var(--accent);
   color: var(--text-primary);
-  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 2px 6px rgba(184, 149, 48, 0.28);
 }
 .home-notif-when {
   display: block;
@@ -3460,25 +3461,26 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   box-shadow: 0 2px 6px rgba(11, 79, 72, 0.1);
   flex-shrink: 0;
 }
+/* Multi-hue Soft Plum icon treatments — not teal monochrome */
 .quick-link-row.tone-open .quick-link-icon {
-  color: #0A9C92;
-  background: linear-gradient(160deg, #fff 0%, #E0F2F1 100%);
+  color: #79558C;
+  background: linear-gradient(160deg, #fff 0%, #f3ebfa 100%);
 }
 .quick-link-row.tone-mine .quick-link-icon {
-  color: #088A82;
-  background: linear-gradient(160deg, #fff 0%, #D0F0EC 100%);
+  color: #6D477F;
+  background: linear-gradient(160deg, #fff 0%, #eadcf7 100%);
 }
 .quick-link-row.tone-replies .quick-link-icon {
-  color: #0B4F48;
-  background: linear-gradient(160deg, #fff 0%, #E0F7F5 100%);
+  color: #59396F;
+  background: linear-gradient(160deg, #fff 0%, #fff8e1 100%);
 }
 .quick-link-row.tone-saved .quick-link-icon {
-  color: #0A9C92;
-  background: linear-gradient(160deg, #fff 0%, #E4F4F0 100%);
+  color: #79558C;
+  background: linear-gradient(160deg, #fff 0%, #f0e6fa 100%);
 }
 .quick-link-row.tone-drafts .quick-link-icon {
-  color: #088A82;
-  background: linear-gradient(160deg, #fff 0%, #E8F6F4 100%);
+  color: #6D477F;
+  background: linear-gradient(160deg, #fff 0%, #f8f5ff 100%);
 }
 .quick-link-label {
   flex: 1;
@@ -3493,7 +3495,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   margin-left: 0;
   background: var(--accent);
   color: var(--text-primary);
-  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 2px 6px rgba(184, 149, 48, 0.28);
 }
 .quick-link-chevron {
   display: inline-grid;
@@ -4439,8 +4441,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   padding: 0.3rem 0.8rem 0.3rem 0.5rem;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid rgba(94, 234, 212, 0.65);
-  box-shadow: 0 6px 16px rgba(11, 79, 72, 0.08);
+  border: 1px solid rgba(230, 209, 138, 0.65);
+  box-shadow: 0 6px 16px rgba(10, 156, 146, 0.08);
   color: var(--accent-deep);
   font-weight: 700;
   font-size: 0.88rem;

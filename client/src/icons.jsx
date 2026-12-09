@@ -17,13 +17,13 @@ export function IconMessageBox({ size = 18 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M4.5 5.2A2.7 2.7 0 0 1 7.2 2.5h9.6A2.7 2.7 0 0 1 19.5 5.2v7.1a2.7 2.7 0 0 1-2.7 2.7H10.2l-4.2 3.4c-.75.6-1.85.08-1.85-.9V5.2Z"
-        fill="#0A9C92"
-        stroke="#5EEAD4"
+        fill="#79558C"
+        stroke="#F6C945"
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
-      <rect x="7.5" y="7.2" width="9" height="2" rx="1" fill="#5EEAD4" />
-      <rect x="7.5" y="10.6" width="6" height="2" rx="1" fill="#E8F6F4" />
+      <rect x="7.5" y="7.2" width="9" height="2" rx="1" fill="#F6C945" />
+      <rect x="7.5" y="10.6" width="6" height="2" rx="1" fill="#F8F5FF" />
     </svg>
   );
 }
@@ -32,7 +32,7 @@ export function IconMessageBox({ size = 18 }) {
 export function IconAt({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="#0A9C92" />
+      <circle cx="12" cy="12" r="10" fill="#79558C" />
       <text
         x="12"
         y="16.2"
@@ -40,7 +40,7 @@ export function IconAt({ size = 18 }) {
         fontSize="13"
         fontWeight="700"
         fontFamily="system-ui,Segoe UI,sans-serif"
-        fill="#5EEAD4"
+        fill="#F6C945"
       >
         @
       </text>
@@ -630,12 +630,12 @@ export function IconChatBubbleFill({ size = 20 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M5 5.6A2.6 2.6 0 0 1 7.6 3h8.8A2.6 2.6 0 0 1 19 5.6v6.8A2.6 2.6 0 0 1 16.4 15H10l-3.9 3.1c-.7.55-1.7.05-1.7-.85V5.6Z"
-        fill="#0A9C92"
-        stroke="#5EEAD4"
+        fill="#79558C"
+        stroke="#F6C945"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
-      <path d="M8.2 8h7.2M8.2 11h5" stroke="#5EEAD4" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M8.2 8h7.2M8.2 11h5" stroke="#F6C945" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -644,17 +644,17 @@ export function IconChatBubbleFill({ size = 20 }) {
 export function IconReplyArrowFill({ size = 20 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="#0A9C92" stroke="#5EEAD4" strokeWidth="1.2" />
+      <circle cx="12" cy="12" r="10" fill="#79558C" stroke="#F6C945" strokeWidth="1.2" />
       <path
         d="M10.5 14.5 7 11l3.5-3.5"
-        stroke="#E8F6F4"
+        stroke="#F8F5FF"
         strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M7 11h7.2a3.8 3.8 0 0 1 3.8 3.8V16"
-        stroke="#5EEAD4"
+        stroke="#F6C945"
         strokeWidth="1.9"
         strokeLinecap="round"
       />
@@ -681,8 +681,8 @@ export function IconHeartFillPink({ size = 20 }) {
 export function IconArticleDoc({ size = 20 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="3.5" width="14" height="17" rx="3" fill="#0A9C92" />
-      <path d="M8.5 8h7M8.5 11.5h7M8.5 15h5" stroke="#5EEAD4" strokeWidth="1.7" strokeLinecap="round" />
+      <rect x="5" y="3.5" width="14" height="17" rx="3" fill="#79558C" />
+      <path d="M8.5 8h7M8.5 11.5h7M8.5 15h5" stroke="#F6C945" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -693,7 +693,7 @@ export function IconStarGold({ size = 18 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M12 3.2 14.4 9l6.2.5-4.7 3.9 1.5 6-5.4-3.3L6.6 19.4l1.5-6L3.4 9.5 9.6 9 12 3.2Z"
-        fill="#5EEAD4"
+        fill="#F6C945"
         stroke="#c9ad55"
         strokeWidth="1.1"
         strokeLinejoin="round"
@@ -707,7 +707,7 @@ export function IconChartBars({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M5 18V11.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M12 18V6.5" stroke="#5EEAD4" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M12 18V6.5" stroke="#F6C945" strokeWidth="2.4" strokeLinecap="round" />
       <path d="M19 18v-5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
