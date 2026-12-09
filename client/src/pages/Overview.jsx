@@ -12,7 +12,6 @@ import {
   IconChat,
   IconCheck,
   IconChevronRight,
-  IconDraft,
   IconHeart,
   IconHeartFilled,
   IconMessageBox,
@@ -310,13 +309,6 @@ export default function Overview() {
               label="Saved Discussions"
               count={stats.savedCount}
               tone="saved"
-            />
-            <QuickLink
-              to="/discussions?view=drafts"
-              icon={<IconDraft size={16} />}
-              label="Drafts"
-              count={stats.draftCount}
-              tone="drafts"
             />
           </ul>
           <div className="quick-links-art" aria-hidden="true">

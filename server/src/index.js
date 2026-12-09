@@ -1968,7 +1968,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
   const closedCount = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'closed'`).get())?.c || 0,
   );
-  const mineCount = Number(
+  const minePostCount = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))?.c || 0,
   );
   const repliedCount = Number(
@@ -2011,6 +2011,8 @@ app.get('/api/overview', authRequired, async (req, res) => {
       .prepare(`SELECT COUNT(*) AS c FROM discussion_drafts WHERE user_id = ?`)
       .get(uid))?.c || 0,
   );
+  // My Discussions = published posts started by me + drafts
+  const mineCount = minePostCount + draftCount;
   const recent = await Promise.all(
     (
       await db
