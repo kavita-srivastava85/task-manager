@@ -162,8 +162,11 @@ function prepare(sql) {
           }
         }
         let text = toPostgres(sql);
+        // Composite-key tables (post_bookmarks, article_bookmarks, article_likes)
+        // have no `id` column. RETURNING * keeps serial-id inserts working and
+        // avoids "column id does not exist" on bookmark/like saves.
         if (/^\s*insert\b/i.test(text) && !/\breturning\b/i.test(text)) {
-          text += ' RETURNING id';
+          text += ' RETURNING *';
         }
         const ctx = als.getStore();
         const runner = ctx?.client || pool;
