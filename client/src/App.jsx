@@ -14,6 +14,7 @@ import Profile from './pages/Profile';
 import Overview from './pages/Overview';
 import Articles from './pages/Articles';
 import ArticleDetail from './pages/ArticleDetail';
+import Approvals from './pages/Approvals';
 import Rewards from './pages/Rewards';
 import Thoughts from './pages/Thoughts';
 
@@ -122,6 +123,14 @@ export default function App() {
             element={
               <Protected adminOnly>
                 <Employees />
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/approvals"
+            element={
+              <Protected adminOnly>
+                <Approvals />
               </Protected>
             }
           />

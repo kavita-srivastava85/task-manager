@@ -444,12 +444,21 @@ export function Shell({ user, onLogout, children }) {
           {isAdmin && (
             <>
               <NavLink
-                to="/admin/employees"
+                to="/admin/approvals"
                 className={({ isActive }) =>
                   `nav-link nav-link-admin${isActive ? ' active' : ''}`
                 }
               >
                 <IconShield size={16} />
+                Approvals
+              </NavLink>
+              <NavLink
+                to="/admin/employees"
+                className={({ isActive }) =>
+                  `nav-link nav-link-admin${isActive ? ' active' : ''}`
+                }
+              >
+                <IconUsers size={16} />
                 Admin
               </NavLink>
               <NavLink

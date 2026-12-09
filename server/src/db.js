@@ -344,6 +344,7 @@ const sqliteSchema = `
     cover_image TEXT,
     views INTEGER NOT NULL DEFAULT 0,
     likes INTEGER NOT NULL DEFAULT 0,
+    approval_status TEXT NOT NULL DEFAULT 'approved',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -418,6 +419,7 @@ const postgresSchema = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     status TEXT NOT NULL DEFAULT 'open',
+    approval_status TEXT NOT NULL DEFAULT 'approved',
     accepted_reply_id INTEGER
   )`,
   `CREATE TABLE IF NOT EXISTS replies (
@@ -431,6 +433,7 @@ const postgresSchema = [
   )`,
   // Ensure columns exist on older DBs before FK/index statements that reference them.
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'`,
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'approved'`,
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS accepted_reply_id INTEGER`,
   `ALTER TABLE replies ADD COLUMN IF NOT EXISTS parent_reply_id INTEGER REFERENCES replies(id) ON DELETE CASCADE`,
   `ALTER TABLE replies ADD COLUMN IF NOT EXISTS is_accepted INTEGER NOT NULL DEFAULT 0`,
@@ -537,6 +540,7 @@ const postgresSchema = [
     cover_image TEXT,
     views INTEGER NOT NULL DEFAULT 0,
     likes INTEGER NOT NULL DEFAULT 0,
+    approval_status TEXT NOT NULL DEFAULT 'approved',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
@@ -546,6 +550,7 @@ const postgresSchema = [
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS cover_image TEXT`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS views INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS likes INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE articles ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'approved'`,
   `ALTER TABLE articles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`,
   `CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category)`,
@@ -606,6 +611,11 @@ async function migrateSqlite() {
   }
   if (!postCols.includes('status')) {
     sqlite.exec(`ALTER TABLE posts ADD COLUMN status TEXT NOT NULL DEFAULT 'open'`);
+  }
+  if (!postCols.includes('approval_status')) {
+    sqlite.exec(
+      `ALTER TABLE posts ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'`,
+    );
   }
 
   const replyCols = sqlite.prepare(`PRAGMA table_info(replies)`).all().map((c) => c.name);
@@ -726,6 +736,7 @@ async function migrateSqlite() {
       cover_image TEXT,
       views INTEGER NOT NULL DEFAULT 0,
       likes INTEGER NOT NULL DEFAULT 0,
+      approval_status TEXT NOT NULL DEFAULT 'approved',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -746,6 +757,11 @@ async function migrateSqlite() {
   }
   if (!articleCols.includes('likes')) {
     sqlite.exec(`ALTER TABLE articles ADD COLUMN likes INTEGER NOT NULL DEFAULT 0`);
+  }
+  if (!articleCols.includes('approval_status')) {
+    sqlite.exec(
+      `ALTER TABLE articles ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'`,
+    );
   }
   if (!articleCols.includes('updated_at')) {
     sqlite.exec(
