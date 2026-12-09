@@ -2098,7 +2098,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
   );
   // My Discussions = published posts started by me + drafts
   const mineCount = minePostCount + draftCount;
-  // Home center: latest 5 open discussions only (View more → full open list)
+  // Home center: latest 4 open discussions only (View more → full open list)
   const recent = await Promise.all(
     (
       await db
@@ -2114,7 +2114,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
            ORDER BY p.updated_at DESC
-           LIMIT 5`,
+           LIMIT 4`,
         )
         .all()
     ).map(async (row) => await mapPost(row, uid)),
