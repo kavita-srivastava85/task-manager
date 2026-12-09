@@ -62,34 +62,34 @@ function Bell3D({ size = 28 }) {
       aria-hidden="true"
       className="home-notif-bell-art"
     >
-      <ellipse cx="20" cy="34.5" rx="8" ry="2.2" fill="#c9b5d4" opacity="0.45" />
+      <ellipse cx="20" cy="34.5" rx="8" ry="2.2" fill="#9AD6CF" opacity="0.45" />
       <path
         d="M12.2 16.5c0-5.1 3.4-9 7.8-9s7.8 3.9 7.8 9c0 6.2 2.2 8.2 2.2 8.2H10s2.2-2 2.2-8.2Z"
         fill="url(#bellGold)"
-        stroke="#d4a017"
+        stroke="#0D9488"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
       <path
         d="M14.2 15.8c.6-3.8 2.8-6.4 5.8-6.4"
-        stroke="#fff8e1"
+        stroke="#E0F7F5"
         strokeWidth="1.6"
         strokeLinecap="round"
         opacity="0.85"
       />
       <path
         d="M17.2 29.2a2.8 2.8 0 0 0 5.6 0"
-        fill="#79558C"
-        stroke="#59396F"
+        fill="#0A9C92"
+        stroke="#0B4F48"
         strokeWidth="1.1"
         strokeLinecap="round"
       />
-      <circle cx="20" cy="8.2" r="2.1" fill="#F6C945" stroke="#d4a017" strokeWidth="1" />
+      <circle cx="20" cy="8.2" r="2.1" fill="#5EEAD4" stroke="#0D9488" strokeWidth="1" />
       <defs>
         <linearGradient id="bellGold" x1="12" y1="8" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FFE7A8" />
-          <stop offset="0.45" stopColor="#F6C945" />
-          <stop offset="1" stopColor="#d4a017" />
+          <stop stopColor="#A7F3E8" />
+          <stop offset="0.45" stopColor="#5EEAD4" />
+          <stop offset="1" stopColor="#0D9488" />
         </linearGradient>
       </defs>
     </svg>
