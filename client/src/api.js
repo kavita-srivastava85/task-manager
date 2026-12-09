@@ -185,6 +185,8 @@ export const api = {
     const qs = new URLSearchParams();
     if (params.sort) qs.set('sort', params.sort);
     if (params.category) qs.set('category', params.category);
+    if (params.mine) qs.set('mine', '1');
+    if (params.saved) qs.set('saved', '1');
     const suffix = qs.toString() ? `?${qs}` : '';
     return request(`/api/articles${suffix}`);
   },
@@ -201,6 +203,18 @@ export const api = {
       body: JSON.stringify(formDataOrPayload),
     });
   },
+  updateArticle: (id, formDataOrPayload) => {
+    if (formDataOrPayload instanceof FormData) {
+      return request(`/api/articles/${id}`, {
+        method: 'PATCH',
+        body: formDataOrPayload,
+      });
+    }
+    return request(`/api/articles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(formDataOrPayload),
+    });
+  },
   likeArticle: (id) =>
     request(`/api/articles/${id}/like`, { method: 'POST' }),
   bookmarkArticle: (id) =>
@@ -208,6 +222,17 @@ export const api = {
   downloadArticleUrl: (id) => `/api/articles/${id}/download`,
   deleteArticle: (id) =>
     request(`/api/articles/${id}`, { method: 'DELETE' }),
+  listApprovals: () => request('/api/admin/approvals'),
+  decidePostApproval: (id, decision) =>
+    request(`/api/admin/approvals/posts/${id}`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    }),
+  decideArticleApproval: (id, decision) =>
+    request(`/api/admin/approvals/articles/${id}`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    }),
   getRewards: () => request('/api/rewards'),
   attachmentUrl: (id, { inline = false } = {}) =>
     `/api/attachments/${id}${inline ? '?inline=1' : ''}`,

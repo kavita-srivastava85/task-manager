@@ -304,6 +304,24 @@ async function mapReply(r, _acceptedReplyId, viewerId) {
   };
 }
 
+function postApprovalStatus(row) {
+  return row.approval_status || 'approved';
+}
+
+function articleApprovalStatus(row) {
+  return row.approval_status || 'approved';
+}
+
+function canViewUnapproved(row, viewer) {
+  if (!viewer) return false;
+  if (viewer.role === 'admin') return true;
+  return Number(row.author_id) === Number(viewer.id);
+}
+
+function isPubliclyVisibleApproval(status) {
+  return (status || 'approved') === 'approved';
+}
+
 async function mapPost(row, viewerId = null) {
   let bookmarked = row.bookmarked_by_me != null
     ? Number(row.bookmarked_by_me) > 0
@@ -324,6 +342,7 @@ async function mapPost(row, viewerId = null) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     status: row.status || 'open',
+    approvalStatus: postApprovalStatus(row),
     acceptedReplyId: row.accepted_reply_id ?? null,
     author: mapAuthor(row),
     replyCount: Number(row.reply_count || 0),
@@ -781,6 +800,12 @@ app.get('/api/posts', authRequired, async (req, res) => {
     )
     .all();
 
+  // Public lists only show approved discussions. Authors keep their own pending
+  // items in "mine"; admins review pending items on the Approvals page.
+  if (view !== 'mine') {
+    rows = rows.filter((row) => isPubliclyVisibleApproval(postApprovalStatus(row)));
+  }
+
   if (view === 'open') {
     rows = rows.filter(
       (row) =>
@@ -907,19 +932,28 @@ app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) 
     .trim()
     .slice(0, 120);
   const title = topic || titleFromBody(body);
+  // New discussion posts require admin approval before they are published.
+  // Admins can publish immediately.
+  const approvalStatus = req.user.role === 'admin' ? 'approved' : 'pending';
 
   const create = db.transaction(async () => {
     const result = await db
-      .prepare(`INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)`)
-      .run(req.user.id, title, body);
+      .prepare(
+        `INSERT INTO posts (author_id, title, body, approval_status)
+         VALUES (?, ?, ?, ?)`,
+      )
+      .run(req.user.id, title, body, approvalStatus);
     const postId = result.lastInsertRowid;
     const mentioned = await saveMentions({ postId, body });
     await saveAttachments({ postId, files: req.files || [] });
-    await notifyMentions({
-      mentionedUsers: mentioned,
-      postId,
-      actorId: req.user.id,
-    });
+    // Mentions only notify once the discussion is publicly approved.
+    if (approvalStatus === 'approved') {
+      await notifyMentions({
+        mentionedUsers: mentioned,
+        postId,
+        actorId: req.user.id,
+      });
+    }
     return postId;
   });
 
@@ -955,6 +989,12 @@ app.get('/api/posts/:id', authRequired, async (req, res) => {
     )
     .get(id);
   if (!row) return res.status(404).json({ error: 'Post not found' });
+  if (
+    !isPubliclyVisibleApproval(postApprovalStatus(row)) &&
+    !canViewUnapproved(row, req.user)
+  ) {
+    return res.status(404).json({ error: 'Post not found' });
+  }
 
   const replies = await Promise.all((await db
     .prepare(
@@ -1283,9 +1323,16 @@ app.post(
   async (req, res) => {
     const postId = Number(req.params.id);
     const post = await db
-      .prepare('SELECT id, title, author_id, status FROM posts WHERE id = ?')
+      .prepare(
+        'SELECT id, title, author_id, status, approval_status FROM posts WHERE id = ?',
+      )
       .get(postId);
     if (!post) return res.status(404).json({ error: 'Post not found' });
+    if (!isPubliclyVisibleApproval(postApprovalStatus(post))) {
+      return res
+        .status(400)
+        .json({ error: 'This discussion is awaiting admin approval' });
+    }
     if ((post.status || 'open') === 'closed') {
       return res.status(400).json({ error: 'This discussion is closed' });
     }
@@ -1906,6 +1953,7 @@ async function mapArticle(row, viewerId = null, { includeAttachments = true } = 
     likes: Number(row.likes || 0),
     liked,
     bookmarked,
+    approvalStatus: articleApprovalStatus(row),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     author: mapAuthor(row),
@@ -1949,6 +1997,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
         .prepare(
           `SELECT COUNT(*) AS c FROM posts p
            WHERE (p.status = 'open' OR p.status IS NULL)
+             AND COALESCE(p.approval_status, 'approved') = 'approved'
              AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) = 0`,
         )
         .get()
@@ -1960,16 +2009,37 @@ app.get('/api/overview', authRequired, async (req, res) => {
         .prepare(
           `SELECT COUNT(*) AS c FROM posts p
            WHERE (p.status = 'open' OR p.status IS NULL)
+             AND COALESCE(p.approval_status, 'approved') = 'approved'
              AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) > 0`,
         )
         .get()
     )?.c || 0,
   );
   const closedCount = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE status = 'closed'`).get())?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts
+           WHERE status = 'closed'
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get()
+    )?.c || 0,
   );
   const minePostCount = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))?.c || 0,
+    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))
+      ?.c || 0,
+  );
+  const mineApprovedPostCount = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
   );
   const repliedCount = Number(
     (await db
@@ -2025,6 +2095,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
                   (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
            FROM posts p
            JOIN users u ON u.id = p.author_id
+           WHERE COALESCE(p.approval_status, 'approved') = 'approved'
            ORDER BY p.updated_at DESC
            LIMIT 8`,
         )
@@ -2032,7 +2103,14 @@ app.get('/api/overview', authRequired, async (req, res) => {
     ).map(async (row) => await mapPost(row, uid)),
   );
   const articleCount = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM articles`).get())?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM articles
+           WHERE COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get()
+    )?.c || 0,
   );
   const helpfulCount = Number(
     (await db
@@ -2040,10 +2118,18 @@ app.get('/api/overview', authRequired, async (req, res) => {
       .get(uid))?.c || 0,
   );
   const myArticleCount = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM articles WHERE author_id = ?`).get(uid))?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM articles
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
   );
   const totalPoints =
-    mineCount * REWARD_POINTS.discussion +
+    mineApprovedPostCount * REWARD_POINTS.discussion +
     newReplyCount * REWARD_POINTS.reply +
     helpfulCount * REWARD_POINTS.helpful +
     myArticleCount * REWARD_POINTS.article;
@@ -2240,6 +2326,8 @@ app.get('/api/articles/meta', authRequired, async (_req, res) => {
 app.get('/api/articles', authRequired, async (req, res) => {
   const sort = String(req.query.sort || 'recent').toLowerCase();
   const category = String(req.query.category || '').trim();
+  const savedOnly = sort === 'saved' || String(req.query.saved || '') === '1';
+  const mineOnly = String(req.query.mine || '') === '1';
   let orderBy = 'a.created_at DESC';
   if (sort === 'liked' || sort === 'most_liked') {
     orderBy = 'a.likes DESC, a.created_at DESC';
@@ -2254,14 +2342,32 @@ app.get('/api/articles', authRequired, async (req, res) => {
              WHEN (julianday('now') - julianday(a.created_at)) * 24.0 < 1 THEN 1
              ELSE (julianday('now') - julianday(a.created_at)) * 24.0
            END) DESC, a.views DESC`;
+  } else if (savedOnly) {
+    orderBy = 'a.created_at DESC';
   }
 
   const params = [];
-  let where = '';
+  const whereParts = [];
+  if (mineOnly) {
+    whereParts.push('a.author_id = ?');
+    params.push(req.user.id);
+  } else {
+    whereParts.push(`COALESCE(a.approval_status, 'approved') = 'approved'`);
+  }
   if (category && category !== 'All Articles' && ARTICLE_CATEGORIES.includes(category)) {
-    where = ' WHERE a.category = ?';
+    whereParts.push('a.category = ?');
     params.push(category);
   }
+  if (savedOnly) {
+    whereParts.push(
+      `EXISTS (
+         SELECT 1 FROM article_bookmarks ab
+         WHERE ab.article_id = a.id AND ab.user_id = ?
+       )`,
+    );
+    params.push(req.user.id);
+  }
+  const where = whereParts.length ? ` WHERE ${whereParts.join(' AND ')}` : '';
 
   const rows = await db
     .prepare(`${articleSelectSql(req.user.id)}${where} ORDER BY ${orderBy}`)
@@ -2280,9 +2386,21 @@ app.get('/api/articles/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
 
-  await db
-    .prepare(`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ?`)
-    .run(id);
+  const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+  if (!existing) return res.status(404).json({ error: 'Article not found' });
+  if (
+    !isPubliclyVisibleApproval(articleApprovalStatus(existing)) &&
+    !canViewUnapproved(existing, req.user)
+  ) {
+    return res.status(404).json({ error: 'Article not found' });
+  }
+
+  // Only count views for publicly published articles.
+  if (isPubliclyVisibleApproval(articleApprovalStatus(existing))) {
+    await db
+      .prepare(`UPDATE articles SET views = COALESCE(views, 0) + 1 WHERE id = ?`)
+      .run(id);
+  }
 
   const row = await fetchArticleRow(id, req.user.id);
   if (!row) return res.status(404).json({ error: 'Article not found' });
@@ -2301,15 +2419,16 @@ app.post('/api/articles', authRequired, upload.array('files', 5), async (req, re
       error: `Category required (${ARTICLE_CATEGORIES.join(', ')})`,
     });
   }
+  const approvalStatus = req.user.role === 'admin' ? 'approved' : 'pending';
 
   const create = db.transaction(async () => {
     const result = await db
       .prepare(
         `INSERT INTO articles
-           (author_id, title, body, category, cover_image, views, likes)
-         VALUES (?, ?, ?, ?, ?, 0, 0)`,
+           (author_id, title, body, category, cover_image, views, likes, approval_status)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?)`,
       )
-      .run(req.user.id, title, body, category, coverImage);
+      .run(req.user.id, title, body, category, coverImage, approvalStatus);
     const articleId = result.lastInsertRowid;
     await saveArticleAttachments({ articleId, files: req.files || [] });
     return articleId;
@@ -2320,12 +2439,78 @@ app.post('/api/articles', authRequired, upload.array('files', 5), async (req, re
   res.status(201).json({ article: await mapArticle(row, req.user.id) });
 });
 
+app.patch(
+  '/api/articles/:id',
+  authRequired,
+  upload.array('files', 5),
+  async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+    const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+    if (!existing) return res.status(404).json({ error: 'Article not found' });
+    const isAuthor = Number(existing.author_id) === Number(req.user.id);
+    if (!isAuthor && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Not allowed to edit this article' });
+    }
+
+    const titleRaw = req.body?.title;
+    const title =
+      titleRaw != null
+        ? String(titleRaw).trim().slice(0, 160)
+        : existing.title;
+    const bodyInput = req.body?.body;
+    let body = existing.body;
+    if (bodyInput != null) {
+      const normalized = normalizeBody(bodyInput);
+      if (!normalized.plain) {
+        return res.status(400).json({ error: 'Article body required' });
+      }
+      body = normalized.html;
+    }
+    if (!String(title || '').trim()) {
+      return res.status(400).json({ error: 'Title required' });
+    }
+    const category =
+      req.body?.category != null
+        ? normalizeArticleCategory(req.body.category)
+        : existing.category || 'Other';
+    if (req.body?.category != null && !category) {
+      return res.status(400).json({
+        error: `Category required (${ARTICLE_CATEGORIES.join(', ')})`,
+      });
+    }
+    const coverImage =
+      req.body?.coverImage != null
+        ? normalizeArticleCover(req.body.coverImage)
+        : existing.cover_image;
+
+    await db
+      .prepare(
+        `UPDATE articles
+         SET title = ?, body = ?, category = ?, cover_image = ?,
+             updated_at = datetime('now')
+         WHERE id = ?`,
+      )
+      .run(title, body, category || existing.category, coverImage, id);
+
+    if (req.files?.length) {
+      await saveArticleAttachments({ articleId: id, files: req.files });
+    }
+
+    const row = await fetchArticleRow(id, req.user.id);
+    res.json({ article: await mapArticle(row, req.user.id) });
+  },
+);
+
 app.post('/api/articles/:id/like', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const existing = await db
     .prepare(`SELECT * FROM articles WHERE id = ?`)
     .get(id);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
+  if (!isPubliclyVisibleApproval(articleApprovalStatus(existing))) {
+    return res.status(403).json({ error: 'Article is not published yet' });
+  }
 
   const mine = await db
     .prepare(
@@ -2360,9 +2545,12 @@ app.post('/api/articles/:id/like', authRequired, async (req, res) => {
 app.post('/api/articles/:id/bookmark', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const existing = await db
-    .prepare(`SELECT id FROM articles WHERE id = ?`)
+    .prepare(`SELECT * FROM articles WHERE id = ?`)
     .get(id);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
+  if (!isPubliclyVisibleApproval(articleApprovalStatus(existing))) {
+    return res.status(403).json({ error: 'Article is not published yet' });
+  }
 
   const mine = await db
     .prepare(
@@ -2432,10 +2620,146 @@ app.delete('/api/articles/:id', authRequired, async (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/admin/approvals', authRequired, adminRequired, async (_req, res) => {
+  const pendingPosts = await Promise.all(
+    (
+      await db
+        .prepare(
+          `SELECT p.*,
+                  u.email AS author_email,
+                  u.display_name AS author_display_name,
+                  u.role AS author_role,
+                  u.avatar_path AS author_avatar_path,
+                  (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+           FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE COALESCE(p.approval_status, 'approved') = 'pending'
+           ORDER BY p.created_at ASC`,
+        )
+        .all()
+    ).map(async (row) => await mapPost(row, _req.user.id)),
+  );
+  const pendingArticles = await Promise.all(
+    (
+      await db
+        .prepare(
+          `${articleSelectSql(_req.user.id)}
+           WHERE COALESCE(a.approval_status, 'approved') = 'pending'
+           ORDER BY a.created_at ASC`,
+        )
+        .all()
+    ).map((row) => mapArticle(row, _req.user.id, { includeAttachments: false })),
+  );
+  res.json({
+    posts: pendingPosts,
+    articles: pendingArticles,
+    pendingCount: pendingPosts.length + pendingArticles.length,
+  });
+});
+
+app.post(
+  '/api/admin/approvals/posts/:id',
+  authRequired,
+  adminRequired,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    const decision = String(req.body?.decision || req.body?.status || '')
+      .trim()
+      .toLowerCase();
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+    if (decision !== 'approved' && decision !== 'rejected') {
+      return res.status(400).json({ error: 'decision must be approved or rejected' });
+    }
+    const existing = await db.prepare(`SELECT * FROM posts WHERE id = ?`).get(id);
+    if (!existing) return res.status(404).json({ error: 'Post not found' });
+    if (postApprovalStatus(existing) !== 'pending') {
+      return res.status(400).json({ error: 'Post is not pending approval' });
+    }
+
+    await db
+      .prepare(
+        `UPDATE posts SET approval_status = ?, updated_at = datetime('now') WHERE id = ?`,
+      )
+      .run(decision, id);
+
+    if (decision === 'approved') {
+      const mentioned = (
+        await db
+          .prepare(
+            `SELECT mentioned_user_id AS id FROM mentions WHERE post_id = ?`,
+          )
+          .all(id)
+      ).map((m) => ({ userId: m.id, id: m.id }));
+      if (mentioned.length) {
+        await notifyMentions({
+          mentionedUsers: mentioned,
+          postId: id,
+          actorId: existing.author_id,
+        });
+      }
+    }
+
+    const row = await db
+      .prepare(
+        `SELECT p.*,
+                u.email AS author_email,
+                u.display_name AS author_display_name,
+                u.role AS author_role,
+                u.avatar_path AS author_avatar_path,
+                (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+         FROM posts p
+         JOIN users u ON u.id = p.author_id
+         WHERE p.id = ?`,
+      )
+      .get(id);
+    res.json({ post: await mapPost(row, req.user.id) });
+  },
+);
+
+app.post(
+  '/api/admin/approvals/articles/:id',
+  authRequired,
+  adminRequired,
+  async (req, res) => {
+    const id = Number(req.params.id);
+    const decision = String(req.body?.decision || req.body?.status || '')
+      .trim()
+      .toLowerCase();
+    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
+    if (decision !== 'approved' && decision !== 'rejected') {
+      return res.status(400).json({ error: 'decision must be approved or rejected' });
+    }
+    const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+    if (!existing) return res.status(404).json({ error: 'Article not found' });
+    if (articleApprovalStatus(existing) !== 'pending') {
+      return res.status(400).json({ error: 'Article is not pending approval' });
+    }
+
+    await db
+      .prepare(
+        `UPDATE articles
+         SET approval_status = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+      )
+      .run(decision, id);
+
+    const row = await fetchArticleRow(id, req.user.id);
+    res.json({ article: await mapArticle(row, req.user.id) });
+  },
+);
+
 app.get('/api/rewards', authRequired, async (req, res) => {
   const uid = req.user.id;
   const discussions = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`).get(uid))?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
   );
   const replies = Number(
     (await db.prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`).get(uid))?.c || 0,
@@ -2446,7 +2770,15 @@ app.get('/api/rewards', authRequired, async (req, res) => {
       .get(uid))?.c || 0,
   );
   const articles = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM articles WHERE author_id = ?`).get(uid))?.c || 0,
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM articles
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
   );
 
   const breakdown = [

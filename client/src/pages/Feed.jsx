@@ -35,12 +35,24 @@ const FILTER_VIEWS = new Set([
 
 function PublishStatusBadge({ status }) {
   const drafted = status === 'drafted';
+  const pending = status === 'pending';
+  const rejected = status === 'rejected';
+  const className = drafted
+    ? 'is-drafted'
+    : pending
+      ? 'is-pending'
+      : rejected
+        ? 'is-rejected'
+        : 'is-published';
+  const label = drafted
+    ? 'Drafted'
+    : pending
+      ? 'Pending approval'
+      : rejected
+        ? 'Rejected'
+        : 'Published';
   return (
-    <span
-      className={`publish-status-badge ${drafted ? 'is-drafted' : 'is-published'}`}
-    >
-      {drafted ? 'Drafted' : 'Published'}
-    </span>
+    <span className={`publish-status-badge ${className}`}>{label}</span>
   );
 }
 
@@ -329,7 +341,16 @@ export default function Feed() {
       setShowComposer(false);
       await load();
       if (isMineView) await loadFilter('mine');
-      window.location.assign(`/posts/${post.id}`);
+      if (post?.approvalStatus === 'pending') {
+        setError('');
+        setMobileTab('mine');
+        window.history.replaceState(null, '', '/discussions?view=mine');
+        window.alert(
+          'Discussion submitted for admin approval. It will appear in the feed after an admin approves it.',
+        );
+      } else {
+        window.location.assign(`/posts/${post.id}`);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -489,7 +510,15 @@ export default function Feed() {
           <span className="recent-body">
             <strong className="mine-row-title">
               {post.title}
-              <PublishStatusBadge status="published" />
+              <PublishStatusBadge
+                status={
+                  post.approvalStatus === 'pending'
+                    ? 'pending'
+                    : post.approvalStatus === 'rejected'
+                      ? 'rejected'
+                      : 'published'
+                }
+              />
             </strong>
             <span className="muted">
               {post.author.displayName} · {formatWhen(post.updatedAt || post.createdAt)}
@@ -688,9 +717,20 @@ export default function Feed() {
                 </button>
                 <button type="submit" className="btn-with-icon" disabled={busy}>
                   <IconSend size={16} />
-                  {busy ? 'Publishing…' : 'Publish'}
+                  {busy
+                    ? user?.role === 'admin'
+                      ? 'Publishing…'
+                      : 'Submitting…'
+                    : user?.role === 'admin'
+                      ? 'Publish'
+                      : 'Submit for approval'}
                 </button>
               </div>
+              {user?.role !== 'admin' && (
+                <p className="muted article-approval-hint">
+                  New discussions go to admin for approval before they are published.
+                </p>
+              )}
             </form>
           )}
 
@@ -794,7 +834,15 @@ export default function Feed() {
                       <span className="side-chat-copy">
                         <span className="side-chat-title mine-row-title">
                           {discussionHeading(post)}
-                          <PublishStatusBadge status="published" />
+                          <PublishStatusBadge
+                            status={
+                              post.approvalStatus === 'pending'
+                                ? 'pending'
+                                : post.approvalStatus === 'rejected'
+                                  ? 'rejected'
+                                  : 'published'
+                            }
+                          />
                         </span>
                         <span className="muted side-chat-meta">
                           {formatWhen(post.updatedAt || post.createdAt)}
