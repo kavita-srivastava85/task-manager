@@ -33,6 +33,17 @@ const FILTER_VIEWS = new Set([
   'likes',
 ]);
 
+function PublishStatusBadge({ status }) {
+  const drafted = status === 'drafted';
+  return (
+    <span
+      className={`publish-status-badge ${drafted ? 'is-drafted' : 'is-published'}`}
+    >
+      {drafted ? 'Drafted' : 'Published'}
+    </span>
+  );
+}
+
 function ChatRow({ post, active }) {
   return (
     <li>
@@ -94,7 +105,7 @@ function filterTitle(view) {
     case 'saved':
       return 'Saved Discussions';
     case 'mine':
-      return 'Started by me';
+      return 'My Discussions';
     case 'replied':
       return 'Replied by me';
     case 'new_replies':
@@ -104,11 +115,15 @@ function filterTitle(view) {
       return 'Mentions';
     case 'likes':
       return 'Likes received';
-    case 'drafts':
-      return 'Drafts';
     default:
       return '';
   }
+}
+
+function sortByUpdatedDesc(a, b) {
+  const ta = new Date(a.updatedAt || a.createdAt || 0).getTime();
+  const tb = new Date(b.updatedAt || b.createdAt || 0).getTime();
+  return tb - ta;
 }
 
 export default function Feed() {
@@ -116,8 +131,9 @@ export default function Feed() {
   const [searchParams] = useSearchParams();
   const view = String(searchParams.get('view') || '').toLowerCase();
   const wantCompose = String(searchParams.get('compose') || '') === '1';
-  const isDraftsView = view === 'drafts';
-  const filterView = FILTER_VIEWS.has(view) ? view : '';
+  // Legacy ?view=drafts opens My Discussions (drafts live there now)
+  const isMineView = view === 'mine' || view === 'drafts';
+  const filterView = FILTER_VIEWS.has(view) ? view : isMineView ? 'mine' : '';
   const closedSectionRef = useRef(null);
   const mineSectionRef = useRef(null);
   const [posts, setPosts] = useState([]);
@@ -132,9 +148,9 @@ export default function Feed() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [showComposer, setShowComposer] = useState(wantCompose || isDraftsView);
+  const [showComposer, setShowComposer] = useState(wantCompose);
   const [mobileTab, setMobileTab] = useState(() =>
-    view === 'mine' ? 'mine' : view === 'closed' ? 'all' : 'recent',
+    isMineView ? 'mine' : view === 'closed' ? 'all' : 'recent',
   );
   const [search, setSearch] = useState('');
   const [searchBusy, setSearchBusy] = useState(false);
@@ -143,16 +159,19 @@ export default function Feed() {
 
   async function load(q = '') {
     const query = String(q || '').trim();
-    const [{ posts: next }, { users: directory }] = await Promise.all([
-      query ? api.listPosts({ q: query, mine: true }) : api.listPosts(),
-      api.listUsers(),
-    ]);
+    const [{ posts: next }, { users: directory }, { drafts: nextDrafts }] =
+      await Promise.all([
+        query ? api.listPosts({ q: query, mine: true }) : api.listPosts(),
+        api.listUsers(),
+        api.listDrafts(),
+      ]);
     setPosts(next);
     setUsers(directory);
+    setDrafts(nextDrafts);
   }
 
   async function loadFilter(nextView) {
-    if (!nextView || nextView === 'drafts') {
+    if (!nextView) {
       setFilterPosts([]);
       return;
     }
@@ -171,7 +190,6 @@ export default function Feed() {
       try {
         await load();
         if (!cancelled && filterView) await loadFilter(filterView);
-        if (!cancelled && isDraftsView) await loadDrafts();
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
@@ -187,16 +205,16 @@ export default function Feed() {
     if (view === 'closed') {
       setClosedExpanded(true);
       setMobileTab('all');
-    } else if (view === 'mine') {
+    } else if (isMineView) {
       setMobileTab('mine');
-    } else if (isDraftsView || wantCompose || filterView) {
+      setShowComposer(wantCompose);
+      loadFilter('mine').catch((err) => setError(err.message));
+      loadDrafts().catch((err) => setError(err.message));
+    } else if (wantCompose || filterView) {
       setMobileTab('recent');
-      setShowComposer(isDraftsView || wantCompose);
+      setShowComposer(wantCompose);
       if (filterView) {
         loadFilter(filterView).catch((err) => setError(err.message));
-      }
-      if (isDraftsView) {
-        loadDrafts().catch((err) => setError(err.message));
       }
     } else {
       setFilterPosts([]);
@@ -207,10 +225,10 @@ export default function Feed() {
     if (loading) return undefined;
     if (view === 'closed' && closedSectionRef.current) {
       closedSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (view === 'mine' && mineSectionRef.current) {
+    } else if (isMineView && mineSectionRef.current) {
       mineSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [loading, view, posts.length]);
+  }, [loading, view, posts.length, drafts.length]);
 
   useEffect(() => {
     if (loading) return undefined;
@@ -238,14 +256,47 @@ export default function Feed() {
   );
   const recentAll = useMemo(() => posts.slice(0, 6), [posts]);
   const isSearching = search.trim().length > 0;
-  const centerHeading = isDraftsView
-    ? 'Drafts'
+
+  const mineItems = useMemo(() => {
+    const published = myChats.map((post) => ({
+      kind: 'published',
+      key: `post-${post.id}`,
+      updatedAt: post.updatedAt || post.createdAt,
+      post,
+    }));
+    const drafted = drafts.map((draft) => ({
+      kind: 'drafted',
+      key: `draft-${draft.id}`,
+      updatedAt: draft.updatedAt || draft.createdAt,
+      draft,
+    }));
+    return [...published, ...drafted].sort(sortByUpdatedDesc);
+  }, [myChats, drafts]);
+
+  const mineFilterItems = useMemo(() => {
+    const published = filterPosts.map((post) => ({
+      kind: 'published',
+      key: `post-${post.id}`,
+      updatedAt: post.updatedAt || post.createdAt,
+      post,
+    }));
+    const drafted = drafts.map((draft) => ({
+      kind: 'drafted',
+      key: `draft-${draft.id}`,
+      updatedAt: draft.updatedAt || draft.createdAt,
+      draft,
+    }));
+    return [...published, ...drafted].sort(sortByUpdatedDesc);
+  }, [filterPosts, drafts]);
+
+  const centerHeading = isMineView
+    ? 'My Discussions'
     : filterView
       ? filterTitle(filterView)
       : isSearching
         ? 'Search results'
         : 'Recent Discussions';
-  const centerList = filterView ? filterPosts : recentAll;
+  const centerList = filterView && !isMineView ? filterPosts : recentAll;
 
   async function onCreate(e) {
     e.preventDefault();
@@ -277,7 +328,7 @@ export default function Feed() {
       e.target.reset?.();
       setShowComposer(false);
       await load();
-      if (isDraftsView) await loadDrafts();
+      if (isMineView) await loadFilter('mine');
       window.location.assign(`/posts/${post.id}`);
     } catch (err) {
       setError(err.message);
@@ -301,13 +352,14 @@ export default function Feed() {
       } else {
         await api.createDraft(payload);
       }
-      // Clear composer — saved drafts are viewed in the list with Copy
+      // Clear composer — saved drafts are viewed in My Discussions with Copy
       // (never inserted into this or a reply composer).
       setDraftId(null);
       setTopic('');
       setBody('');
       await loadDrafts();
       setError('');
+      setMobileTab('mine');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -379,6 +431,74 @@ export default function Feed() {
   function openComposer() {
     setShowComposer(true);
     setMobileTab('recent');
+  }
+
+  function renderMineRow(item) {
+    if (item.kind === 'drafted') {
+      const draft = item.draft;
+      return (
+        <li key={item.key} className="draft-card mine-discussion-row">
+          <div className="draft-card-main">
+            <span className="recent-icon" aria-hidden="true">
+              <IconDraft size={16} />
+            </span>
+            <span className="recent-body">
+              <strong className="mine-row-title">
+                {draft.title || 'Untitled draft'}
+                <PublishStatusBadge status="drafted" />
+              </strong>
+              <span className="muted">
+                Updated {formatWhen(draft.updatedAt || draft.createdAt)}
+              </span>
+              <span className="snippet">{snippetText(draft.body, 100)}</span>
+            </span>
+          </div>
+          <div className="draft-card-actions">
+            <button
+              type="button"
+              className="linkish draft-copy"
+              disabled={busy}
+              onClick={() => {
+                void copyDraft(draft);
+              }}
+            >
+              {copyFlashId === draft.id ? 'Copied!' : 'Copy'}
+            </button>
+            <button
+              type="button"
+              className="linkish draft-delete"
+              disabled={busy}
+              onClick={() => {
+                void removeDraft(draft.id);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </li>
+      );
+    }
+
+    const post = item.post;
+    return (
+      <li key={item.key}>
+        <Link to={`/posts/${post.id}`} className="recent-card mine-discussion-row">
+          <span className="recent-icon" aria-hidden="true">
+            <IconChat size={16} />
+          </span>
+          <span className="recent-body">
+            <strong className="mine-row-title">
+              {post.title}
+              <PublishStatusBadge status="published" />
+            </strong>
+            <span className="muted">
+              {post.author.displayName} · {formatWhen(post.updatedAt || post.createdAt)}
+            </span>
+            <span className="snippet">{snippetText(post.body)}</span>
+          </span>
+        </Link>
+      </li>
+    );
   }
 
   return (
@@ -517,7 +637,7 @@ export default function Feed() {
             onClick={() => setShowComposer((v) => !v)}
           >
             <IconChat size={18} />
-            <span>{isDraftsView ? 'Write a Draft' : 'Start a Discussion'}</span>
+            <span>Start a Discussion</span>
             <IconPlus size={18} />
           </button>
 
@@ -538,27 +658,21 @@ export default function Feed() {
                   value={body}
                   onChange={setBody}
                   users={users}
-                  required={!isDraftsView}
+                  required
                   rows={4}
-                  placeholder={
-                    isDraftsView
-                      ? 'Write a draft to save for later…'
-                      : 'Write the full discussion…'
-                  }
+                  placeholder="Write the full discussion…"
                 />
               </div>
-              {!isDraftsView && (
-                <label className="file-label">
-                  <span className="file-label-text">
-                    <IconPaperclip /> Attachments
-                  </span>
-                  <input
-                    type="file"
-                    multiple
-                    onChange={(e) => setFiles(e.target.files)}
-                  />
-                </label>
-              )}
+              <label className="file-label">
+                <span className="file-label-text">
+                  <IconPaperclip /> Attachments
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => setFiles(e.target.files)}
+                />
+              </label>
               {error && <p className="error">{error}</p>}
               <div className="composer-actions">
                 <button
@@ -574,7 +688,7 @@ export default function Feed() {
                 </button>
                 <button type="submit" className="btn-with-icon" disabled={busy}>
                   <IconSend size={16} />
-                  {busy ? 'Posting…' : 'Create'}
+                  {busy ? 'Publishing…' : 'Publish'}
                 </button>
               </div>
             </form>
@@ -583,58 +697,19 @@ export default function Feed() {
           <div className="center-recent-head">
             <h2 className="center-recent-title">{centerHeading}</h2>
             <Link to="/home" className="view-all-link">
-              {filterView || isDraftsView ? 'Back to Home →' : 'View All →'}
+              {filterView || isMineView ? 'Back to Home →' : 'View All →'}
             </Link>
           </div>
 
-          {isDraftsView && (
-            <ul className="drafts-list">
+          {isMineView ? (
+            <ul className="center-recent-list activity-filter-list mine-discussions-list">
               {loading && <p className="muted">Loading…</p>}
-              {!loading && drafts.length === 0 && (
-                <p className="muted">No drafts yet. Write one above and save it for later.</p>
+              {!loading && mineFilterItems.length === 0 && (
+                <p className="muted">Nothing here yet. Start a discussion or save a draft.</p>
               )}
-              {drafts.map((draft) => (
-                <li key={draft.id} className="draft-card">
-                  <div className="draft-card-main">
-                    <span className="recent-icon" aria-hidden="true">
-                      <IconDraft size={16} />
-                    </span>
-                    <span className="recent-body">
-                      <strong>{draft.title || 'Untitled draft'}</strong>
-                      <span className="muted">
-                        Updated {formatWhen(draft.updatedAt || draft.createdAt)}
-                      </span>
-                      <span className="snippet">{snippetText(draft.body, 100)}</span>
-                    </span>
-                  </div>
-                  <div className="draft-card-actions">
-                    <button
-                      type="button"
-                      className="linkish draft-copy"
-                      disabled={busy}
-                      onClick={() => {
-                        void copyDraft(draft);
-                      }}
-                    >
-                      {copyFlashId === draft.id ? 'Copied!' : 'Copy'}
-                    </button>
-                    <button
-                      type="button"
-                      className="linkish draft-delete"
-                      disabled={busy}
-                      onClick={() => {
-                        void removeDraft(draft.id);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
+              {!loading && mineFilterItems.map((item) => renderMineRow(item))}
             </ul>
-          )}
-
-          {!isDraftsView && (
+          ) : (
             <>
               {loading && <p className="muted">Loading…</p>}
               {!loading && centerList.length === 0 && (
@@ -672,37 +747,63 @@ export default function Feed() {
 
         <aside
           ref={mineSectionRef}
-          className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${view === 'mine' ? ' is-focused' : ''}`}
+          className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${isMineView ? ' is-focused' : ''}`}
         >
           <h2 className="side-heading mine-heading">
             <span className="mine-heading-icon outline" aria-hidden="true">
               <IconBookmark size={15} />
             </span>
             Mine
-            <span className="count-badge soft">{myChats.length}</span>
+            <span className="count-badge soft">{mineItems.length}</span>
           </h2>
           {loading && <p className="muted">Loading…</p>}
-          {!loading && myChats.length === 0 && (
+          {!loading && mineItems.length === 0 && (
             <EmptyMine onStart={openComposer} />
           )}
-          {myChats.length > 0 && (
+          {mineItems.length > 0 && (
             <ul className="side-chat-list mine-chat-list">
-              {myChats.map((post) => (
-                <li key={post.id}>
-                  <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                    <span className="side-chat-icon mine" aria-hidden="true">
-                      <IconChat size={14} />
-                    </span>
-                    <span className="side-chat-copy">
-                      <span className="side-chat-title">{discussionHeading(post)}</span>
-                      <span className="muted side-chat-meta">
-                        {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
-                        {formatWhen(post.updatedAt || post.createdAt)}
+              {mineItems.map((item) => {
+                if (item.kind === 'drafted') {
+                  const draft = item.draft;
+                  return (
+                    <li key={item.key}>
+                      <div className="side-chat-link mine-chat-link mine-draft-side">
+                        <span className="side-chat-icon mine" aria-hidden="true">
+                          <IconDraft size={14} />
+                        </span>
+                        <span className="side-chat-copy">
+                          <span className="side-chat-title mine-row-title">
+                            {draft.title || 'Untitled draft'}
+                            <PublishStatusBadge status="drafted" />
+                          </span>
+                          <span className="muted side-chat-meta">
+                            {formatWhen(draft.updatedAt || draft.createdAt)}
+                          </span>
+                        </span>
+                      </div>
+                    </li>
+                  );
+                }
+                const post = item.post;
+                return (
+                  <li key={item.key}>
+                    <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
+                      <span className="side-chat-icon mine" aria-hidden="true">
+                        <IconChat size={14} />
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                      <span className="side-chat-copy">
+                        <span className="side-chat-title mine-row-title">
+                          {discussionHeading(post)}
+                          <PublishStatusBadge status="published" />
+                        </span>
+                        <span className="muted side-chat-meta">
+                          {formatWhen(post.updatedAt || post.createdAt)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </aside>

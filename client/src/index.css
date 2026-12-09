@@ -3543,6 +3543,50 @@ button.profile-name-pen:focus-visible {
 .btn-secondary:hover:not(:disabled) {
   background: var(--soft-lavender);
 }
+/* My Discussions — Published (green) / Drafted (yellow Soft Plum accent) */
+.publish-status-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.publish-status-badge.is-published {
+  color: #1f6b45;
+  background: linear-gradient(160deg, #e8f7ef 0%, #cfeedd 100%);
+  border: 1px solid rgba(45, 140, 90, 0.28);
+  box-shadow: 0 1px 4px rgba(45, 140, 90, 0.12);
+}
+.publish-status-badge.is-drafted {
+  color: #7a5a10;
+  background: linear-gradient(160deg, #fff8e1 0%, #ffe7a8 100%);
+  border: 1px solid rgba(246, 201, 69, 0.55);
+  box-shadow: 0 1px 4px rgba(184, 149, 48, 0.2);
+}
+.mine-row-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0;
+}
+.mine-discussion-row .mine-row-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mine-draft-side {
+  cursor: default;
+  pointer-events: none;
+}
+.mine-draft-side .publish-status-badge {
+  pointer-events: none;
+}
 .draft-card {
   display: flex;
   align-items: stretch;
