@@ -17,7 +17,9 @@ import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
-const PREVIEW_COUNT = 3;
+const PREVIEW_COUNT = 3; // Open + Closed side previews
+const RECENT_PREVIEW = 5;
+const MINE_PREVIEW = 5;
 
 const FILTER_VIEWS = new Set([
   'open',
@@ -156,6 +158,7 @@ export default function Feed() {
   const [searchBusy, setSearchBusy] = useState(false);
   const [openExpanded, setOpenExpanded] = useState(false);
   const [closedExpanded, setClosedExpanded] = useState(() => view === 'closed');
+  const [mineExpanded, setMineExpanded] = useState(false);
 
   async function load(q = '') {
     const query = String(q || '').trim();
@@ -254,7 +257,7 @@ export default function Feed() {
     () => posts.filter((p) => Number(p.author.id) === Number(user?.id)),
     [posts, user?.id],
   );
-  const recentAll = useMemo(() => posts.slice(0, 6), [posts]);
+  const recentAll = useMemo(() => posts.slice(0, RECENT_PREVIEW), [posts]);
   const isSearching = search.trim().length > 0;
 
   const mineItems = useMemo(() => {
@@ -762,50 +765,61 @@ export default function Feed() {
             <EmptyMine onStart={openComposer} />
           )}
           {mineItems.length > 0 && (
-            <ul className="side-chat-list mine-chat-list">
-              {mineItems.map((item) => {
-                if (item.kind === 'drafted') {
-                  const draft = item.draft;
+            <>
+              <ul className={`side-chat-list mine-chat-list${mineExpanded ? ' expanded' : ''}`}>
+                {(mineExpanded ? mineItems : mineItems.slice(0, MINE_PREVIEW)).map((item) => {
+                  if (item.kind === 'drafted') {
+                    const draft = item.draft;
+                    return (
+                      <li key={item.key}>
+                        <div className="side-chat-link mine-chat-link mine-draft-side">
+                          <span className="side-chat-icon mine" aria-hidden="true">
+                            <IconDraft size={14} />
+                          </span>
+                          <span className="side-chat-copy">
+                            <span className="side-chat-title mine-row-title">
+                              {draft.title || 'Untitled draft'}
+                              <PublishStatusBadge status="drafted" />
+                            </span>
+                            <span className="muted side-chat-meta">
+                              {formatWhen(draft.updatedAt || draft.createdAt)}
+                            </span>
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  }
+                  const post = item.post;
                   return (
                     <li key={item.key}>
-                      <div className="side-chat-link mine-chat-link mine-draft-side">
+                      <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
                         <span className="side-chat-icon mine" aria-hidden="true">
-                          <IconDraft size={14} />
+                          <IconChat size={14} />
                         </span>
                         <span className="side-chat-copy">
                           <span className="side-chat-title mine-row-title">
-                            {draft.title || 'Untitled draft'}
-                            <PublishStatusBadge status="drafted" />
+                            {discussionHeading(post)}
+                            <PublishStatusBadge status="published" />
                           </span>
                           <span className="muted side-chat-meta">
-                            {formatWhen(draft.updatedAt || draft.createdAt)}
+                            {formatWhen(post.updatedAt || post.createdAt)}
                           </span>
                         </span>
-                      </div>
+                      </Link>
                     </li>
                   );
-                }
-                const post = item.post;
-                return (
-                  <li key={item.key}>
-                    <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                      <span className="side-chat-icon mine" aria-hidden="true">
-                        <IconChat size={14} />
-                      </span>
-                      <span className="side-chat-copy">
-                        <span className="side-chat-title mine-row-title">
-                          {discussionHeading(post)}
-                          <PublishStatusBadge status="published" />
-                        </span>
-                        <span className="muted side-chat-meta">
-                          {formatWhen(post.updatedAt || post.createdAt)}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+                })}
+              </ul>
+              {mineItems.length > MINE_PREVIEW && (
+                <button
+                  type="button"
+                  className="linkish view-more-btn"
+                  onClick={() => setMineExpanded((v) => !v)}
+                >
+                  {mineExpanded ? 'View less' : 'View more'}
+                </button>
+              )}
+            </>
           )}
         </aside>
       </div>
