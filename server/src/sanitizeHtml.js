@@ -59,7 +59,7 @@ function normalizeEditorHtml(input) {
 
 /**
  * Lightweight HTML allowlist for rich-text bodies.
- * Keeps bold/italic/underline/highlight/font-size; strips everything else.
+ * Keeps bold/italic/underline/font-size and legacy highlight spans; strips everything else.
  */
 export function sanitizeHtml(input) {
   const cleaned = stripTags(normalizeEditorHtml(input));
