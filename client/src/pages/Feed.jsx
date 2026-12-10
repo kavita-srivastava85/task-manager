@@ -4,23 +4,52 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { discussionHeading, formatWhen, snippetText } from '../components';
 import {
-  IconBookmark,
-  IconChat,
-  IconChatBubbleFill,
-  IconCheck,
   IconDraft,
   IconPaperclip,
   IconPlus,
   IconSearch,
   IconSend,
 } from '../icons';
-import { ChatBubblesArt } from '../illustrations';
 import RichTextEditor from '../RichTextEditor';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
 const PREVIEW_COUNT = 2; // Open + Closed side previews
 const RECENT_PREVIEW = 4;
 const MINE_PREVIEW = 3;
+
+const DISC_ICON = {
+  bubbleTeal: '/icons/discussion/bubble-teal-sparks.png',
+  bubbleLavender: '/icons/discussion/bubble-lavender.png',
+  play: '/icons/discussion/play-yellow.png',
+  people: '/icons/discussion/people-lavender.png',
+  bookmark: '/icons/discussion/bookmark-blue.png',
+  check: '/icons/discussion/check-lavender.png',
+  heart: '/icons/discussion/heart-pink.png',
+  docYellow: '/icons/discussion/doc-yellow.png',
+  bubblesDecor: '/icons/discussion/bubbles-decor.png',
+};
+
+/** Colourful 3D clay icons for the Discussions page only. */
+function DiscClayIcon({ src, size = 16, className = '' }) {
+  return (
+    <img
+      className={`disc-clay-icon ${className}`.trim()}
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  );
+}
+
+function minePublishedIcon(index = 0) {
+  return index % 2 === 0 ? DISC_ICON.heart : DISC_ICON.bubbleLavender;
+}
+
+function minePublishedTone(index = 0) {
+  return index % 2 === 0 ? 'tone-pink' : 'tone-lavender';
+}
 
 const FILTER_VIEWS = new Set([
   'open',
@@ -54,8 +83,8 @@ function ChatRow({ post, active }) {
         to={`/posts/${post.id}`}
         className={`side-chat-link${active ? ' is-active' : ''}`}
       >
-        <span className="side-chat-icon" aria-hidden="true">
-          <IconChatBubbleFill size={14} />
+        <span className="side-chat-icon tone-mint" aria-hidden="true">
+          <DiscClayIcon src={DISC_ICON.bubbleTeal} size={14} />
         </span>
         <span className="side-chat-copy">
           <span className="side-chat-title">{discussionHeading(post)}</span>
@@ -86,7 +115,14 @@ function EmptyMine({ onStart }) {
   return (
     <div className="mine-empty">
       <div className="mine-empty-art" aria-hidden="true">
-        <ChatBubblesArt className="mine-bubbles-svg" />
+        <img
+          className="mine-bubbles-png"
+          src={DISC_ICON.bubblesDecor}
+          alt=""
+          width={148}
+          height={104}
+          draggable={false}
+        />
       </div>
       <p className="mine-empty-title">No discussions yet</p>
       <button type="button" className="mine-empty-cta" onClick={onStart}>
@@ -438,14 +474,14 @@ export default function Feed() {
     setMobileTab('recent');
   }
 
-  function renderMineRow(item) {
+  function renderMineRow(item, index = 0) {
     if (item.kind === 'drafted') {
       const draft = item.draft;
       return (
         <li key={item.key} className="draft-card mine-discussion-row">
           <div className="draft-card-main">
-            <span className="recent-icon" aria-hidden="true">
-              <IconDraft size={16} />
+            <span className="recent-icon tone-yellow" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.docYellow} size={16} />
             </span>
             <span className="recent-body">
               <strong className="mine-row-title">
@@ -488,8 +524,8 @@ export default function Feed() {
     return (
       <li key={item.key}>
         <Link to={`/posts/${post.id}`} className="recent-card mine-discussion-row">
-          <span className="recent-icon" aria-hidden="true">
-            <IconChatBubbleFill size={16} />
+          <span className={`recent-icon ${minePublishedTone(index)}`} aria-hidden="true">
+            <DiscClayIcon src={minePublishedIcon(index)} size={16} />
           </span>
           <span className="recent-body">
             <strong className="mine-row-title">
@@ -584,8 +620,8 @@ export default function Feed() {
           className={`chat-side mobile-panel${mobileTab === 'all' ? ' mobile-show' : ''}`}
         >
           <h2 className="side-heading">
-            <span className="side-heading-icon" aria-hidden="true">
-              <IconChatBubbleFill size={14} />
+            <span className="side-heading-icon tone-mint" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.bubbleTeal} size={14} />
             </span>
             Open
             <span className="count-badge">{allOpen.length}</span>
@@ -614,8 +650,8 @@ export default function Feed() {
             className={`closed-section${view === 'closed' ? ' is-focused' : ''}`}
           >
             <h2 className="side-heading closed">
-              <span className="side-heading-icon is-closed" aria-hidden="true">
-                <IconCheck size={14} />
+              <span className="side-heading-icon is-closed tone-lavender" aria-hidden="true">
+                <DiscClayIcon src={DISC_ICON.check} size={14} />
               </span>
               Closed
               <span className="count-badge soft">{allClosed.length}</span>
@@ -637,6 +673,16 @@ export default function Feed() {
               </button>
             )}
           </div>
+          <div className="discussion-side-art" aria-hidden="true">
+            <img
+              className="discussion-side-bubbles"
+              src={DISC_ICON.bubblesDecor}
+              alt=""
+              width={168}
+              height={118}
+              draggable={false}
+            />
+          </div>
         </aside>
 
         <section
@@ -647,8 +693,8 @@ export default function Feed() {
             className="start-discussion-btn"
             onClick={() => setShowComposer((v) => !v)}
           >
-            <span className="start-discussion-icon" aria-hidden="true">
-              <IconChatBubbleFill size={16} />
+            <span className="start-discussion-icon tone-white" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.play} size={16} />
             </span>
             <span>Start a Discussion</span>
             <IconPlus size={18} />
@@ -720,7 +766,8 @@ export default function Feed() {
               {!loading && mineFilterItems.length === 0 && (
                 <p className="muted">Nothing here yet. Start a discussion or save a draft.</p>
               )}
-              {!loading && mineFilterItems.map((item) => renderMineRow(item))}
+              {!loading &&
+                mineFilterItems.map((item, index) => renderMineRow(item, index))}
             </ul>
           ) : (
             <>
@@ -738,12 +785,14 @@ export default function Feed() {
                 {centerList.map((post) => (
                   <li key={post.id}>
                     <Link to={`/posts/${post.id}`} className="recent-card">
-                      <span className="recent-icon" aria-hidden="true">
-                        {view === 'saved' ? (
-                          <IconBookmark size={16} />
-                        ) : (
-                          <IconChatBubbleFill size={16} />
-                        )}
+                      <span
+                        className={`recent-icon ${view === 'saved' ? 'tone-blue' : 'tone-mint'}`}
+                        aria-hidden="true"
+                      >
+                        <DiscClayIcon
+                          src={view === 'saved' ? DISC_ICON.bookmark : DISC_ICON.bubbleTeal}
+                          size={16}
+                        />
                       </span>
                       <span className="recent-body">
                         <strong>{post.title}</strong>
@@ -767,8 +816,8 @@ export default function Feed() {
           className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${isMineView ? ' is-focused' : ''}`}
         >
           <h2 className="side-heading mine-heading">
-            <span className="mine-heading-icon outline" aria-hidden="true">
-              <IconBookmark size={15} />
+            <span className="mine-heading-icon outline tone-lavender" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.people} size={15} />
             </span>
             Mine
             <span className="count-badge soft">{mineItems.length}</span>
@@ -780,14 +829,15 @@ export default function Feed() {
           {mineItems.length > 0 && (
             <>
               <ul className={`side-chat-list mine-chat-list${mineExpanded ? ' expanded' : ''}`}>
-                {(mineExpanded ? mineItems : mineItems.slice(0, MINE_PREVIEW)).map((item) => {
+                {(mineExpanded ? mineItems : mineItems.slice(0, MINE_PREVIEW)).map(
+                  (item, index) => {
                   if (item.kind === 'drafted') {
                     const draft = item.draft;
                     return (
                       <li key={item.key}>
                         <div className="side-chat-link mine-chat-link mine-draft-side">
-                          <span className="side-chat-icon mine" aria-hidden="true">
-                            <IconDraft size={14} />
+                          <span className="side-chat-icon mine tone-yellow" aria-hidden="true">
+                            <DiscClayIcon src={DISC_ICON.docYellow} size={14} />
                           </span>
                           <span className="side-chat-copy">
                             <span className="side-chat-title mine-row-title">
@@ -806,8 +856,11 @@ export default function Feed() {
                   return (
                     <li key={item.key}>
                       <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
-                        <span className="side-chat-icon mine" aria-hidden="true">
-                          <IconChat size={14} />
+                        <span
+                          className={`side-chat-icon mine ${minePublishedTone(index)}`}
+                          aria-hidden="true"
+                        >
+                          <DiscClayIcon src={minePublishedIcon(index)} size={14} />
                         </span>
                         <span className="side-chat-copy">
                           <span className="side-chat-title mine-row-title">

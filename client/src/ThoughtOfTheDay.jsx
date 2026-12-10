@@ -145,6 +145,14 @@ export default function ThoughtOfTheDay() {
           onClick={goToThoughtsPage}
           aria-label="Open all thoughts of the day"
         >
+          <img
+            className="thought-widget-bulb"
+            src="/icons/discussion/bulb-yellow.png"
+            alt=""
+            width={18}
+            height={18}
+            draggable={false}
+          />
           Thought of the day
         </button>
       ) : (
