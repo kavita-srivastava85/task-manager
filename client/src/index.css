@@ -4424,32 +4424,9 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   line-height: 1;
 }
 
-/* —— Rewards page (Kavita colorful reference) —— */
+/* —— Rewards page (mint/teal banner + chrome-yellow accents) —— */
 .rewards-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  justify-content: stretch;
-  gap: 0.4rem clamp(1.5rem, 4vw, 3rem);
-  align-items: center;
-  width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-  padding: 0.48rem clamp(1.35rem, 3.5vw, 2.35rem) 0.52rem;
-  border-radius: 24px;
-  background: var(--hero);
-  border: var(--highlight-width) solid var(--highlight);
-  box-shadow:
-    var(--shadow-soft),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  position: relative;
-  overflow: hidden;
-  animation: rise-in 420ms ease both;
-  min-height: 0;
-}
-.rewards-hero::before,
-.rewards-hero::after {
-  content: none;
-  display: none;
+  margin-bottom: 0.2rem;
 }
 .rewards-hero-copy {
   text-align: left;
@@ -4457,20 +4434,21 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   align-self: center;
   max-width: 36rem;
   z-index: 1;
-  padding-left: 0.35rem;
 }
 .rewards-hero-title {
+  margin: 0 0 0.22rem;
+}
+.rewards-hero-headline {
   font-family: var(--display);
-  font-size: clamp(1.5rem, 2.75vw, 1.95rem);
+  font-size: clamp(1.45rem, 2.7vw, 1.9rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--accent-deep);
-  margin: 0 0 0.22rem;
+  color: var(--primary-dark);
+  line-height: 1.18;
+  display: block;
 }
 .rewards-hero-sub {
   margin: 0;
-  font-size: 1.02rem;
-  line-height: 1.35;
   max-width: 34rem;
 }
 .rewards-points-badge {
@@ -4481,8 +4459,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   padding: 0.3rem 0.8rem 0.3rem 0.5rem;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid rgba(230, 209, 138, 0.65);
-  box-shadow: 0 6px 16px rgba(10, 156, 146, 0.08);
+  border: 1px solid rgba(246, 201, 69, 0.7);
+  box-shadow: 0 6px 16px rgba(10, 156, 146, 0.12);
   color: var(--accent-deep);
   font-weight: 700;
   font-size: 0.88rem;
@@ -4500,21 +4478,29 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   display: grid;
   place-items: center;
   justify-self: end;
-  margin-right: clamp(0.85rem, 2.75vw, 1.85rem);
-  padding-right: 0.15rem;
-  transform: none;
   z-index: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
 }
-.rewards-hero-illus {
-  width: min(290px, 100%);
-  max-height: 162px;
+.rewards-hero-illus,
+.rewards-hero .rewards-hero-illus-trophy {
+  /* Teal trophy cutout — seamless into mint wash (no framed plate) */
+  width: min(250px, 100%);
+  max-height: 148px;
   height: auto;
   display: block;
   object-fit: contain;
-  filter: drop-shadow(0 10px 18px rgba(11, 79, 72, 0.16));
+  object-position: right center;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
   animation: hero-float 4.5s ease-in-out infinite;
-}
-.rewards-hero-illus-trophy {
   animation-delay: 0.35s;
 }
 
@@ -4526,10 +4512,12 @@ a.home-banner-trophy:focus-visible .home-banner-points {
 }
 .rewards-panel {
   border-radius: 22px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(10, 156, 146, 0.14);
   padding: 1.05rem 1.1rem 1.15rem;
   background: #fff;
-  box-shadow: var(--shadow-soft);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 0 0 1px rgba(246, 201, 69, 0.22);
   height: 100%;
   box-sizing: border-box;
 }
@@ -4561,7 +4549,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   height: 0.78rem;
   border-radius: 999px;
   background: var(--accent);
-  box-shadow: 0 1px 3px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 1px 3px rgba(246, 201, 69, 0.45);
   transform-origin: center bottom;
 }
 .rewards-sparks i:nth-child(1) {
@@ -4605,7 +4593,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   padding: 0.68rem 0.85rem;
   border-radius: 18px;
   background: linear-gradient(180deg, #F4FBFA 0%, var(--soft-lavender) 100%);
-  border: 1px solid rgba(201, 181, 212, 0.42);
+  border: 1px solid rgba(10, 156, 146, 0.16);
   box-shadow: 0 3px 10px rgba(10, 156, 146, 0.05);
 }
 .rewards-breakdown li div {
@@ -4644,7 +4632,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   font-weight: 800;
   color: var(--accent-deep);
   background: var(--lavender-background);
-  border: 1px solid rgba(201, 181, 212, 0.55);
+  border: 1px solid rgba(246, 201, 69, 0.55);
   border-radius: 999px;
   padding: 0.3rem 0.75rem;
   white-space: nowrap;
@@ -4694,7 +4682,7 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   padding: 0.6rem 0.85rem;
   border-radius: 999px;
   background: var(--lavender-background);
-  border: 1px solid rgba(201, 181, 212, 0.55);
+  border: 1px solid rgba(246, 201, 69, 0.55);
   color: var(--accent-deep);
   font-size: 0.84rem;
   font-weight: 650;

@@ -60,11 +60,16 @@ export default function Rewards() {
 
   return (
     <div className="page rewards-page">
-      <section className="rewards-hero" aria-label="Rewards">
-        <div className="rewards-hero-copy">
-          <h1 className="rewards-hero-title">Rewards</h1>
-          <p className="muted rewards-hero-sub">
-            Earn points for helpful collaboration – discussions, replies, and articles.
+      <section className="home-hero page-hero rewards-hero" aria-label="Rewards">
+        <div className="home-hero-copy rewards-hero-copy">
+          <h1 className="home-hero-title rewards-hero-title">
+            <span className="hero-greeting">Rewards</span>
+            <span className="rewards-hero-headline">
+              Earn points for helpful collaboration
+            </span>
+          </h1>
+          <p className="muted hero-sub rewards-hero-sub">
+            Discussions, replies, and articles count toward your total.
           </p>
           <p className="rewards-points-badge">
             <IconStarGold size={18} />
@@ -72,13 +77,13 @@ export default function Rewards() {
             <span>total points</span>
           </p>
         </div>
-        <div className="rewards-hero-trophy" aria-hidden="true">
+        <div className="home-hero-visual rewards-hero-trophy" aria-hidden="true">
           <img
-            className="rewards-hero-illus rewards-hero-illus-trophy"
+            className="hero-illustration rewards-hero-illus rewards-hero-illus-trophy"
             src="/heroes/hero-rewards-trophy.png"
             alt=""
-            width={280}
-            height={280}
+            width={279}
+            height={230}
           />
         </div>
       </section>
