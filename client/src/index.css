@@ -3035,14 +3035,24 @@ button.profile-name-pen:focus-visible {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 0.4rem clamp(0.65rem, 2.2vw, 1.6rem);
 }
-.overview-hero-art,
-.discussion-hero-art {
+.overview-hero-art {
   /* Welcome-back laptop + bubbles + plant + mug — modest inset, compact height */
   width: min(310px, 100%);
   max-height: 160px;
   object-fit: contain;
   object-position: right center;
   /* Soft float only — no hard card silhouette */
+  filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.discussion-hero-art {
+  /* Discussion desk: laptop + green chat bubble + plant + mug */
+  width: min(310px, 100%);
+  max-height: 160px;
+  object-fit: contain;
+  object-position: right center;
   filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
   border-radius: 0;
   background: transparent;

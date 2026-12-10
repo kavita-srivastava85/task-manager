@@ -510,7 +510,8 @@ export default function Feed() {
       <section className="home-hero discussion-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title">
-            <span className="hero-name">Welcome to Discussions</span>
+            <span className="hero-greeting">Welcome to Discussions</span>
+            <span className="hero-name">{user?.displayName}</span>
           </h1>
           <p className="muted hero-sub hero-sub-with-spark">
             <span className="hero-line-spark" aria-hidden="true" />
@@ -520,10 +521,10 @@ export default function Feed() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration discussion-hero-art"
-            src="/heroes/hero-home-welcome-desk.png"
+            src="/heroes/hero-discussion-desk.png"
             alt=""
-            width={514}
-            height={434}
+            width={920}
+            height={552}
           />
         </div>
         <div className="feed-search-bar hero-search">

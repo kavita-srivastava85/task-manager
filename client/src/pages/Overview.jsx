@@ -254,7 +254,7 @@ export default function Overview() {
       <section className="home-hero overview-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title">
-            <span className="hero-greeting">Welcome to Discussions!</span>
+            <span className="hero-greeting">Welcome Back</span>
             <span className="hero-name">{user?.displayName}</span>
           </h1>
           <p className="muted hero-sub">
