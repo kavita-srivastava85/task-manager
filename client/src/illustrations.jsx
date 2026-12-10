@@ -154,7 +154,7 @@ export function BlogScene({ className = '' }) {
   );
 }
 
-/** Trophy hero for Rewards — Soft Plum cup with Soft Yellow accent. */
+/** Trophy hero for Rewards — mint/teal cup with chrome-yellow accent. */
 export function TrophyScene({ className = '' }) {
   return (
     <svg
@@ -166,42 +166,42 @@ export function TrophyScene({ className = '' }) {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <ellipse cx="100" cy="138" rx="62" ry="12" fill="#e5d8ee" opacity="0.55" />
-      <ellipse cx="138" cy="36" rx="40" ry="28" fill="#ede0f3" opacity="0.75" />
+      <ellipse cx="100" cy="138" rx="62" ry="12" fill="#D0F0EC" opacity="0.55" />
+      <ellipse cx="138" cy="36" rx="40" ry="28" fill="#E0F2F1" opacity="0.75" />
       {/* cup */}
       <path
         d="M62 28h76c2 28 0 48-14 64H76C62 76 60 56 62 28Z"
         fill="url(#trophyCup)"
-        stroke="#59396F"
+        stroke="#0B4F48"
         strokeWidth="1.6"
       />
       <path d="M70 34h60" stroke="#F6C945" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
       {/* handles */}
       <path
         d="M62 40c-16 2-22 18-14 30 6 10 16 12 22 10"
-        stroke="#9470a6"
+        stroke="#40C4B4"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M138 40c16 2 22 18 14 30-6 10-16 12-22 10"
-        stroke="#9470a6"
+        stroke="#40C4B4"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       {/* stem + base */}
-      <rect x="92" y="92" width="16" height="18" rx="4" fill="#79558C" />
-      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#59396F" />
-      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#9470a6" />
+      <rect x="92" y="92" width="16" height="18" rx="4" fill="#0A9C92" />
+      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#0B4F48" />
+      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#40C4B4" />
       {/* spark */}
       <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#F6C945" />
       <defs>
         <linearGradient id="trophyCup" x1="62" y1="28" x2="138" y2="92" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#ad8fbc" />
-          <stop offset="0.55" stopColor="#79558C" />
-          <stop offset="1" stopColor="#59396F" />
+          <stop stopColor="#5EEAD4" />
+          <stop offset="0.55" stopColor="#40C4B4" />
+          <stop offset="1" stopColor="#0A9C92" />
         </linearGradient>
       </defs>
     </svg>
