@@ -524,7 +524,7 @@ export default function Feed() {
             src="/heroes/hero-discussion-desk.png"
             alt=""
             width={920}
-            height={552}
+            height={532}
           />
         </div>
         <div className="feed-search-bar hero-search">
