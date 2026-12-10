@@ -13,7 +13,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_ORIGIN
-        value: "*"
+        value: "https://task-manager-21jg.onrender.com"
       - key: UPLOAD_DIR
         value: uploads
       - key: DATABASE_URL

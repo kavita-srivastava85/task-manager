@@ -1,8 +1,27 @@
+import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from './db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-insecure-secret';
+const WEAK_JWT_SECRETS = new Set([
+  '',
+  'dev-insecure-secret',
+  'change-me-to-a-long-random-string',
+  'secret',
+  'jwt-secret',
+]);
+
+function resolveJwtSecret() {
+  const secret = String(process.env.JWT_SECRET || '').trim();
+  if (!secret || secret.length < 32 || WEAK_JWT_SECRETS.has(secret)) {
+    throw new Error(
+      'JWT_SECRET must be set to a strong random value of at least 32 characters',
+    );
+  }
+  return secret;
+}
+
+const JWT_SECRET = resolveJwtSecret();
 const TOKEN_TTL = '7d';
 
 export function hashPassword(password) {

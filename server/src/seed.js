@@ -2,11 +2,17 @@ import 'dotenv/config';
 import db from './db.js';
 import { hashPassword } from './auth.js';
 
-const email = (process.env.ADMIN_EMAIL || 'admin@example.com').trim().toLowerCase();
-const password = process.env.ADMIN_PASSWORD || 'admin123';
+const email = String(process.env.ADMIN_EMAIL || '')
+  .trim()
+  .toLowerCase();
+const password = String(process.env.ADMIN_PASSWORD || '');
 
 if (!email || !password) {
   console.error('ADMIN_EMAIL and ADMIN_PASSWORD are required');
+  process.exit(1);
+}
+if (password.length < 12) {
+  console.error('ADMIN_PASSWORD must be at least 12 characters');
   process.exit(1);
 }
 

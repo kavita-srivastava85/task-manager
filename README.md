@@ -47,27 +47,21 @@ First-time setup (only if the service does not exist yet):
 Notes:
 - Code on GitHub `main` is what Render builds.
 - Free Render apps may sleep when idle; first open can take ~30–60 seconds.
-- Known accounts are created only when the database is empty, with password `Laptop@123` (override with env `DEFAULT_USER_PASSWORD`). A redeploy does not put deleted accounts back.
+- `JWT_SECRET` must be a strong random value (≥32 characters). Render generates one via `render.yaml`.
+- First-boot account seeding is **opt-in via env only** (`DEFAULT_USER_PASSWORD` + `SEED_ACCOUNTS_JSON`). No passwords or mailboxes are hardcoded. Otherwise use the in-app **admin signup** on an empty database, then create employees from **Employees**.
 
-### Logins (first-boot seed)
+### First login (empty database)
 
-On a brand-new empty database, these accounts are created with password **Laptop@123**. After that, the admin can delete any employee account (or all of them) on the **Employees** page and recreate it with a new password. Deleted accounts are not restored on restart.
-
-| Role | Email |
-| --- | --- |
-| Admin | kavi.urpal@gmail.com |
-| Employee | kavita.srivastava85@gmail.com |
-| Employee | anshu@gmail.com |
-| Employee | admin@invoquesttechnologies.com |
-| Employee | rutuja_patil@invoquesttechnologies.com |
-| Employee | aarushi_goel@invoquesttechnologies.com |
-| Employee | ankit_agrawal@invoquesttechnologies.com |
+1. Open the app and use **Admin signup** to create the first admin (your email + a strong password).
+2. Sign in as that admin and create employee accounts on the **Employees** page.
+3. Optional local seed: set `DEFAULT_USER_PASSWORD` (min 12 chars) and `SEED_ACCOUNTS_JSON` before first boot — see `server/.env.example`.
 
 ## Local development (your machine only)
 
 ```bash
 cd task-manager
 cp server/.env.example server/.env
+# Edit server/.env: set a strong JWT_SECRET (32+ random characters)
 npm run install:all
 npm run dev:server   # http://localhost:4000
 npm run dev:client   # http://localhost:5173

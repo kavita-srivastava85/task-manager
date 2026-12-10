@@ -60,9 +60,33 @@ const storage = multer.diskStorage({
   },
 });
 
+const ALLOWED_UPLOAD_MIME = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+]);
+
 const upload = multer({
   storage,
   limits: { fileSize: 10 * 1024 * 1024, files: 5 },
+  fileFilter: (_req, file, cb) => {
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (!ALLOWED_UPLOAD_MIME.has(mime)) {
+      return cb(
+        new Error(
+          'Unsupported file type. Use images (PNG/JPEG/GIF/WebP), PDF, or Office documents.',
+        ),
+      );
+    }
+    cb(null, true);
+  },
 });
 
 const app = express();
@@ -81,12 +105,43 @@ for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
       }),
     );
 }
+
+if (CLIENT_ORIGIN === '*' && isProductionRuntime()) {
+  console.error(
+    'Refusing CLIENT_ORIGIN=* in production. Set CLIENT_ORIGIN to your public app origin(s).',
+  );
+  process.exit(1);
+}
 const corsOrigin =
   CLIENT_ORIGIN === '*'
-    ? true
+    ? false
     : CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
-app.use(cors({ origin: corsOrigin, credentials: true }));
+app.use(
+  cors({
+    origin: corsOrigin.length ? corsOrigin : false,
+    credentials: true,
+  }),
+);
 app.use(express.json({ limit: '1mb' }));
+
+/** Simple sliding-window rate limit for auth-sensitive routes. */
+const rateBuckets = new Map();
+function rateLimit({ key, limit, windowMs }) {
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    rateBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  return bucket.count <= limit;
+}
+function clientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '')
+    .split(',')[0]
+    .trim();
+  return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
+}
 
 async function listUsersForMentions() {
   return await db
@@ -466,6 +521,20 @@ app.get('/api/auth/me', authRequired, (req, res) => {
 
 app.post('/api/auth/forgot-password', async (req, res) => {
   const email = normalizeEmail(req.body?.email);
+  const ip = clientIp(req);
+  if (
+    !rateLimit({ key: `forgot-ip:${ip}`, limit: 8, windowMs: 15 * 60 * 1000 }) ||
+    (email &&
+      !rateLimit({
+        key: `forgot-email:${email}`,
+        limit: 5,
+        windowMs: 15 * 60 * 1000,
+      }))
+  ) {
+    return res.status(429).json({
+      error: 'Too many reset requests. Try again in a few minutes.',
+    });
+  }
   if (!email) {
     return res.status(400).json({ error: 'Email required' });
   }
@@ -564,6 +633,20 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 app.post('/api/auth/reset-password', async (req, res) => {
   const token = String(req.body?.token || '').trim();
   const password = String(req.body?.password || '');
+  const ip = clientIp(req);
+  if (
+    !rateLimit({ key: `reset-ip:${ip}`, limit: 20, windowMs: 15 * 60 * 1000 }) ||
+    (token &&
+      !rateLimit({
+        key: `reset-token:${token}`,
+        limit: 8,
+        windowMs: 15 * 60 * 1000,
+      }))
+  ) {
+    return res.status(429).json({
+      error: 'Too many reset attempts. Try again in a few minutes.',
+    });
+  }
 
   if (!token || !password) {
     return res.status(400).json({ error: 'Token and new password required' });
@@ -1490,8 +1573,9 @@ const avatarUpload = multer({
   }),
   limits: { fileSize: 3 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
-    if (!String(file.mimetype || '').startsWith('image/')) {
-      return cb(new Error('Only image uploads are allowed'));
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(mime)) {
+      return cb(new Error('Only PNG, JPEG, GIF, or WebP photos are allowed'));
     }
     cb(null, true);
   },
@@ -1578,6 +1662,13 @@ app.post(
   },
 );
 
+const SAFE_INLINE_IMAGE_MIME = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]);
+
 function attachmentContentType(att) {
   const mime = String(
     att.mime_type || att.mimeType || att.mimetype || '',
@@ -1596,8 +1687,7 @@ function attachmentContentType(att) {
   if (/\.jpe?g$/.test(name)) return 'image/jpeg';
   if (name.endsWith('.gif')) return 'image/gif';
   if (name.endsWith('.webp')) return 'image/webp';
-  if (name.endsWith('.bmp')) return 'image/bmp';
-  if (name.endsWith('.svg')) return 'image/svg+xml';
+  if (name.endsWith('.pdf')) return 'application/pdf';
   return mime || 'application/octet-stream';
 }
 
@@ -1611,13 +1701,55 @@ function attachmentBytes(content) {
   return Buffer.from(content);
 }
 
+function wantsInlineAttachment(req, contentType) {
+  if (String(req.query?.inline || '') !== '1') return false;
+  return SAFE_INLINE_IMAGE_MIME.has(String(contentType || '').toLowerCase());
+}
+
+async function assertCanAccessDiscussionAttachment(att, viewer) {
+  let postId = Number(att.post_id || att.postId || 0);
+  const replyId = Number(att.reply_id || att.replyId || 0);
+  if (!postId && replyId) {
+    const reply = await db
+      .prepare('SELECT post_id FROM replies WHERE id = ?')
+      .get(replyId);
+    postId = Number(reply?.post_id || 0);
+  }
+  if (!postId) return false;
+  const post = await loadPostRow(postId);
+  if (!post) return false;
+  if (
+    !isPubliclyVisibleApproval(postApprovalStatus(post)) &&
+    !canViewUnapproved(post, viewer)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+async function assertCanAccessArticleAttachment(att, viewer) {
+  const articleId = Number(att.article_id || att.articleId || 0);
+  if (!articleId) return false;
+  const article = await db
+    .prepare('SELECT * FROM articles WHERE id = ?')
+    .get(articleId);
+  if (!article) return false;
+  if (
+    !isPubliclyVisibleApproval(articleApprovalStatus(article)) &&
+    !canViewUnapproved(article, viewer)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 async function sendStoredAttachment(att, req, res) {
   const storedName = att.stored_name || att.storedName || att.storedname;
   const originalName =
     att.original_name || att.originalName || att.originalname || 'download';
   const filePath = path.join(UPLOAD_DIR, storedName);
   const contentType = attachmentContentType(att);
-  const inline = String(req.query?.inline || '') === '1';
+  const inline = wantsInlineAttachment(req, contentType);
   const safeName = String(originalName).replace(/"/g, '');
 
   if (!fs.existsSync(filePath)) {
@@ -1647,6 +1779,9 @@ app.get('/api/attachments/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const att = await db.prepare('SELECT * FROM attachments WHERE id = ?').get(id);
   if (!att) return res.status(404).json({ error: 'Attachment not found' });
+  if (!(await assertCanAccessDiscussionAttachment(att, req.user))) {
+    return res.status(404).json({ error: 'Attachment not found' });
+  }
   return sendStoredAttachment(att, req, res);
 });
 
@@ -1656,6 +1791,9 @@ app.get('/api/article-attachments/:id', authRequired, async (req, res) => {
     .prepare('SELECT * FROM article_attachments WHERE id = ?')
     .get(id);
   if (!att) return res.status(404).json({ error: 'Attachment not found' });
+  if (!(await assertCanAccessArticleAttachment(att, req.user))) {
+    return res.status(404).json({ error: 'Attachment not found' });
+  }
   return sendStoredAttachment(att, req, res);
 });
 
