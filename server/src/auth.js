@@ -1,10 +1,10 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from './db.js';
 
 const WEAK_JWT_SECRETS = new Set([
-  '',
   'dev-insecure-secret',
   'change-me-to-a-long-random-string',
   'secret',
@@ -13,12 +13,21 @@ const WEAK_JWT_SECRETS = new Set([
 
 function resolveJwtSecret() {
   const secret = String(process.env.JWT_SECRET || '').trim();
-  if (!secret || secret.length < 32 || WEAK_JWT_SECRETS.has(secret)) {
-    throw new Error(
-      'JWT_SECRET must be set to a strong random value of at least 32 characters',
-    );
+  if (secret) {
+    if (secret.length < 32 || WEAK_JWT_SECRETS.has(secret)) {
+      throw new Error(
+        'JWT_SECRET must be a strong random value of at least 32 characters',
+      );
+    }
+    return secret;
   }
-  return secret;
+  // No env secret yet (e.g. first publish before App Secrets is set): use a
+  // process-local random secret. Sessions reset on restart until JWT_SECRET is bound.
+  const ephemeral = crypto.randomBytes(48).toString('hex');
+  console.warn(
+    'JWT_SECRET is unset; using an ephemeral in-memory secret for this process only.',
+  );
+  return ephemeral;
 }
 
 const JWT_SECRET = resolveJwtSecret();
