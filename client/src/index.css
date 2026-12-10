@@ -3158,6 +3158,33 @@ button.profile-name-pen:focus-visible {
   height: 100%;
   object-fit: contain;
 }
+/* Same assets on Open/Closed/Mine discussion *row* icons (not Home/Recent) */
+.side-chat-icon.row-icon-asset.row-icon-open-closed,
+.recent-icon.row-icon-asset.row-icon-open-closed {
+  width: 1.85rem;
+  height: 1.45rem;
+  padding: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+.side-chat-icon.row-icon-asset.row-icon-mine,
+.recent-icon.row-icon-asset.row-icon-mine {
+  width: 1.7rem;
+  height: 1.7rem;
+  overflow: visible;
+  background: linear-gradient(160deg, #fff 0%, #FFF8E1 55%, #FFE7A8 100%);
+  box-shadow: inset 0 0 0 1px rgba(246, 201, 69, 0.35);
+}
+.side-chat-icon.row-icon-asset .disc-clay-icon,
+.recent-icon.row-icon-asset .disc-clay-icon {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .mine-empty {
   display: grid;
   justify-items: center;
