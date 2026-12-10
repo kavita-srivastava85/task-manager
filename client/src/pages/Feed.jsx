@@ -6,6 +6,7 @@ import { discussionHeading, formatWhen, snippetText } from '../components';
 import {
   IconBookmark,
   IconChat,
+  IconChatBubbleFill,
   IconCheck,
   IconDraft,
   IconPaperclip,
@@ -54,7 +55,7 @@ function ChatRow({ post, active }) {
         className={`side-chat-link${active ? ' is-active' : ''}`}
       >
         <span className="side-chat-icon" aria-hidden="true">
-          <IconChat size={14} />
+          <IconChatBubbleFill size={14} />
         </span>
         <span className="side-chat-copy">
           <span className="side-chat-title">{discussionHeading(post)}</span>
@@ -488,7 +489,7 @@ export default function Feed() {
       <li key={item.key}>
         <Link to={`/posts/${post.id}`} className="recent-card mine-discussion-row">
           <span className="recent-icon" aria-hidden="true">
-            <IconChat size={16} />
+            <IconChatBubbleFill size={16} />
           </span>
           <span className="recent-body">
             <strong className="mine-row-title">
@@ -583,7 +584,10 @@ export default function Feed() {
           className={`chat-side mobile-panel${mobileTab === 'all' ? ' mobile-show' : ''}`}
         >
           <h2 className="side-heading">
-            <IconChat size={16} /> Open
+            <span className="side-heading-icon" aria-hidden="true">
+              <IconChatBubbleFill size={14} />
+            </span>
+            Open
             <span className="count-badge">{allOpen.length}</span>
           </h2>
           {loading && <p className="muted">Loading…</p>}
@@ -610,7 +614,10 @@ export default function Feed() {
             className={`closed-section${view === 'closed' ? ' is-focused' : ''}`}
           >
             <h2 className="side-heading closed">
-              <IconCheck size={16} /> Closed
+              <span className="side-heading-icon is-closed" aria-hidden="true">
+                <IconCheck size={14} />
+              </span>
+              Closed
               <span className="count-badge soft">{allClosed.length}</span>
             </h2>
             {!loading && (
@@ -640,7 +647,9 @@ export default function Feed() {
             className="start-discussion-btn"
             onClick={() => setShowComposer((v) => !v)}
           >
-            <IconChat size={18} />
+            <span className="start-discussion-icon" aria-hidden="true">
+              <IconChatBubbleFill size={16} />
+            </span>
             <span>Start a Discussion</span>
             <IconPlus size={18} />
           </button>
@@ -730,7 +739,11 @@ export default function Feed() {
                   <li key={post.id}>
                     <Link to={`/posts/${post.id}`} className="recent-card">
                       <span className="recent-icon" aria-hidden="true">
-                        {view === 'saved' ? <IconBookmark size={16} /> : <IconChat size={16} />}
+                        {view === 'saved' ? (
+                          <IconBookmark size={16} />
+                        ) : (
+                          <IconChatBubbleFill size={16} />
+                        )}
                       </span>
                       <span className="recent-body">
                         <strong>{post.title}</strong>

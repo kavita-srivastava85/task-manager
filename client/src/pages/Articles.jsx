@@ -34,13 +34,13 @@ const TRENDING = [
 ];
 
 const CATEGORY_META = [
-  { id: 'All Articles', label: 'All Articles', icon: null },
-  { id: 'Technology', label: 'Technology', icon: IconLaptop },
-  { id: 'Lifestyle', label: 'Lifestyle', icon: IconHeart },
-  { id: 'Learning', label: 'Learning', icon: IconGradCap },
-  { id: 'Career', label: 'Career', icon: IconBriefcase },
-  { id: 'Innovation', label: 'Innovation', icon: IconBulb },
-  { id: 'Other', label: 'Other', icon: IconSpark },
+  { id: 'All Articles', label: 'All Articles', icon: null, tone: null },
+  { id: 'Technology', label: 'Technology', icon: IconLaptop, tone: 'tone-tech' },
+  { id: 'Lifestyle', label: 'Lifestyle', icon: IconHeart, tone: 'tone-life' },
+  { id: 'Learning', label: 'Learning', icon: IconGradCap, tone: 'tone-learn' },
+  { id: 'Career', label: 'Career', icon: IconBriefcase, tone: 'tone-career' },
+  { id: 'Innovation', label: 'Innovation', icon: IconBulb, tone: 'tone-innov' },
+  { id: 'Other', label: 'Other', icon: IconSpark, tone: 'tone-other' },
 ];
 
 const DEFAULT_COVERS = [
@@ -276,7 +276,7 @@ export default function Articles() {
       <section className="home-hero page-hero articles-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title articles-hero-title">
-            <span className="hero-greeting">Article</span>
+            <span className="hero-greeting">Article / Blog</span>
             <span className="articles-hero-headline">
               Share Knowledge, Inspire Others
             </span>
@@ -337,16 +337,21 @@ export default function Articles() {
             {CATEGORY_META.map((cat) => {
               const Icon = cat.icon;
               const active = category === cat.id;
+              const tone = cat.tone ? ` ${cat.tone}` : '';
               return (
                 <button
                   key={cat.id}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  className={`articles-cat-chip${active ? ' active' : ''}`}
+                  className={`articles-cat-chip${tone}${active ? ' active' : ''}`}
                   onClick={() => setCategory(cat.id)}
                 >
-                  {Icon ? <Icon size={14} /> : null}
+                  {Icon ? (
+                    <span className="cat-icon" aria-hidden="true">
+                      <Icon size={13} />
+                    </span>
+                  ) : null}
                   {cat.label}
                 </button>
               );
