@@ -2036,12 +2036,22 @@ const ARTICLE_CATEGORIES = [
 ];
 
 const ARTICLE_COVERS = [
-  '/covers/cover-1.svg',
-  '/covers/cover-2.svg',
-  '/covers/cover-3.svg',
-  '/covers/cover-4.svg',
-  '/covers/cover-5.svg',
+  '/covers/cover-1.png',
+  '/covers/cover-2.png',
+  '/covers/cover-3.png',
+  '/covers/cover-4.png',
+  '/covers/cover-5.png',
 ];
+
+function migrateArticleCoverPath(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return value;
+  // Older rows stored flat SVG cover paths; map them onto the clay PNG set.
+  if (value.endsWith('.svg') && value.startsWith('/covers/cover-')) {
+    return value.replace(/\.svg$/, '.png');
+  }
+  return value;
+}
 
 function normalizeArticleCategory(raw) {
   const value = String(raw || '').trim();
@@ -2049,7 +2059,7 @@ function normalizeArticleCategory(raw) {
 }
 
 function normalizeArticleCover(raw) {
-  const value = String(raw || '').trim();
+  const value = migrateArticleCoverPath(raw);
   return ARTICLE_COVERS.includes(value) ? value : ARTICLE_COVERS[0];
 }
 
@@ -2089,7 +2099,7 @@ async function mapArticle(row, viewerId = null, { includeAttachments = true } = 
     title: row.title,
     body: row.body,
     category: row.category || 'Other',
-    coverImage: row.cover_image || ARTICLE_COVERS[0],
+    coverImage: migrateArticleCoverPath(row.cover_image) || ARTICLE_COVERS[0],
     views: Number(row.views || 0),
     likes: Number(row.likes || 0),
     liked,

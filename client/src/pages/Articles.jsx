@@ -44,11 +44,11 @@ const CATEGORY_META = [
 ];
 
 const DEFAULT_COVERS = [
-  '/covers/cover-1.svg',
-  '/covers/cover-2.svg',
-  '/covers/cover-3.svg',
-  '/covers/cover-4.svg',
-  '/covers/cover-5.svg',
+  '/covers/cover-1.png',
+  '/covers/cover-2.png',
+  '/covers/cover-3.png',
+  '/covers/cover-4.png',
+  '/covers/cover-5.png',
 ];
 
 function formatArticleDate(iso) {
