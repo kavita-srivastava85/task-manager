@@ -2613,17 +2613,18 @@ button.profile-name-pen:focus-visible {
   background: transparent;
 }
 .topbar-nav-pill .nav-link.active {
-  background: var(--purple-gradient);
+  /* Dark teal active pill (reference) */
+  background: var(--primary-dark);
   color: #ffffff !important;
-  box-shadow: var(--card-shadow);
+  box-shadow: 0 4px 12px rgba(11, 79, 72, 0.22);
 }
 .topbar-nav-pill .nav-link:hover {
   background: var(--selected-background);
   text-decoration: none;
 }
 .topbar-nav-pill .nav-link.active:hover {
-  background: var(--purple-gradient);
-  filter: brightness(1.04);
+  background: #0a5c54;
+  filter: none;
 }
 .nav-clay-icon {
   width: 22px;
@@ -2632,6 +2633,12 @@ button.profile-name-pen:focus-visible {
   display: block;
   flex: 0 0 auto;
   filter: drop-shadow(0 1px 1px rgba(11, 79, 72, 0.18));
+}
+.topbar-nav-pill .nav-link.active .nav-clay-icon {
+  /* Keep teal clay icons readable on dark teal pill */
+  filter:
+    brightness(1.35) saturate(0.85)
+    drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
 }
 .nav-sep {
   width: 1px;
@@ -2646,7 +2653,7 @@ button.profile-name-pen:focus-visible {
   color: var(--text-secondary) !important;
 }
 .nav-link.active {
-  background: var(--purple-gradient);
+  background: var(--primary-dark);
   color: #ffffff !important;
 }
 .nav-link:hover {
@@ -2785,12 +2792,29 @@ button.profile-name-pen:focus-visible {
   height: auto;
   display: block;
   object-fit: contain;
+  /* Seamless into banner wash — no framed image plate */
   background: transparent;
   border: 0;
+  outline: 0;
   border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 8px 16px rgba(11, 79, 72, 0.14));
+  /* Soft float only — avoid hard alpha silhouette cards */
+  filter: drop-shadow(0 5px 12px rgba(11, 79, 72, 0.10));
   animation: hero-float 4.5s ease-in-out infinite;
+}
+.overview-hero-art,
+.discussion-hero-art,
+.articles-hero-art {
+  /* Extra-soft shadow so cutouts don't read as framed tiles */
+  filter: drop-shadow(0 3px 8px rgba(11, 79, 72, 0.07));
+}
+.home-hero-visual,
+.page-hero .home-hero-visual {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
 }
 .page-hero .hero-desk-svg,
 .page-hero .page-hero-art,
@@ -3041,8 +3065,10 @@ button.profile-name-pen:focus-visible {
   max-height: 160px;
   object-fit: contain;
   object-position: right center;
-  /* Soft float only — no hard card silhouette */
+  /* Soft float only — no hard card silhouette / image frame */
   filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
+  border: 0;
+  outline: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -3054,6 +3080,8 @@ button.profile-name-pen:focus-visible {
   object-fit: contain;
   object-position: right center;
   filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
+  border: 0;
+  outline: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -3822,48 +3850,31 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   margin-bottom: 0.45rem;
 }
 
-/* —— Articles page (Kavita reference) —— */
+/* —— Articles page (mint/teal banner + Soft Plum eyebrow) —— */
 .articles-hero .articles-hero-art {
-  /* Larger art; cluster centering closes middle gap */
-  width: min(275px, 100%);
-  max-height: 146px;
-}
-.articles-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.22rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(10, 156, 146, 0.12);
-  color: var(--accent-deep);
-  font-size: 0.88rem;
-  font-weight: 700;
-  margin-bottom: 0.3rem;
+  /* Books / notebook / plant — seamless into mint wash */
+  width: min(300px, 100%);
+  max-height: 150px;
+  object-fit: contain;
+  object-position: right center;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(11, 79, 72, 0.08));
 }
 .articles-hero-title {
+  margin: 0 0 0.22rem;
+}
+.articles-hero-headline {
   font-family: var(--display);
-  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--ink);
-  margin: 0 0 0.22rem;
-  position: relative;
-  display: inline-block;
-}
-.articles-hero-title .hero-accent {
-  color: var(--primary);
-}
-.articles-hero-title .hero-spark {
-  position: absolute;
-  right: -1.1rem;
-  top: 0.15rem;
-  width: 0.55rem;
-  height: 0.55rem;
-  background: var(--highlight);
-  border-radius: 2px;
-  transform: rotate(18deg);
-  box-shadow: 0.45rem 0.55rem 0 -0.08rem var(--highlight);
-  animation: spark-twinkle 2.4s ease-in-out infinite;
+  color: var(--primary-dark);
+  line-height: 1.18;
+  display: block;
 }
 @keyframes spark-twinkle {
   0%, 100% { opacity: 0.85; transform: rotate(18deg) scale(1); }

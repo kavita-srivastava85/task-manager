@@ -523,8 +523,8 @@ export default function Feed() {
             className="hero-illustration discussion-hero-art"
             src="/heroes/hero-discussion-desk.png"
             alt=""
-            width={920}
-            height={532}
+            width={1052}
+            height={592}
           />
         </div>
         <div className="feed-search-bar hero-search">
