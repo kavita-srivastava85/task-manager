@@ -723,3 +723,74 @@ export function IconInfoCircle({ size = 15 }) {
     </svg>
   );
 }
+
+/** Multi-hue closed check — coral ring + gold check (Home stats / Quick Links) */
+export function IconCheckColor({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#F97316" opacity="0.18" />
+      <circle cx="12" cy="12" r="9" stroke="#EA580C" strokeWidth="1.5" />
+      <path
+        d="m7.2 12.2 3.2 3.2 6.4-7"
+        stroke="#F6C945"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Multi-hue user — Soft Plum fill + gold accent */
+export function IconUserColor({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#79558C" />
+      <circle cx="12" cy="9" r="3.1" fill="#F6C945" />
+      <path
+        d="M6.2 18.2c1.1-2.6 3.2-3.9 5.8-3.9s4.7 1.3 5.8 3.9"
+        stroke="#F8F5FF"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Multi-hue reply — teal disc + gold arrow */
+export function IconReplyColor({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#0A9C92" />
+      <path
+        d="M10.4 14.6 7 11.2l3.4-3.4"
+        stroke="#F6C945"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 11.2h7a3.6 3.6 0 0 1 3.6 3.6V16"
+        stroke="#F8F5FF"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Multi-hue bookmark — coral fill + cream page mark */
+export function IconBookmarkColor({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M7 3.5h10A1.5 1.5 0 0 1 18.5 5v15.2l-6.5-4.2L5.5 20.2V5A1.5 1.5 0 0 1 7 3.5Z"
+        fill="#E11D48"
+        stroke="#F6C945"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M9.2 8h5.6" stroke="#F8F5FF" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
