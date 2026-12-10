@@ -24,12 +24,15 @@ const DISC_ICON = {
   bookmark: '/icons/discussion/bookmark-blue.png',
   bubblesDecor: '/icons/discussion/bubbles-decor.png',
   /**
-   * Open/Closed list rows + headings: turquoise message-box.
-   * Mine list rows + heading: yellow bubble.
+   * Open/Closed/Mine *row* icons (PR #75): turquoise message-box + yellow bubble.
    * (Home Open / center Recent keep bubbleTeal.)
    */
-  headingOpenClosed: '/icons/discussion/heading-open-closed.png',
-  headingMine: '/icons/discussion/heading-mine-yellow.png',
+  rowOpenClosed: '/icons/discussion/heading-open-closed.png',
+  rowMine: '/icons/discussion/heading-mine-yellow.png',
+  /** Discussions page section headings only (v3 user screenshots). */
+  headingOpen: '/icons/discussion/heading-open-v3.png',
+  headingClosed: '/icons/discussion/heading-closed-v3.png',
+  headingMine: '/icons/discussion/heading-mine-person-v3.png',
 };
 
 /** Colourful 3D clay icons for the Discussions page only. */
@@ -82,7 +85,7 @@ function ChatRow({ post, active }) {
           className="side-chat-icon tone-mint row-icon-asset row-icon-open-closed"
           aria-hidden="true"
         >
-          <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={14} />
+          <DiscClayIcon src={DISC_ICON.rowOpenClosed} size={14} />
         </span>
         <span className="side-chat-copy">
           <span className="side-chat-title">{discussionHeading(post)}</span>
@@ -482,7 +485,7 @@ export default function Feed() {
               className="recent-icon tone-yellow row-icon-asset row-icon-mine"
               aria-hidden="true"
             >
-              <DiscClayIcon src={DISC_ICON.headingMine} size={16} />
+              <DiscClayIcon src={DISC_ICON.rowMine} size={16} />
             </span>
             <span className="recent-body">
               <strong className="mine-row-title">
@@ -529,7 +532,7 @@ export default function Feed() {
             className="recent-icon tone-yellow row-icon-asset row-icon-mine"
             aria-hidden="true"
           >
-            <DiscClayIcon src={DISC_ICON.headingMine} size={16} />
+            <DiscClayIcon src={DISC_ICON.rowMine} size={16} />
           </span>
           <span className="recent-body">
             <strong className="mine-row-title">
@@ -625,7 +628,7 @@ export default function Feed() {
         >
           <h2 className="side-heading">
             <span className="side-heading-icon tone-mint heading-icon-asset" aria-hidden="true">
-              <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={18} />
+              <DiscClayIcon src={DISC_ICON.headingOpen} size={18} />
             </span>
             Open
             <span className="count-badge">{allOpen.length}</span>
@@ -655,7 +658,7 @@ export default function Feed() {
           >
             <h2 className="side-heading closed">
               <span className="side-heading-icon tone-mint heading-icon-asset" aria-hidden="true">
-                <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={18} />
+                <DiscClayIcon src={DISC_ICON.headingClosed} size={18} />
               </span>
               Closed
               <span className="count-badge soft">{allClosed.length}</span>
@@ -792,7 +795,7 @@ export default function Feed() {
                   const iconSrc = view === 'saved'
                     ? DISC_ICON.bookmark
                     : isOpenClosedFilter
-                      ? DISC_ICON.headingOpenClosed
+                      ? DISC_ICON.rowOpenClosed
                       : DISC_ICON.bubbleTeal;
                   const iconClass = view === 'saved'
                     ? 'tone-blue'
@@ -836,7 +839,7 @@ export default function Feed() {
           className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${isMineView ? ' is-focused' : ''}`}
         >
           <h2 className="side-heading mine-heading">
-            <span className="mine-heading-icon tone-yellow heading-icon-asset" aria-hidden="true">
+            <span className="mine-heading-icon heading-icon-asset" aria-hidden="true">
               <DiscClayIcon src={DISC_ICON.headingMine} size={18} />
             </span>
             Mine
@@ -860,7 +863,7 @@ export default function Feed() {
                             className="side-chat-icon mine tone-yellow row-icon-asset row-icon-mine"
                             aria-hidden="true"
                           >
-                            <DiscClayIcon src={DISC_ICON.headingMine} size={14} />
+                            <DiscClayIcon src={DISC_ICON.rowMine} size={14} />
                           </span>
                           <span className="side-chat-copy">
                             <span className="side-chat-title mine-row-title">
@@ -883,7 +886,7 @@ export default function Feed() {
                           className="side-chat-icon mine tone-yellow row-icon-asset row-icon-mine"
                           aria-hidden="true"
                         >
-                          <DiscClayIcon src={DISC_ICON.headingMine} size={14} />
+                          <DiscClayIcon src={DISC_ICON.rowMine} size={14} />
                         </span>
                         <span className="side-chat-copy">
                           <span className="side-chat-title mine-row-title">
