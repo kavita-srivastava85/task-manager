@@ -1332,17 +1332,21 @@ textarea { resize: vertical; }
   max-width: 1.15rem;
   max-height: 1.15rem;
 }
-/* Open / Recent message-bubble PNG: slightly larger so glow + sparks stay legible */
-.overview-open-recent .recent-icon .disc-clay-icon,
-.home-layout .center-recent-list .recent-icon.tone-mint .disc-clay-icon {
-  max-width: 1.35rem;
-  max-height: 1.35rem;
-}
-.overview-open-recent .recent-icon.tone-mint,
-.home-layout .center-recent-list .recent-icon.tone-mint {
-  background: linear-gradient(160deg, #fff 0%, #E8F6F4 55%, #D0F0EC 100%);
-  box-shadow: inset 0 0 0 1px rgba(10, 156, 146, 0.18);
+/* Exact user message-bubble: fill the chip so glow + sparks are not clipped */
+.recent-icon.message-bubble-chip {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(10, 156, 146, 0.16);
   overflow: visible;
+}
+.recent-icon.message-bubble-chip .disc-clay-icon.message-bubble-icon,
+.recent-icon.message-bubble-chip .message-bubble-icon {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .side-chat-icon.tone-mint,
 .side-heading-icon.tone-mint,
