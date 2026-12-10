@@ -154,7 +154,7 @@ export function BlogScene({ className = '' }) {
   );
 }
 
-/** Trophy hero for Rewards — mint/teal cup with chrome-yellow accent. */
+/** Trophy hero for Rewards — chrome-yellow cup with teal/mint accents. */
 export function TrophyScene({ className = '' }) {
   return (
     <svg
@@ -168,40 +168,51 @@ export function TrophyScene({ className = '' }) {
     >
       <ellipse cx="100" cy="138" rx="62" ry="12" fill="#D0F0EC" opacity="0.55" />
       <ellipse cx="138" cy="36" rx="40" ry="28" fill="#E0F2F1" opacity="0.75" />
+      {/* ribbon accent */}
+      <path
+        d="M48 98c18-10 36-8 52-2 16-6 34-8 52 2l-8 14c-14-6-28-4-40 2-12-6-26-8-40-2l-16-14Z"
+        fill="#40C4B4"
+        opacity="0.85"
+      />
       {/* cup */}
       <path
         d="M62 28h76c2 28 0 48-14 64H76C62 76 60 56 62 28Z"
         fill="url(#trophyCup)"
-        stroke="#0B4F48"
+        stroke="#C9A02E"
         strokeWidth="1.6"
       />
-      <path d="M70 34h60" stroke="#F6C945" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      <path d="M70 34h60" stroke="#FFF3C4" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      {/* teal star accent on cup */}
+      <path
+        d="M100 48l4.2 8.4 9.3 1.4-6.7 6.5 1.6 9.2L100 69.2l-8.4 4.3 1.6-9.2-6.7-6.5 9.3-1.4L100 48Z"
+        fill="#0A9C92"
+      />
       {/* handles */}
       <path
         d="M62 40c-16 2-22 18-14 30 6 10 16 12 22 10"
-        stroke="#40C4B4"
+        stroke="#E8B83A"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M138 40c16 2 22 18 14 30-6 10-16 12-22 10"
-        stroke="#40C4B4"
+        stroke="#E8B83A"
         strokeWidth="4"
         strokeLinecap="round"
         fill="none"
       />
       {/* stem + base */}
-      <rect x="92" y="92" width="16" height="18" rx="4" fill="#0A9C92" />
-      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#0B4F48" />
-      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#40C4B4" />
+      <rect x="92" y="92" width="16" height="18" rx="4" fill="#E8B83A" />
+      <path d="M74 122h52c2 8-6 14-26 14s-28-6-26-14Z" fill="#C9A02E" />
+      <path d="M80 118h40c1 5-4 8-20 8s-21-3-20-8Z" fill="#F6C945" />
       {/* spark */}
       <path d="M148 22l4 8 8 2-7 5 2 8-7-4-7 4 2-8-7-5 8-2 4-8Z" fill="#F6C945" />
       <defs>
         <linearGradient id="trophyCup" x1="62" y1="28" x2="138" y2="92" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#5EEAD4" />
-          <stop offset="0.55" stopColor="#40C4B4" />
-          <stop offset="1" stopColor="#0A9C92" />
+          <stop stopColor="#FFE08A" />
+          <stop offset="0.45" stopColor="#F6C945" />
+          <stop offset="1" stopColor="#E0A82E" />
         </linearGradient>
       </defs>
     </svg>
