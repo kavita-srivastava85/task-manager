@@ -47,7 +47,7 @@ First-time setup (only if the service does not exist yet):
 Notes:
 - Code on GitHub `main` is what Render builds.
 - Free Render apps may sleep when idle; first open can take ~30–60 seconds.
-- `JWT_SECRET` must be a strong random value (≥32 characters). Render generates one via `render.yaml`.
+- Prefer a strong `JWT_SECRET` (≥32 characters; Render can generate via `render.yaml`). If unset/weak, the app boots with an ephemeral in-memory secret (sessions reset on restart). Do not set `CLIENT_ORIGIN=*`; use the public HTTPS URL.
 - First-boot account seeding is **opt-in via env only** (`DEFAULT_USER_PASSWORD` + `SEED_ACCOUNTS_JSON`). No passwords or mailboxes are hardcoded. Otherwise use the in-app **admin signup** on an empty database, then create employees from **Employees**.
 
 ### First login (empty database)

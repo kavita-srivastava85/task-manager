@@ -11,23 +11,29 @@ const WEAK_JWT_SECRETS = new Set([
   'jwt-secret',
 ]);
 
-function resolveJwtSecret() {
-  const secret = String(process.env.JWT_SECRET || '').trim();
-  if (secret) {
-    if (secret.length < 32 || WEAK_JWT_SECRETS.has(secret)) {
-      throw new Error(
-        'JWT_SECRET must be a strong random value of at least 32 characters',
-      );
-    }
-    return secret;
-  }
-  // No env secret yet (e.g. first publish before App Secrets is set): use a
-  // process-local random secret. Sessions reset on restart until JWT_SECRET is bound.
+function makeEphemeralJwtSecret(reason) {
+  // Process-local random secret. Sessions reset on restart until a strong
+  // JWT_SECRET is bound in the environment.
   const ephemeral = crypto.randomBytes(48).toString('hex');
   console.warn(
-    'JWT_SECRET is unset; using an ephemeral in-memory secret for this process only.',
+    `${reason} Using an ephemeral in-memory JWT secret for this process only. Set JWT_SECRET to a strong random value (≥32 characters) for stable sessions across restarts.`,
   );
   return ephemeral;
+}
+
+function resolveJwtSecret() {
+  const secret = String(process.env.JWT_SECRET || '').trim();
+  if (!secret) {
+    return makeEphemeralJwtSecret('JWT_SECRET is unset.');
+  }
+  if (secret.length < 32 || WEAK_JWT_SECRETS.has(secret)) {
+    // Do not crash boot (e.g. Render with a short/placeholder secret). Strong
+    // secrets still win when set correctly.
+    return makeEphemeralJwtSecret(
+      'JWT_SECRET is missing, too short, or a known weak placeholder.',
+    );
+  }
+  return secret;
 }
 
 const JWT_SECRET = resolveJwtSecret();
