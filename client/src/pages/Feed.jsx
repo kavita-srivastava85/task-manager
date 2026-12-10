@@ -18,17 +18,16 @@ const RECENT_PREVIEW = 4;
 const MINE_PREVIEW = 3;
 
 const DISC_ICON = {
-  /** Exact user reference bubble for Open/Recent message rows (cache-busted filename). */
+  /** Exact user reference bubble for Home Open + Discussions Recent rows. */
   bubbleTeal: '/icons/discussion/message-bubble-v2.png',
-  bubbleLavender: '/icons/discussion/bubble-lavender.png',
   play: '/icons/discussion/play-yellow.png',
-  people: '/icons/discussion/people-lavender.png',
   bookmark: '/icons/discussion/bookmark-blue.png',
-  check: '/icons/discussion/check-lavender.png',
-  heart: '/icons/discussion/heart-pink.png',
-  docYellow: '/icons/discussion/doc-yellow.png',
   bubblesDecor: '/icons/discussion/bubbles-decor.png',
-  /** Discussions page section headings only (not Home/Recent row icons). */
+  /**
+   * Open/Closed list rows + headings: turquoise message-box.
+   * Mine list rows + heading: yellow bubble.
+   * (Home Open / center Recent keep bubbleTeal.)
+   */
   headingOpenClosed: '/icons/discussion/heading-open-closed.png',
   headingMine: '/icons/discussion/heading-mine-yellow.png',
 };
@@ -45,14 +44,6 @@ function DiscClayIcon({ src, size = 16, className = '' }) {
       draggable={false}
     />
   );
-}
-
-function minePublishedIcon(index = 0) {
-  return index % 2 === 0 ? DISC_ICON.heart : DISC_ICON.bubbleLavender;
-}
-
-function minePublishedTone(index = 0) {
-  return index % 2 === 0 ? 'tone-pink' : 'tone-lavender';
 }
 
 const FILTER_VIEWS = new Set([
@@ -87,8 +78,11 @@ function ChatRow({ post, active }) {
         to={`/posts/${post.id}`}
         className={`side-chat-link${active ? ' is-active' : ''}`}
       >
-        <span className="side-chat-icon tone-mint" aria-hidden="true">
-          <DiscClayIcon src={DISC_ICON.bubbleTeal} size={14} />
+        <span
+          className="side-chat-icon tone-mint row-icon-asset row-icon-open-closed"
+          aria-hidden="true"
+        >
+          <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={14} />
         </span>
         <span className="side-chat-copy">
           <span className="side-chat-title">{discussionHeading(post)}</span>
@@ -478,14 +472,17 @@ export default function Feed() {
     setMobileTab('recent');
   }
 
-  function renderMineRow(item, index = 0) {
+  function renderMineRow(item) {
     if (item.kind === 'drafted') {
       const draft = item.draft;
       return (
         <li key={item.key} className="draft-card mine-discussion-row">
           <div className="draft-card-main">
-            <span className="recent-icon tone-yellow" aria-hidden="true">
-              <DiscClayIcon src={DISC_ICON.docYellow} size={16} />
+            <span
+              className="recent-icon tone-yellow row-icon-asset row-icon-mine"
+              aria-hidden="true"
+            >
+              <DiscClayIcon src={DISC_ICON.headingMine} size={16} />
             </span>
             <span className="recent-body">
               <strong className="mine-row-title">
@@ -528,8 +525,11 @@ export default function Feed() {
     return (
       <li key={item.key}>
         <Link to={`/posts/${post.id}`} className="recent-card mine-discussion-row">
-          <span className={`recent-icon ${minePublishedTone(index)}`} aria-hidden="true">
-            <DiscClayIcon src={minePublishedIcon(index)} size={16} />
+          <span
+            className="recent-icon tone-yellow row-icon-asset row-icon-mine"
+            aria-hidden="true"
+          >
+            <DiscClayIcon src={DISC_ICON.headingMine} size={16} />
           </span>
           <span className="recent-body">
             <strong className="mine-row-title">
@@ -771,7 +771,7 @@ export default function Feed() {
                 <p className="muted">Nothing here yet. Start a discussion or save a draft.</p>
               )}
               {!loading &&
-                mineFilterItems.map((item, index) => renderMineRow(item, index))}
+                mineFilterItems.map((item) => renderMineRow(item))}
             </ul>
           ) : (
             <>
@@ -786,33 +786,46 @@ export default function Feed() {
                 </p>
               )}
               <ul className={`center-recent-list${filterView ? ' activity-filter-list' : ''}`}>
-                {centerList.map((post) => (
-                  <li key={post.id}>
-                    <Link to={`/posts/${post.id}`} className="recent-card">
-                      <span
-                        className={`recent-icon ${
-                          view === 'saved' ? 'tone-blue' : 'tone-mint message-bubble-chip'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        <DiscClayIcon
-                          src={view === 'saved' ? DISC_ICON.bookmark : DISC_ICON.bubbleTeal}
-                          size={view === 'saved' ? 16 : 32}
-                          className={view === 'saved' ? '' : 'message-bubble-icon'}
-                        />
-                      </span>
-                      <span className="recent-body">
-                        <strong>{post.title}</strong>
-                        <span className="muted">
-                          {post.author.displayName} ·{' '}
-                          {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
-                          {formatWhen(post.updatedAt || post.createdAt)}
+                {centerList.map((post) => {
+                  const isOpenClosedFilter =
+                    view === 'open' || view === 'closed';
+                  const iconSrc = view === 'saved'
+                    ? DISC_ICON.bookmark
+                    : isOpenClosedFilter
+                      ? DISC_ICON.headingOpenClosed
+                      : DISC_ICON.bubbleTeal;
+                  const iconClass = view === 'saved'
+                    ? 'tone-blue'
+                    : isOpenClosedFilter
+                      ? 'tone-mint row-icon-asset row-icon-open-closed'
+                      : 'tone-mint message-bubble-chip';
+                  return (
+                    <li key={post.id}>
+                      <Link to={`/posts/${post.id}`} className="recent-card">
+                        <span className={`recent-icon ${iconClass}`} aria-hidden="true">
+                          <DiscClayIcon
+                            src={iconSrc}
+                            size={view === 'saved' || isOpenClosedFilter ? 16 : 32}
+                            className={
+                              view === 'saved' || isOpenClosedFilter
+                                ? ''
+                                : 'message-bubble-icon'
+                            }
+                          />
                         </span>
-                        <span className="snippet">{snippetText(post.body)}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                        <span className="recent-body">
+                          <strong>{post.title}</strong>
+                          <span className="muted">
+                            {post.author.displayName} ·{' '}
+                            {(post.status || 'open') === 'closed' ? 'Closed' : 'Open'} ·{' '}
+                            {formatWhen(post.updatedAt || post.createdAt)}
+                          </span>
+                          <span className="snippet">{snippetText(post.body)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
@@ -837,14 +850,17 @@ export default function Feed() {
             <>
               <ul className={`side-chat-list mine-chat-list${mineExpanded ? ' expanded' : ''}`}>
                 {(mineExpanded ? mineItems : mineItems.slice(0, MINE_PREVIEW)).map(
-                  (item, index) => {
+                  (item) => {
                   if (item.kind === 'drafted') {
                     const draft = item.draft;
                     return (
                       <li key={item.key}>
                         <div className="side-chat-link mine-chat-link mine-draft-side">
-                          <span className="side-chat-icon mine tone-yellow" aria-hidden="true">
-                            <DiscClayIcon src={DISC_ICON.docYellow} size={14} />
+                          <span
+                            className="side-chat-icon mine tone-yellow row-icon-asset row-icon-mine"
+                            aria-hidden="true"
+                          >
+                            <DiscClayIcon src={DISC_ICON.headingMine} size={14} />
                           </span>
                           <span className="side-chat-copy">
                             <span className="side-chat-title mine-row-title">
@@ -864,10 +880,10 @@ export default function Feed() {
                     <li key={item.key}>
                       <Link to={`/posts/${post.id}`} className="side-chat-link mine-chat-link">
                         <span
-                          className={`side-chat-icon mine ${minePublishedTone(index)}`}
+                          className="side-chat-icon mine tone-yellow row-icon-asset row-icon-mine"
                           aria-hidden="true"
                         >
-                          <DiscClayIcon src={minePublishedIcon(index)} size={14} />
+                          <DiscClayIcon src={DISC_ICON.headingMine} size={14} />
                         </span>
                         <span className="side-chat-copy">
                           <span className="side-chat-title mine-row-title">
