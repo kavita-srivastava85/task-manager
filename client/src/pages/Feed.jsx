@@ -507,24 +507,23 @@ export default function Feed() {
 
   return (
     <div className="home-layout">
-      <section className="home-hero">
+      <section className="home-hero discussion-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title">
-            <span className="hero-greeting">Welcome Back,</span>
-            <span className="hero-name">{user?.displayName || 'there'}!</span>
+            <span className="hero-name">Welcome to Discussions</span>
           </h1>
           <p className="muted hero-sub hero-sub-with-spark">
             <span className="hero-line-spark" aria-hidden="true" />
-            Let&apos;s start exploring discussions, share ideas and grow together.
+            Share ideas, ask questions, and discuss what matters with your team.
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
           <img
-            className="hero-illustration"
-            src="/heroes/hero-home-chat-workspace.png"
+            className="hero-illustration discussion-hero-art"
+            src="/heroes/hero-home-welcome-desk.png"
             alt=""
-            width={512}
-            height={341}
+            width={514}
+            height={434}
           />
         </div>
         <div className="feed-search-bar hero-search">
