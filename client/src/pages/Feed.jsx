@@ -18,7 +18,8 @@ const RECENT_PREVIEW = 4;
 const MINE_PREVIEW = 3;
 
 const DISC_ICON = {
-  bubbleTeal: '/icons/discussion/message-bubble.png',
+  /** Exact user reference bubble for Open/Recent message rows (cache-busted filename). */
+  bubbleTeal: '/icons/discussion/message-bubble-v2.png',
   bubbleLavender: '/icons/discussion/bubble-lavender.png',
   play: '/icons/discussion/play-yellow.png',
   people: '/icons/discussion/people-lavender.png',
@@ -786,12 +787,15 @@ export default function Feed() {
                   <li key={post.id}>
                     <Link to={`/posts/${post.id}`} className="recent-card">
                       <span
-                        className={`recent-icon ${view === 'saved' ? 'tone-blue' : 'tone-mint'}`}
+                        className={`recent-icon ${
+                          view === 'saved' ? 'tone-blue' : 'tone-mint message-bubble-chip'
+                        }`}
                         aria-hidden="true"
                       >
                         <DiscClayIcon
                           src={view === 'saved' ? DISC_ICON.bookmark : DISC_ICON.bubbleTeal}
-                          size={16}
+                          size={view === 'saved' ? 16 : 32}
+                          className={view === 'saved' ? '' : 'message-bubble-icon'}
                         />
                       </span>
                       <span className="recent-body">

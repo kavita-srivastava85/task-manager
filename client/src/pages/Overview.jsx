@@ -370,13 +370,13 @@ export default function Overview() {
             {recent.map((post) => (
               <li key={post.id}>
                 <Link to={`/posts/${post.id}`} className="recent-card">
-                  <span className="recent-icon tone-mint" aria-hidden="true">
+                  <span className="recent-icon tone-mint message-bubble-chip" aria-hidden="true">
                     <img
-                      className="disc-clay-icon"
-                      src="/icons/discussion/message-bubble.png"
+                      className="disc-clay-icon message-bubble-icon"
+                      src="/icons/discussion/message-bubble-v2.png"
                       alt=""
-                      width={16}
-                      height={16}
+                      width={32}
+                      height={32}
                       draggable={false}
                     />
                   </span>
