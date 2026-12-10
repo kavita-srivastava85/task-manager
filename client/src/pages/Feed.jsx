@@ -18,7 +18,7 @@ const RECENT_PREVIEW = 4;
 const MINE_PREVIEW = 3;
 
 const DISC_ICON = {
-  bubbleTeal: '/icons/discussion/bubble-teal-sparks.png',
+  bubbleTeal: '/icons/discussion/message-bubble.png',
   bubbleLavender: '/icons/discussion/bubble-lavender.png',
   play: '/icons/discussion/play-yellow.png',
   people: '/icons/discussion/people-lavender.png',
