@@ -8,17 +8,18 @@ import {
   IconArrowRight,
   IconAt,
   IconBolt,
-  IconBookmark,
+  IconBookmarkColor,
   IconChat,
-  IconCheck,
+  IconChatBubbleFill,
+  IconCheckColor,
   IconChevronRight,
   IconHeart,
   IconHeartFilled,
   IconMessageBox,
   IconPlus,
-  IconReply,
+  IconReplyColor,
   IconStarGold,
-  IconUser,
+  IconUserColor,
 } from '../icons';
 
 function QuickLink({ to, icon, label, count, tone = 'chat' }) {
@@ -281,10 +282,10 @@ export default function Overview() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration overview-hero-art"
-            src="/heroes/hero-home-desk.png"
+            src="/heroes/hero-home-welcome-desk.png"
             alt=""
-            width={400}
-            height={400}
+            width={514}
+            height={434}
           />
         </div>
       </section>
@@ -292,7 +293,7 @@ export default function Overview() {
       <div className="overview-stats-row">
         <Link to="/discussions?view=open" className="stat-card open">
           <span className="stat-icon" aria-hidden="true">
-            <IconChat size={18} />
+            <IconChatBubbleFill size={18} />
           </span>
           <span className="stat-copy">
             <span className="stat-label">Open Discussions</span>
@@ -301,7 +302,7 @@ export default function Overview() {
         </Link>
         <Link to="/discussions?view=closed" className="stat-card closed">
           <span className="stat-icon" aria-hidden="true">
-            <IconCheck size={18} />
+            <IconCheckColor size={18} />
           </span>
           <span className="stat-copy">
             <span className="stat-label">Closed Discussions</span>
@@ -323,28 +324,28 @@ export default function Overview() {
           <ul className="quick-links">
             <QuickLink
               to="/discussions?view=open"
-              icon={<IconChat size={16} />}
+              icon={<IconChatBubbleFill size={16} />}
               label="Open Discussions"
               count={stats.openCount}
               tone="open"
             />
             <QuickLink
               to="/discussions?view=mine"
-              icon={<IconUser size={16} />}
+              icon={<IconUserColor size={16} />}
               label="My Discussions"
               count={stats.mineCount}
               tone="mine"
             />
             <QuickLink
               to="/discussions?view=replied"
-              icon={<IconReply size={16} />}
+              icon={<IconReplyColor size={16} />}
               label="My Replies"
               count={stats.repliedCount}
               tone="replies"
             />
             <QuickLink
               to="/discussions?view=saved"
-              icon={<IconBookmark size={16} />}
+              icon={<IconBookmarkColor size={16} />}
               label="Saved Discussions"
               count={stats.savedCount}
               tone="saved"
