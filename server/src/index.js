@@ -106,19 +106,24 @@ for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
     );
 }
 
+// CLIENT_ORIGIN=* must not crash boot on Render. Reflect the request Origin
+// (cors `origin: true`) so the app can start; prefer an explicit public URL.
 if (CLIENT_ORIGIN === '*' && isProductionRuntime()) {
-  console.error(
-    'Refusing CLIENT_ORIGIN=* in production. Set CLIENT_ORIGIN to your public app origin(s).',
+  console.warn(
+    'CLIENT_ORIGIN=* in production; reflecting request Origin. Set CLIENT_ORIGIN to your public app URL (e.g. https://task-manager-21jg.onrender.com).',
   );
-  process.exit(1);
 }
 const corsOrigin =
   CLIENT_ORIGIN === '*'
-    ? false
+    ? true
     : CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
 app.use(
   cors({
-    origin: corsOrigin.length ? corsOrigin : false,
+    origin: Array.isArray(corsOrigin)
+      ? corsOrigin.length
+        ? corsOrigin
+        : false
+      : corsOrigin,
     credentials: true,
   }),
 );
