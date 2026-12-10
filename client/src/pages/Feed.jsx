@@ -28,6 +28,9 @@ const DISC_ICON = {
   heart: '/icons/discussion/heart-pink.png',
   docYellow: '/icons/discussion/doc-yellow.png',
   bubblesDecor: '/icons/discussion/bubbles-decor.png',
+  /** Discussions page section headings only (not Home/Recent row icons). */
+  headingOpenClosed: '/icons/discussion/heading-open-closed.png',
+  headingMine: '/icons/discussion/heading-mine-yellow.png',
 };
 
 /** Colourful 3D clay icons for the Discussions page only. */
@@ -621,8 +624,8 @@ export default function Feed() {
           className={`chat-side mobile-panel${mobileTab === 'all' ? ' mobile-show' : ''}`}
         >
           <h2 className="side-heading">
-            <span className="side-heading-icon tone-mint" aria-hidden="true">
-              <DiscClayIcon src={DISC_ICON.bubbleTeal} size={14} />
+            <span className="side-heading-icon tone-mint heading-icon-asset" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={18} />
             </span>
             Open
             <span className="count-badge">{allOpen.length}</span>
@@ -651,8 +654,8 @@ export default function Feed() {
             className={`closed-section${view === 'closed' ? ' is-focused' : ''}`}
           >
             <h2 className="side-heading closed">
-              <span className="side-heading-icon is-closed tone-lavender" aria-hidden="true">
-                <DiscClayIcon src={DISC_ICON.check} size={14} />
+              <span className="side-heading-icon tone-mint heading-icon-asset" aria-hidden="true">
+                <DiscClayIcon src={DISC_ICON.headingOpenClosed} size={18} />
               </span>
               Closed
               <span className="count-badge soft">{allClosed.length}</span>
@@ -820,8 +823,8 @@ export default function Feed() {
           className={`chat-side chat-side-right mobile-panel${mobileTab === 'mine' ? ' mobile-show' : ''}${isMineView ? ' is-focused' : ''}`}
         >
           <h2 className="side-heading mine-heading">
-            <span className="mine-heading-icon outline tone-lavender" aria-hidden="true">
-              <DiscClayIcon src={DISC_ICON.people} size={15} />
+            <span className="mine-heading-icon tone-yellow heading-icon-asset" aria-hidden="true">
+              <DiscClayIcon src={DISC_ICON.headingMine} size={18} />
             </span>
             Mine
             <span className="count-badge soft">{mineItems.length}</span>
