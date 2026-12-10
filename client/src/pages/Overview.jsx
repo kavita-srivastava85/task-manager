@@ -284,8 +284,8 @@ export default function Overview() {
             className="hero-illustration overview-hero-art"
             src="/heroes/hero-home-welcome-desk.png"
             alt=""
-            width={514}
-            height={434}
+            width={982}
+            height={655}
           />
         </div>
       </section>
