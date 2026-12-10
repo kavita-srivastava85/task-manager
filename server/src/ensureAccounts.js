@@ -1,70 +1,74 @@
 import db from './db.js';
 import { hashPassword } from './auth.js';
 
-/** Shared login password for first-boot seed only (override with DEFAULT_USER_PASSWORD). */
-const sharedPassword = process.env.DEFAULT_USER_PASSWORD || 'Laptop@123';
-
 /**
- * Seed known accounts only on an empty database.
- * A fresh SQLite file (Render's temporary disk) and a new Postgres database both qualify.
- * Does not recreate accounts the admin deleted, and does not overwrite passwords.
+ * Optional first-boot seed. Never embeds passwords or real mailboxes in code.
+ *
+ * Enable only when both env vars are set on an empty users table:
+ *   DEFAULT_USER_PASSWORD  — shared password for seeded rows (min 12 chars)
+ *   SEED_ACCOUNTS_JSON     — JSON array of { email, displayName, role }
+ *
+ * Example:
+ *   SEED_ACCOUNTS_JSON='[{"email":"admin@example.com","displayName":"Admin","role":"admin"}]'
+ *
+ * If unset, the empty database stays empty and the first admin uses /api/auth/admin/signup.
  */
-const accounts = [
-  {
-    email: 'kavi.urpal@gmail.com',
-    displayName: 'Kavita',
-    role: 'admin',
-  },
-  {
-    email: 'kavita.srivastava85@gmail.com',
-    displayName: 'Swara Srivastava',
-    role: 'employee',
-  },
-  {
-    email: 'anshu@gmail.com',
-    displayName: 'Anshu Srivastava',
-    role: 'employee',
-  },
-  {
-    email: 'admin@invoquesttechnologies.com',
-    displayName: 'Durgesh Srivastava',
-    role: 'employee',
-  },
-  {
-    email: 'rutuja_patil@invoquesttechnologies.com',
-    displayName: 'Rutuja Patil',
-    role: 'employee',
-  },
-  {
-    email: 'aarushi_goel@invoquesttechnologies.com',
-    displayName: 'Aarushi Goel',
-    role: 'employee',
-  },
-  {
-    email: 'ankit_agrawal@invoquesttechnologies.com',
-    displayName: 'Ankit Agrawal',
-    role: 'employee',
-  },
-];
+
+function parseSeedAccounts(raw) {
+  try {
+    const parsed = JSON.parse(String(raw || ''));
+    if (!Array.isArray(parsed)) return null;
+    return parsed
+      .map((row) => ({
+        email: String(row?.email || '')
+          .trim()
+          .toLowerCase(),
+        displayName: String(row?.displayName || row?.display_name || '')
+          .trim(),
+        role: String(row?.role || 'employee').trim().toLowerCase(),
+      }))
+      .filter((row) => row.email && row.displayName);
+  } catch {
+    return null;
+  }
+}
 
 const userCount = (await db.prepare(`SELECT COUNT(*) AS c FROM users`).get()).c;
 if (userCount > 0) {
   console.log('Accounts already present; skipping first-boot seed.');
 } else {
-  const passwordHash = hashPassword(sharedPassword);
-  const insert = db.prepare(
-    `INSERT INTO users (email, password_hash, role, display_name)
-     VALUES (?, ?, ?, ?)`,
-  );
+  const sharedPassword = String(process.env.DEFAULT_USER_PASSWORD || '');
+  const accounts = parseSeedAccounts(process.env.SEED_ACCOUNTS_JSON);
 
-  await db.transaction(async () => {
-    for (const account of accounts) {
-      const email = account.email.trim().toLowerCase();
-      await insert.run(email, passwordHash, account.role, account.displayName);
-    }
-  })();
+  if (!sharedPassword || !accounts?.length) {
+    console.log(
+      'Empty database: no seed env configured. Use admin signup or set DEFAULT_USER_PASSWORD + SEED_ACCOUNTS_JSON.',
+    );
+  } else if (sharedPassword.length < 12) {
+    console.error(
+      'Refusing first-boot seed: DEFAULT_USER_PASSWORD must be at least 12 characters.',
+    );
+  } else {
+    const passwordHash = hashPassword(sharedPassword);
+    const insert = db.prepare(
+      `INSERT INTO users (email, password_hash, role, display_name)
+       VALUES (?, ?, ?, ?)`,
+    );
 
-  console.log(
-    `Seeded ${accounts.length} accounts on empty database (password from DEFAULT_USER_PASSWORD).`,
-  );
+    await db.transaction(async () => {
+      for (const account of accounts) {
+        const role = account.role === 'admin' ? 'admin' : 'employee';
+        await insert.run(
+          account.email,
+          passwordHash,
+          role,
+          account.displayName,
+        );
+      }
+    })();
+
+    console.log(
+      `Seeded ${accounts.length} accounts from SEED_ACCOUNTS_JSON (password from env).`,
+    );
+  }
 }
