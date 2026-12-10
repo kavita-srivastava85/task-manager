@@ -5,7 +5,6 @@ import { useAuth } from '../AuthContext';
 import { snippetText } from '../components';
 import {
   IconArrowRight,
-  IconBook,
   IconBookmark,
   IconBookmarkFilled,
   IconBriefcase,
@@ -276,15 +275,14 @@ export default function Articles() {
     <div className="page articles-page">
       <section className="home-hero page-hero articles-hero">
         <div className="home-hero-copy">
-          <span className="articles-hero-badge">
-            <IconBook size={14} /> Articles &amp; Blog
-          </span>
-          <h1 className="articles-hero-title">
-            Share Knowledge, <span className="hero-accent">Inspire Others</span>
-            <span className="hero-spark" aria-hidden="true" />
+          <h1 className="home-hero-title articles-hero-title">
+            <span className="hero-greeting">Article</span>
+            <span className="articles-hero-headline">
+              Share Knowledge, Inspire Others
+            </span>
           </h1>
           <p className="muted hero-sub">
-            Read insightful articles, share your ideas and learn something new.
+            Read, learn and contribute to our growing knowledge base.
           </p>
         </div>
         <div className="home-hero-visual" aria-hidden="true">
@@ -292,8 +290,8 @@ export default function Articles() {
             className="hero-illustration articles-hero-art"
             src="/heroes/hero-articles-book.png"
             alt=""
-            width={340}
-            height={340}
+            width={1108}
+            height={481}
           />
         </div>
       </section>
