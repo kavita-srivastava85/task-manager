@@ -1805,7 +1805,8 @@ app.get('/api/article-attachments/:id', authRequired, async (req, res) => {
 /**
  * Thought of the day — scoped to the current UTC calendar day.
  * "Today" means [00:00:00Z, 24:00:00Z) based on UTC (not server local timezone).
- * SQLite stores datetime('now') as UTC text; Postgres uses TIMESTAMPTZ.
+ * SQLite stores datetime('now') as UTC text; Postgres uses TIMESTAMPTZ;
+ * MySQL uses DATETIME stored in UTC.
  */
 const THOUGHT_MAX_LEN = 180;
 
@@ -2527,7 +2528,9 @@ app.get('/api/articles', authRequired, async (req, res) => {
     orderBy =
       db.driver === 'postgres'
         ? `(a.views::float / GREATEST(EXTRACT(EPOCH FROM (NOW() - a.created_at)) / 3600.0, 1)) DESC, a.views DESC`
-        : `(CAST(a.views AS REAL) / CASE
+        : db.driver === 'mysql'
+          ? `(a.views / GREATEST(TIMESTAMPDIFF(SECOND, a.created_at, UTC_TIMESTAMP()) / 3600.0, 1)) DESC, a.views DESC`
+          : `(CAST(a.views AS REAL) / CASE
              WHEN (julianday('now') - julianday(a.created_at)) * 24.0 < 1 THEN 1
              ELSE (julianday('now') - julianday(a.created_at)) * 24.0
            END) DESC, a.views DESC`;
@@ -2713,7 +2716,7 @@ app.post('/api/articles/:id/like', authRequired, async (req, res) => {
       .run(id, req.user.id);
     await db
       .prepare(
-        db.driver === 'postgres'
+        db.driver === 'postgres' || db.driver === 'mysql'
           ? `UPDATE articles SET likes = GREATEST(COALESCE(likes, 0) - 1, 0) WHERE id = ?`
           : `UPDATE articles SET likes = MAX(COALESCE(likes, 0) - 1, 0) WHERE id = ?`,
       )
