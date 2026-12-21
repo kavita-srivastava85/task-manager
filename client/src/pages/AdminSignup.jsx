@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { api } from '../api';
 import PasswordField from '../PasswordField';
@@ -8,7 +8,8 @@ import { isValidEmail } from '../emailValidation';
 import { BrandLogo } from '../components';
 
 export default function AdminSignup() {
-  const { user, loading, acceptSession } = useAuth();
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const [needsAdminSignup, setNeedsAdminSignup] = useState(null);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -71,8 +72,7 @@ export default function AdminSignup() {
         displayName: result.user.displayName,
         role: 'admin',
       });
-      acceptSession(result.token, result.user);
-      window.location.assign('/home');
+      navigate('/', { replace: true, state: { adminCreated: true } });
     } catch (err) {
       setError(err.message || 'Signup failed');
       setBusy(false);

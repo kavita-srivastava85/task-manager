@@ -22,6 +22,7 @@ export default function Welcome() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [errorTone, setErrorTone] = useState('danger');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -60,6 +61,11 @@ export default function Welcome() {
       setErrorTone('plum');
       setError('Enter your email first');
       navigate(location.pathname, { replace: true, state: {} });
+      return;
+    }
+    if (location.state?.adminCreated) {
+      setNotice('Admin account created. Sign in with your email and password.');
+      navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location, navigate]);
 
@@ -79,6 +85,7 @@ export default function Welcome() {
   async function onSubmit(e) {
     e.preventDefault();
     setError('');
+    setNotice('');
     setErrorTone('danger');
     setBusy(true);
     try {
@@ -138,52 +145,51 @@ export default function Welcome() {
           Team conversations in one place
         </p>
 
-        {statusReady && needsAdminSignup ? (
-          <div className="portal-actions single-col">
-            <Link className="portal-card primary welcome-cta" to="/admin/signup">
-              <span className="portal-title">Get started</span>
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="stack tight welcome-login-form" autoComplete="on">
-            <EmailSuggest
-              label="Email"
-              role="employee"
-              value={email}
-              onChange={(next) => {
-                setEmail(next);
-                if (errorTone === 'plum') {
-                  setError('');
-                  setErrorTone('danger');
-                }
-              }}
-              required
-            />
-            <PasswordField
-              label="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-            />
-            {error && (
-              <p className={errorTone === 'plum' ? 'error error-plum' : 'error'}>
-                {error}
-              </p>
-            )}
-            <button type="submit" className="btn-compact welcome-cta" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-            <p className="welcome-forgot">
-              <button
-                type="button"
-                className="welcome-forgot-btn"
-                onClick={onForgotPassword}
-              >
-                Forgot password?
-              </button>
+        <form onSubmit={onSubmit} className="stack tight welcome-login-form" autoComplete="on">
+          <EmailSuggest
+            label="Email"
+            value={email}
+            onChange={(next) => {
+              setEmail(next);
+              if (errorTone === 'plum') {
+                setError('');
+                setErrorTone('danger');
+              }
+            }}
+            required
+          />
+          <PasswordField
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
+          {notice && <p className="welcome-notice">{notice}</p>}
+          {error && (
+            <p className={errorTone === 'plum' ? 'error error-plum' : 'error'}>
+              {error}
             </p>
-          </form>
+          )}
+          <button type="submit" className="btn-compact welcome-cta" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+          <p className="welcome-forgot">
+            <button
+              type="button"
+              className="welcome-forgot-btn"
+              onClick={onForgotPassword}
+            >
+              Forgot password?
+            </button>
+          </p>
+        </form>
+        {statusReady && needsAdminSignup && (
+          <p className="welcome-create-admin">
+            <Link className="welcome-create-admin-btn" to="/admin/signup">
+              Create admin account
+            </Link>
+          </p>
         )}
       </div>
     </div>

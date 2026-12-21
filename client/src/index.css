@@ -454,6 +454,40 @@ textarea { resize: vertical; }
   font: inherit;
   cursor: pointer;
 }
+.welcome-notice {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: var(--soft-lavender);
+  color: var(--primary-dark);
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-align: left;
+}
+.welcome-create-admin {
+  position: relative;
+  margin: 1.05rem 0 0;
+}
+.welcome-create-admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.28rem 0.75rem;
+  border: 1px solid rgba(10, 156, 146, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--primary-dark);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.welcome-create-admin-btn:hover {
+  border-color: var(--primary);
+  background: #ffffff;
+  color: var(--primary);
+  text-decoration: none;
+}
 .welcome-forgot a:hover,
 .welcome-forgot-btn:hover {
   color: var(--accent-3);
