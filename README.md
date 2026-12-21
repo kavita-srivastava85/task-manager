@@ -58,7 +58,7 @@ Notes:
 ### First login (empty database)
 
 1. Open the app. The first page is **login**. Employees and the admin sign in with email and password.
-2. While no admin exists, use the small **Create admin account** control at the bottom. That opens admin signup for the first admin (email + password).
+2. While no admin exists, use **Sign Up as Admin** on the login page. That opens admin signup for the first admin (email + password).
 3. After the admin account is created, the app shows login again. Sign in as that admin and create employee accounts on the **Employees** page.
 4. Optional local seed: set `DEFAULT_USER_PASSWORD` (min 12 chars) and `SEED_ACCOUNTS_JSON` before first boot — see `server/.env.example`.
 
@@ -86,7 +86,7 @@ Open **http://localhost:5173** locally.
 ### How to use
 
 1. Open the app and sign in on the login page.
-2. First time only: **Create admin account** at the bottom of login, then sign in as that admin.
+2. First time only: **Sign Up as Admin** on the login page, then sign in as that admin.
 3. Create employee logins and share email + password.
 4. Employees sign in on the same login page.
 5. Discussions are shared across admin and employees.
