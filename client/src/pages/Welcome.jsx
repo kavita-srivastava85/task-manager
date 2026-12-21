@@ -9,7 +9,7 @@ import {
   getLastRemembered,
   rememberLogin,
 } from '../rememberedLogins';
-import { IconChat } from '../icons';
+import { BrandLogo } from '../components';
 
 export default function Welcome() {
   const { user, loading, login } = useAuth();
@@ -114,7 +114,7 @@ export default function Welcome() {
         <div className="welcome-glow" aria-hidden="true" />
         <div className="welcome-brand-block">
           <span className="brand-icon brand-icon-lg welcome-brand-icon">
-            <IconChat size={28} />
+            <BrandLogo size={56} />
           </span>
           <h1 className="welcome-brand-title">
             <span className="welcome-brand-name">Discussions App</span>
