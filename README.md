@@ -6,23 +6,28 @@ Web app for admin-provisioned employee discussions (works on laptop and mobile b
 
 Render deletes the web service's local files on every redeploy, and a free web service also loses those files whenever it sleeps. The app used to keep accounts, discussions, replies, and uploads in a SQLite file on that disk, so a UI redeploy wiped them.
 
-Set `DATABASE_URL` to a Render Postgres database and the same redeploy keeps the data. Uploaded files are stored in that database too. On your own computer, leave `DATABASE_URL` unset and the app keeps using a local SQLite file.
+Set the MySQL variables below to the AWS RDS database named `discussions` and the same redeploy keeps the data. Uploaded files are stored in that database too. On your own computer, leave those variables unset and the app keeps using a local SQLite file.
+
+The app connects only to the database named in `MYSQL_DATABASE` (use `discussions`). It creates its tables there with `CREATE TABLE IF NOT EXISTS`.
 
 ### One-time setup
 
-1. Open the web service [task-manager](https://dashboard.render.com/web/srv-dbvuds7lk1mc73bt68t0) and note its **region**.
-2. In the Render dashboard choose **New +** → **Postgres**. Pick the **same region** as the web service. Use a paid database plan if these discussions should be kept: a Free Postgres database expires 30 days after creation, and Render deletes it after a short grace period.
-3. When the database is available, copy its **Internal Database URL**.
-4. On the web service, open **Environment** and add:
-   - Key: `DATABASE_URL`
-   - Value: that Internal Database URL
-5. Save. Render redeploys. Open https://task-manager-21jg.onrender.com/api/health and check that it says `"storage":"postgres"`.
+1. Open the web service [task-manager](https://dashboard.render.com/web/srv-dbvuds7lk1mc73bt68t0).
+2. On the web service, open **Environment** and add these keys (placeholders only; put the real values in the Render dashboard, never in git):
+   - `MYSQL_HOST` — RDS hostname
+   - `MYSQL_PORT` — `3306`
+   - `MYSQL_USER` — RDS user
+   - `MYSQL_PASSWORD` — RDS password
+   - `MYSQL_DATABASE` — `discussions`
+3. Allow the Render service to reach RDS on port 3306 (security group / public accessibility).
+4. Save. Render redeploys. Open https://task-manager-21jg.onrender.com/api/health and check that it says `"storage":"mysql"`.
+5. After MySQL is confirmed, remove the old Postgres `DATABASE_URL` so the service no longer uses that database.
 
-Discussions created after that stay in place when you redeploy. Posts that are only in the old SQLite file are not copied across; copy anything you still need before the next deploy.
+A `mysql://` `DATABASE_URL` also works if you prefer a single connection string. If MySQL env is unset and `DATABASE_URL` is still a Postgres URL, the app keeps the previous Postgres path so a deploy does not fall back to SQLite before the MySQL variables are in place.
 
-If this service is updated from the Blueprint in `render.yaml`, syncing that file creates `task-manager-db` and sets `DATABASE_URL`. That database is on the Free plan until you change it in the dashboard.
+Discussions created after the switch stay in MySQL. Posts that are only in Postgres or the old SQLite file are not copied across; copy anything you still need before relying on the new database.
 
-A paid web service can instead attach a persistent disk mounted at `/var/data` and set `DATA_DIR=/var/data`. Postgres is the option that works while the web service stays on the free plan.
+A paid web service can instead attach a persistent disk mounted at `/var/data` and set `DATA_DIR=/var/data`. MySQL is the option that works while the web service stays on the free plan.
 
 ## Important: what link to share
 

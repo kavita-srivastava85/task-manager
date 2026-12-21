@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { isValidEmail } from '../emailValidation';
-import { IconChat } from '../icons';
+import { BrandLogo } from '../components';
 
 export default function ForgotPassword() {
   const { user } = useAuth();
@@ -108,7 +108,7 @@ export default function ForgotPassword() {
         </div>
         <p className="brand-mark hero-brand">
           <span className="brand-icon">
-            <IconChat size={20} />
+            <BrandLogo size={32} />
           </span>
           <span className="brand-name">Discussions App</span>
         </p>

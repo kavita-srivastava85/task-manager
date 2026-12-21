@@ -5,7 +5,7 @@ import { api } from '../api';
 import PasswordField from '../PasswordField';
 import { rememberLogin } from '../rememberedLogins';
 import { isValidEmail } from '../emailValidation';
-import { IconChat } from '../icons';
+import { BrandLogo } from '../components';
 
 export default function AdminSignup() {
   const { user, loading, acceptSession } = useAuth();
@@ -89,7 +89,7 @@ export default function AdminSignup() {
         </div>
         <p className="brand-mark hero-brand">
           <span className="brand-icon">
-            <IconChat size={20} />
+            <BrandLogo size={32} />
           </span>
           <span className="brand-name">Discussions App</span>
         </p>

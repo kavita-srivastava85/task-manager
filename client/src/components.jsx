@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { getToken, api } from './api';
 import {
-  IconChat,
   IconDownload,
   IconLogout,
   IconPaperclip,
@@ -371,11 +370,23 @@ export function discussionHeading(post, maxWords = 5) {
   return words.slice(0, maxWords).join(' ');
 }
 
+export function BrandLogo({ className = '', size = 28 }) {
+  return (
+    <img
+      className={`brand-logo ${className}`.trim()}
+      src="/logo/discussions-logo.png"
+      alt=""
+      width={size}
+      height={size}
+    />
+  );
+}
+
 function BrandMark({ className = '' }) {
   return (
     <span className={`brand brand-static ${className}`.trim()}>
       <span className="brand-icon">
-        <IconChat size={18} />
+        <BrandLogo size={28} />
       </span>
       <span className="brand-text brand-name">Discussions App</span>
     </span>
