@@ -18,6 +18,14 @@ import {
   publicUser,
   composeDisplayName,
 } from './auth.js';
+import { verifyAppLaunchToken } from './appLaunch.js';
+import {
+  assertSeatAvailable,
+  findAppsubsForSubscriberEmail,
+  primaryLoginForUser,
+  reconcileUsageForPrimary,
+  validateSubscriptionForUser,
+} from './subscription.js';
 import { parseMentions } from './mentions.js';
 import {
   createNotification,
@@ -427,6 +435,98 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'discussions-app', storage: db.driver });
 });
 
+async function subscriptionBlockedResponse(res, check) {
+  return res.status(403).json({
+    error: check.message,
+    code: check.code,
+    isPrimary: check.isPrimary,
+    upgradeUrl: check.upgradeUrl,
+  });
+}
+
+async function finishAuthResponse(res, userRow, extras = {}) {
+  const sub = await validateSubscriptionForUser(userRow);
+  if (!sub.ok) {
+    return subscriptionBlockedResponse(res, sub);
+  }
+  return res.json({
+    token: signToken(userRow),
+    user: publicUser(userRow),
+    ...extras,
+  });
+}
+
+/** App Zone workspace launch — primary subscriber first sign-in. */
+app.post('/api/auth/launch', async (req, res) => {
+  const launchToken = String(req.body?.launchToken || '').trim();
+  const payload = verifyAppLaunchToken(launchToken);
+  if (!payload) {
+    return res.status(401).json({
+      error: 'Invalid or expired launch link. Open the app from App Zone workspace.',
+    });
+  }
+
+  const email = normalizeEmail(payload.email || '');
+  if (!email) {
+    return res.status(400).json({
+      error: 'Launch token is missing subscriber email. Open the app again from App Zone.',
+    });
+  }
+
+  const appsubs = await findAppsubsForSubscriberEmail(email);
+  if (!appsubs) {
+    return res.status(403).json({
+      error:
+        'No subscription was found for this App Zone account. Subscribe to Discussions App before opening.',
+      code: 'SUBSCRIPTION_MISSING',
+      isPrimary: true,
+    });
+  }
+
+  const provisional = {
+    email,
+    primary_user: email,
+  };
+  const subCheck = await validateSubscriptionForUser(provisional);
+  if (!subCheck.ok) {
+    return subscriptionBlockedResponse(res, { ...subCheck, isPrimary: true });
+  }
+
+  let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user) {
+    const displayName = email.split('@')[0] || 'Admin';
+    const randomSecret = crypto.randomBytes(32).toString('hex');
+    try {
+      const result = await db
+        .prepare(
+          `INSERT INTO users (email, password_hash, role, display_name, primary_user)
+           VALUES (?, ?, 'admin', ?, ?)`,
+        )
+        .run(email, hashPassword(randomSecret), displayName, email);
+      user = await db.prepare('SELECT * FROM users WHERE id = ?').get(
+        result.lastInsertRowid,
+      );
+      await reconcileUsageForPrimary(email);
+    } catch (err) {
+      if (String(err.message).includes('UNIQUE')) {
+        user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+      } else {
+        throw err;
+      }
+    }
+  } else if (!user.primary_user) {
+    await db
+      .prepare(`UPDATE users SET primary_user = ? WHERE id = ?`)
+      .run(email, user.id);
+    user = await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+  }
+
+  return finishAuthResponse(res, user, {
+    message: 'Signed in from App Zone.',
+    launchedFromAppZone: true,
+  });
+});
+
 app.get('/api/auth/status', async (_req, res) => {
   const row = await db
     .prepare(`SELECT COUNT(*) AS count FROM users WHERE role = 'admin'`)
@@ -469,15 +569,24 @@ app.post('/api/auth/admin/signup', async (req, res) => {
   try {
     const result = await db
       .prepare(
-        `INSERT INTO users (email, password_hash, role, display_name)
-         VALUES (?, ?, 'admin', ?)`,
+        `INSERT INTO users (email, password_hash, role, display_name, primary_user)
+         VALUES (?, ?, 'admin', ?, ?)`,
       )
-      .run(email, hashPassword(password), displayName);
+      .run(email, hashPassword(password), displayName, email);
     const user = await db
-      .prepare(
-        'SELECT id, email, role, display_name, created_at FROM users WHERE id = ?',
-      )
+      .prepare('SELECT * FROM users WHERE id = ?')
       .get(result.lastInsertRowid);
+    await reconcileUsageForPrimary(email);
+    const sub = await validateSubscriptionForUser(user);
+    if (!sub.ok) {
+      return res.status(201).json({
+        token: signToken(user),
+        user: publicUser(user),
+        message: 'Admin account created. You are signed in.',
+        subscriptionWarning: sub.message,
+        code: sub.code,
+      });
+    }
     res.status(201).json({
       token: signToken(user),
       user: publicUser(user),
@@ -517,7 +626,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
   }
 
-  res.json({ token: signToken(user), user: publicUser(user) });
+  return finishAuthResponse(res, user);
 });
 
 app.get('/api/auth/me', authRequired, (req, res) => {
@@ -779,22 +888,58 @@ app.post('/api/admin/employees', authRequired, adminRequired, async (req, res) =
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
   }
 
+  const primaryLogin = primaryLoginForUser(req.user);
+
   try {
-    const result = await db
-      .prepare(
-        `INSERT INTO users (email, password_hash, role, display_name)
-         VALUES (?, ?, 'employee', ?)`,
-      )
-      .run(email, hashPassword(password), displayName);
-    const user = await db
-      .prepare(
-        'SELECT id, email, role, display_name, created_at FROM users WHERE id = ?',
-      )
-      .get(result.lastInsertRowid);
-    res.status(201).json({ employee: publicUser(user) });
+    const created = await db.transaction(async () => {
+      const seat = await assertSeatAvailable({
+        primaryLogin,
+        extraUsers: 1,
+        extraAdmins: 0,
+      });
+      if (!seat.ok) {
+        const err = new Error(seat.message);
+        err.status = 403;
+        err.code = seat.code;
+        err.upgradeUrl = seat.upgradeUrl;
+        throw err;
+      }
+      const result = await db
+        .prepare(
+          `INSERT INTO users (email, password_hash, role, display_name, primary_user)
+           VALUES (?, ?, 'employee', ?, ?)`,
+        )
+        .run(email, hashPassword(password), displayName, primaryLogin);
+      return await db
+        .prepare('SELECT * FROM users WHERE id = ?')
+        .get(result.lastInsertRowid);
+    })();
+
+    await reconcileUsageForPrimary(primaryLogin);
+
+    res.status(201).json({ employee: publicUser(created) });
   } catch (err) {
+    if (
+      err.code === 'USER_LIMIT_REACHED' ||
+      err.code === 'SUBSCRIPTION_INACTIVE' ||
+      err.code === 'SUBSCRIPTION_MISSING' ||
+      err.code === 'ADMIN_LIMIT_REACHED'
+    ) {
+      return res.status(err.status || 403).json({
+        error: err.message,
+        code: err.code,
+        upgradeUrl: err.upgradeUrl,
+      });
+    }
     if (String(err.message).includes('UNIQUE')) {
       return res.status(409).json({ error: 'Email already registered' });
+    }
+    if (err.status) {
+      return res.status(err.status).json({
+        error: err.message,
+        code: err.code,
+        upgradeUrl: err.upgradeUrl,
+      });
     }
     throw err;
   }
@@ -809,6 +954,11 @@ async function deleteEmployeeById(employeeId) {
     return { error: 'Only employee accounts can be deleted', status: 400 };
   }
 
+  const victim = await db
+    .prepare(`SELECT primary_user, email FROM users WHERE id = ?`)
+    .get(employeeId);
+  const login = primaryLoginForUser(victim || {});
+
   await db.transaction(async () => {
     // Clear reply acceptance links before cascading deletes.
     await db.prepare(
@@ -820,6 +970,8 @@ async function deleteEmployeeById(employeeId) {
     ).run(employeeId);
     await db.prepare('DELETE FROM users WHERE id = ?').run(employeeId);
   })();
+
+  if (login) await reconcileUsageForPrimary(login);
 
   return { ok: true };
 }
@@ -2017,11 +2169,27 @@ app.patch(
           .json({ error: 'At least one admin must remain' });
       }
     }
+
+    const primaryLogin = primaryLoginForUser(req.user);
+    if (target.role === 'employee' && role === 'admin') {
+      const seat = await assertSeatAvailable({
+        primaryLogin,
+        extraUsers: 0,
+        extraAdmins: 1,
+      });
+      if (!seat.ok) {
+        return res.status(403).json({
+          error: seat.message,
+          code: seat.code,
+          upgradeUrl: seat.upgradeUrl,
+        });
+      }
+    }
+
     await db.prepare(`UPDATE users SET role = ? WHERE id = ?`).run(role, id);
+    await reconcileUsageForPrimary(primaryLogin);
     const user = await db
-      .prepare(
-        'SELECT id, email, role, display_name, created_at FROM users WHERE id = ?',
-      )
+      .prepare('SELECT * FROM users WHERE id = ?')
       .get(id);
     res.json({ employee: publicUser(user) });
   },

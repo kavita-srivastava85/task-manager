@@ -2,9 +2,19 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
+import { consumePortalLaunchTokenFromUrl } from './portalLaunch.js';
+import { setToken } from './api.js';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function boot() {
+  const launch = await consumePortalLaunchTokenFromUrl();
+  if (launch?.ok && launch.token) {
+    setToken(launch.token);
+  }
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+boot();

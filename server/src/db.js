@@ -366,6 +366,7 @@ const sqliteSchema = `
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('admin', 'employee')),
     display_name TEXT NOT NULL,
+    primary_user TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -543,6 +544,7 @@ const postgresSchema = [
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('admin', 'employee')),
     display_name TEXT NOT NULL,
+    primary_user TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     avatar_path TEXT,
     avatar_data BYTEA
@@ -719,6 +721,9 @@ const postgresSchema = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_user TEXT`,
+  `UPDATE users SET primary_user = lower(email)
+   WHERE primary_user IS NULL OR trim(primary_user) = ''`,
   `CREATE TABLE IF NOT EXISTS post_bookmarks (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -773,7 +778,7 @@ async function migrateSqlite() {
   }
   sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_replies_parent ON replies(parent_reply_id)`);
 
-  const userCols = sqlite.prepare(`PRAGMA table_info(users)`).all().map((c) => c.name);
+  let userCols = sqlite.prepare(`PRAGMA table_info(users)`).all().map((c) => c.name);
   if (!userCols.includes('avatar_path')) {
     sqlite.exec(`ALTER TABLE users ADD COLUMN avatar_path TEXT`);
   }
@@ -785,6 +790,14 @@ async function migrateSqlite() {
   }
   if (!userCols.includes('last_name')) {
     sqlite.exec(`ALTER TABLE users ADD COLUMN last_name TEXT`);
+  }
+  userCols = sqlite.prepare(`PRAGMA table_info(users)`).all().map((c) => c.name);
+  if (!userCols.includes('primary_user')) {
+    sqlite.exec(`ALTER TABLE users ADD COLUMN primary_user TEXT`);
+    sqlite.exec(
+      `UPDATE users SET primary_user = lower(email)
+       WHERE primary_user IS NULL OR trim(primary_user) = ''`,
+    );
   }
   // Backfill first/last from display_name when empty
   try {
@@ -977,6 +990,7 @@ const mysqlSchema = [
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(32) NOT NULL,
     display_name VARCHAR(255) NOT NULL,
+    primary_user VARCHAR(255) NULL,
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     avatar_path TEXT NULL,
     avatar_data LONGBLOB NULL,
@@ -1147,6 +1161,24 @@ const mysqlSchema = [
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT discussion_drafts_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  // App Zone subscription row (portal writes on appzone; discussions app reads locally).
+  `CREATE TABLE IF NOT EXISTS appsubs (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    appid VARCHAR(20) NOT NULL,
+    appname VARCHAR(255) NOT NULL,
+    licensekey VARCHAR(500) NULL,
+    status VARCHAR(50) NULL,
+    subsstartdate DATETIME NULL,
+    subsenddate DATETIME NULL,
+    \`user\` VARCHAR(255) NULL,
+    planname VARCHAR(191) NULL,
+    pricingmodel VARCHAR(64) NULL,
+    entitlementsjson MEDIUMTEXT NULL,
+    usagejson MEDIUMTEXT NULL,
+    email VARCHAR(191) NULL,
+    portaluserid VARCHAR(191) NULL,
+    UNIQUE KEY appsubs_appid_user_key (appid, \`user\`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
 ];
 
 async function mysqlHasColumn(table, column) {
@@ -1202,6 +1234,11 @@ async function migrateMysql() {
   await ensureMysqlColumn('users', 'avatar_data', 'LONGBLOB NULL');
   await ensureMysqlColumn('users', 'first_name', 'VARCHAR(80) NULL');
   await ensureMysqlColumn('users', 'last_name', 'VARCHAR(80) NULL');
+  await ensureMysqlColumn('users', 'primary_user', 'VARCHAR(255) NULL');
+  await pool.query(
+    `UPDATE users SET primary_user = LOWER(email)
+     WHERE primary_user IS NULL OR TRIM(primary_user) = ''`,
+  );
   await ensureMysqlColumn('posts', 'status', "VARCHAR(32) NOT NULL DEFAULT 'open'");
   await ensureMysqlColumn(
     'posts',

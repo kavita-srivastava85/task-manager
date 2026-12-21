@@ -51,8 +51,8 @@ if (userCount > 0) {
   } else {
     const passwordHash = hashPassword(sharedPassword);
     const insert = db.prepare(
-      `INSERT INTO users (email, password_hash, role, display_name)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO users (email, password_hash, role, display_name, primary_user)
+       VALUES (?, ?, ?, ?, ?)`,
     );
 
     await db.transaction(async () => {
@@ -63,6 +63,7 @@ if (userCount > 0) {
           passwordHash,
           role,
           account.displayName,
+          account.email,
         );
       }
     })();

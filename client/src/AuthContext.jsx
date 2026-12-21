@@ -17,9 +17,14 @@ export function AuthProvider({ children }) {
       try {
         const { user: me } = await api.me();
         if (!cancelled) setUser(me);
-      } catch {
-        setToken(null);
-        if (!cancelled) setUser(null);
+      } catch (err) {
+        if (err?.status === 403 && err?.code?.startsWith('SUBSCRIPTION')) {
+          setToken(null);
+          if (!cancelled) setUser(null);
+        } else {
+          setToken(null);
+          if (!cancelled) setUser(null);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }

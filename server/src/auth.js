@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from './db.js';
+import { validateSubscriptionForUser } from './subscription.js';
 
 const WEAK_JWT_SECRETS = new Set([
   'dev-insecure-secret',
@@ -69,11 +70,22 @@ export async function authRequired(req, res, next) {
   }
   const user = await db
     .prepare(
-      'SELECT id, email, role, display_name, created_at, avatar_path FROM users WHERE id = ?',
+      `SELECT id, email, role, display_name, created_at, avatar_path,
+              first_name, last_name, primary_user
+       FROM users WHERE id = ?`,
     )
     .get(payload.sub);
   if (!user) {
     return res.status(401).json({ error: 'User no longer exists' });
+  }
+  const sub = await validateSubscriptionForUser(user);
+  if (!sub.ok) {
+    return res.status(403).json({
+      error: sub.message,
+      code: sub.code,
+      isPrimary: sub.isPrimary,
+      upgradeUrl: sub.upgradeUrl,
+    });
   }
   req.user = user;
   next();
@@ -117,6 +129,11 @@ export function publicUser(row) {
       : splitDisplayName(row.display_name).lastName;
   const displayName =
     composeDisplayName(firstName, lastName) || row.display_name || '';
+  const primaryUser =
+    row.primary_user != null && String(row.primary_user).trim()
+      ? String(row.primary_user).trim().toLowerCase()
+      : String(row.email || '').trim().toLowerCase();
+  const email = String(row.email || '').trim().toLowerCase();
   return {
     id: row.id,
     email: row.email,
@@ -124,6 +141,8 @@ export function publicUser(row) {
     displayName,
     firstName,
     lastName,
+    primaryUser,
+    isPrimaryUser: Boolean(email && primaryUser === email),
     createdAt: row.created_at,
     avatarUrl: row.avatar_path ? `/api/users/${row.id}/avatar` : null,
   };

@@ -10,6 +10,7 @@ import {
   rememberLogin,
 } from '../rememberedLogins';
 import { BrandLogo } from '../components';
+import { takePortalLaunchError } from '../portalLaunch';
 
 export default function Welcome() {
   const { user, loading, login } = useAuth();
@@ -44,6 +45,14 @@ export default function Welcome() {
     const last =
       getLastRemembered('employee') || getLastRemembered('admin');
     if (last?.email) setEmail(last.email);
+  }, []);
+
+  useEffect(() => {
+    const launchErr = takePortalLaunchError();
+    if (launchErr?.message) {
+      setErrorTone('danger');
+      setError(launchErr.message);
+    }
   }, []);
 
   useEffect(() => {
@@ -82,6 +91,11 @@ export default function Welcome() {
       navigate('/home', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
+      if (err.code?.startsWith('SUBSCRIPTION') && err.upgradeUrl && err.isPrimary) {
+        setError(
+          `${err.message} You can manage your subscription in App Zone.`,
+        );
+      }
     } finally {
       setBusy(false);
     }

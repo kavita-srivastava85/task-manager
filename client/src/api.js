@@ -32,6 +32,9 @@ async function request(path, options = {}) {
     const err = new Error(data?.error || `Request failed (${res.status})`);
     err.status = res.status;
     err.data = data;
+    err.code = data?.code;
+    err.upgradeUrl = data?.upgradeUrl;
+    err.isPrimary = data?.isPrimary;
     throw err;
   }
   return data;
