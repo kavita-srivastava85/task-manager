@@ -586,7 +586,7 @@ app.post('/api/auth/admin/signup', async (req, res) => {
       return res.status(201).json({
         token: signToken(user),
         user: publicUser(user),
-        message: 'Admin account created. You are signed in.',
+        message: 'Admin account created. Please sign in.',
         subscriptionWarning: sub.message,
         code: sub.code,
       });
@@ -594,7 +594,7 @@ app.post('/api/auth/admin/signup', async (req, res) => {
     res.status(201).json({
       token: signToken(user),
       user: publicUser(user),
-      message: 'Admin account created. You are signed in.',
+      message: 'Admin account created. Please sign in.',
     });
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {

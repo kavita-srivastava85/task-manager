@@ -9,6 +9,7 @@ export default function EmailSuggest({
   required = false,
   placeholder,
   autoComplete = 'username',
+  icon = null,
 }) {
   const [open, setOpen] = useState(false);
   const remembered = useMemo(() => getRememberedLogins(role), [role]);
@@ -32,7 +33,10 @@ export default function EmailSuggest({
 
   return (
     <label className="email-suggest">
-      {label}
+      <span className="field-label">
+        {icon}
+        {label}
+      </span>
       <div className="email-suggest-wrap">
         <input
           type="email"
