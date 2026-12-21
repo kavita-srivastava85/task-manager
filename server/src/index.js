@@ -26,7 +26,10 @@ import {
   reconcileUsageForPrimary,
   validateSubscriptionForUser,
 } from './subscription.js';
-import { authenticateSubscriberViaAppsubs } from './appsubs-auth.js';
+import {
+  provisionFirstTimeAppZoneUser,
+  syncLocalUserPasswordFromAppsubs,
+} from './appsubs-auth.js';
 import { parseMentions } from './mentions.js';
 import {
   createNotification,
@@ -611,18 +614,32 @@ app.post('/api/auth/login', async (req, res) => {
   }
 
   let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    const appsubsLogin = await authenticateSubscriberViaAppsubs(email, password);
-    if (appsubsLogin?.error) {
-      return res.status(appsubsLogin.error.status).json({
-        error: appsubsLogin.error.message,
-        code: appsubsLogin.error.code,
-        isPrimary: appsubsLogin.error.isPrimary,
-        upgradeUrl: appsubsLogin.error.upgradeUrl,
+
+  if (!user) {
+    const firstLogin = await provisionFirstTimeAppZoneUser(email, password);
+    if (firstLogin?.error) {
+      return res.status(firstLogin.error.status).json({
+        error: firstLogin.error.message,
+        code: firstLogin.error.code,
+        isPrimary: firstLogin.error.isPrimary,
+        upgradeUrl: firstLogin.error.upgradeUrl,
       });
     }
-    if (appsubsLogin?.user) {
-      user = appsubsLogin.user;
+    if (firstLogin?.user) {
+      user = firstLogin.user;
+    }
+  } else if (!verifyPassword(password, user.password_hash)) {
+    const synced = await syncLocalUserPasswordFromAppsubs(email, password);
+    if (synced?.error) {
+      return res.status(synced.error.status).json({
+        error: synced.error.message,
+        code: synced.error.code,
+        isPrimary: synced.error.isPrimary,
+        upgradeUrl: synced.error.upgradeUrl,
+      });
+    }
+    if (synced?.user) {
+      user = synced.user;
     }
   }
 

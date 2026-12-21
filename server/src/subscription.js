@@ -62,7 +62,8 @@ export async function findAppsubsForPrimaryLogin(primaryLogin) {
   const row = await db
     .prepare(
       `SELECT id, appid, status, subsenddate, subsstartdate,
-              entitlementsjson, usagejson, planname, email, user AS subscriber
+              entitlementsjson, usagejson, planname, email, password,
+              user AS subscriber
        FROM appsubs
        WHERE appid = ?
          AND (
