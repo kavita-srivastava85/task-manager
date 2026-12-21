@@ -26,6 +26,7 @@ import {
   reconcileUsageForPrimary,
   validateSubscriptionForUser,
 } from './subscription.js';
+import { authenticateSubscriberViaAppsubs } from './appsubs-auth.js';
 import { parseMentions } from './mentions.js';
 import {
   createNotification,
@@ -601,16 +602,30 @@ app.post('/api/auth/admin/signup', async (req, res) => {
 });
 
 app.post('/api/auth/login', async (req, res) => {
-  const email = String(req.body?.email || '')
-    .trim()
-    .toLowerCase();
+  const email = normalizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   const expectedRole = String(req.body?.role || '').trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
   }
-  const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+
+  let user = await db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    const appsubsLogin = await authenticateSubscriberViaAppsubs(email, password);
+    if (appsubsLogin?.error) {
+      return res.status(appsubsLogin.error.status).json({
+        error: appsubsLogin.error.message,
+        code: appsubsLogin.error.code,
+        isPrimary: appsubsLogin.error.isPrimary,
+        upgradeUrl: appsubsLogin.error.upgradeUrl,
+      });
+    }
+    if (appsubsLogin?.user) {
+      user = appsubsLogin.user;
+    }
+  }
+
   if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }

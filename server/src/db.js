@@ -1177,6 +1177,7 @@ const mysqlSchema = [
     usagejson MEDIUMTEXT NULL,
     email VARCHAR(191) NULL,
     portaluserid VARCHAR(191) NULL,
+    password VARCHAR(191) NULL,
     UNIQUE KEY appsubs_appid_user_key (appid, \`user\`)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
 ];
@@ -1235,6 +1236,7 @@ async function migrateMysql() {
   await ensureMysqlColumn('users', 'first_name', 'VARCHAR(80) NULL');
   await ensureMysqlColumn('users', 'last_name', 'VARCHAR(80) NULL');
   await ensureMysqlColumn('users', 'primary_user', 'VARCHAR(255) NULL');
+  await ensureMysqlColumn('appsubs', 'password', 'VARCHAR(191) NULL');
   await pool.query(
     `UPDATE users SET primary_user = LOWER(email)
      WHERE primary_user IS NULL OR TRIM(primary_user) = ''`,
