@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, appUrl } from './api';
+import { AppMessage } from './MessageDialog';
 
 const MAX_LEN = 180;
 
@@ -243,7 +244,7 @@ export default function ThoughtOfTheDay() {
             </>
           )}
 
-          {error && <p className="error thought-error">{error}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
         </div>
       )}
     </aside>

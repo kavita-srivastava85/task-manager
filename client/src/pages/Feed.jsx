@@ -11,6 +11,7 @@ import {
   IconSend,
 } from '../icons';
 import RichTextEditor from '../RichTextEditor';
+import { AppMessage } from '../MessageDialog';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
 const PREVIEW_COUNT = 2; // Open + Closed side previews
@@ -552,6 +553,7 @@ export default function Feed() {
 
   return (
     <div className="home-layout">
+      <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
       <section className="home-hero discussion-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title">
@@ -740,7 +742,6 @@ export default function Feed() {
                   onChange={(e) => setFiles(e.target.files)}
                 />
               </label>
-              {error && <p className="error">{error}</p>}
               <div className="composer-actions">
                 <button
                   type="button"

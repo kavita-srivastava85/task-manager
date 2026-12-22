@@ -20,6 +20,7 @@ import {
   IconTrash,
 } from '../icons';
 import RichTextEditor from '../RichTextEditor';
+import { AppMessage, useConfirm } from '../MessageDialog';
 import ReactionBar from '../ReactionBar';
 import UserChip from '../UserChip';
 import { plainTextFromHtml } from '../sanitizeHtml';
@@ -116,6 +117,7 @@ function ReplyNode({
   onEditReply,
   onDeleteReply,
 }) {
+  const confirm = useConfirm();
   const [expanded, setExpanded] = useState(true);
   const [showNested, setShowNested] = useState(false);
   const [nestedBody, setNestedBody] = useState('');
@@ -171,7 +173,7 @@ function ReplyNode({
   }
 
   async function remove() {
-    if (!window.confirm('Delete this message?')) return;
+    if (!(await confirm('Delete this message?'))) return;
     setError('');
     setBusy(true);
     try {
@@ -342,7 +344,7 @@ function ReplyNode({
               )}
             </div>
 
-            {error && <p className="error">{error}</p>}
+            <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
 
             {showNested && !isClosed && (
               <div className="nested-composer">
@@ -419,6 +421,7 @@ export default function Thread() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const confirm = useConfirm();
   const [post, setPost] = useState(null);
   const [replies, setReplies] = useState([]);
   const [users, setUsers] = useState([]);
@@ -580,7 +583,7 @@ export default function Thread() {
   }
 
   async function deletePost() {
-    if (!window.confirm('Delete this discussion?')) return;
+    if (!(await confirm('Delete this discussion?'))) return;
     setBusy(true);
     try {
       await api.deletePost(id);
@@ -602,7 +605,18 @@ export default function Thread() {
   }
 
   if (loading) return <p className="muted">Loading thread…</p>;
-  if (!post) return <p className="error">{error || 'Post not found'}</p>;
+  if (!post) {
+    return (
+      <>
+        <AppMessage
+          message={error || 'Post not found'}
+          tone="error"
+          onDismiss={() => setError('')}
+        />
+        <p className="muted">{error || 'Post not found'}</p>
+      </>
+    );
+  }
 
   const isAuthor = Number(user?.id) === Number(post.author.id);
   const isAdmin = user?.role === 'admin';
@@ -781,7 +795,11 @@ export default function Thread() {
               </>
             )}
           </div>
-          {error && !showReplyBox && <p className="error">{error}</p>}
+          <AppMessage
+            message={!showReplyBox ? error : ''}
+            tone="error"
+            onDismiss={() => setError('')}
+          />
         </article>
 
         <section className="replies reply-chain">
@@ -893,7 +911,7 @@ export default function Thread() {
                   />
                 </label>
                 <PendingAttachmentPreview files={files} />
-                {error && <p className="error">{error}</p>}
+                <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
                 <button type="submit" className="btn-with-icon" disabled={busy}>
                   <IconSend size={16} />
                   {busy ? 'Sending…' : 'Send reply'}

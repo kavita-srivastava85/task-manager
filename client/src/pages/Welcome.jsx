@@ -10,6 +10,7 @@ import {
   rememberLogin,
 } from '../rememberedLogins';
 import { BrandLogo } from '../components';
+import { AppMessage } from '../MessageDialog';
 import { takePortalLaunchError } from '../portalLaunch';
 
 function ErrorText({ message, upgradeUrl }) {
@@ -185,11 +186,16 @@ export default function Welcome() {
               required
               autoComplete="current-password"
             />
-            {error && (
-              <p className={errorTone === 'plum' ? 'error error-plum' : 'error'}>
-                <ErrorText message={error} upgradeUrl={upgradeUrl} />
-              </p>
-            )}
+            <AppMessage
+              message={error}
+              tone={errorTone === 'plum' ? 'info' : 'error'}
+              onDismiss={() => {
+                setError('');
+                setUpgradeUrl('');
+              }}
+            >
+              {error ? <ErrorText message={error} upgradeUrl={upgradeUrl} /> : null}
+            </AppMessage>
             <button type="submit" className="btn-compact welcome-cta" disabled={busy}>
               {busy ? 'Signing in…' : 'Sign in'}
             </button>

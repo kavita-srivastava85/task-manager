@@ -4,6 +4,7 @@ import { api, appUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { QuickLinksBubbleArt } from '../illustrations';
+import { AppMessage } from '../MessageDialog';
 import {
   IconArrowRight,
   IconAt,
@@ -243,7 +244,14 @@ export default function Overview() {
   }, []);
 
   if (loading) return <p className="muted">Loading home…</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (error) {
+    return (
+      <>
+        <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+        <p className="muted">Could not load home.</p>
+      </>
+    );
+  }
   if (!data) return null;
 
   const { stats, recent, homeRight } = data;

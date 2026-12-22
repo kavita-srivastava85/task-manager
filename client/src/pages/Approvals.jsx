@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { IconBook, IconCheck, IconShield } from '../icons';
 import UserChip from '../UserChip';
+import { AppMessage } from '../MessageDialog';
 
 export default function Approvals() {
   const { user } = useAuth();
@@ -72,7 +73,7 @@ export default function Approvals() {
         </Link>
       </section>
 
-      {error && <p className="error">{error}</p>}
+      <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
       {loading && <p className="muted">Loading pending items…</p>}
       {empty && (
         <div className="mine-empty">

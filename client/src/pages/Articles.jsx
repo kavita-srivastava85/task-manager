@@ -23,6 +23,7 @@ import {
   IconSpark,
 } from '../icons';
 import RichTextEditor from '../RichTextEditor';
+import { AppMessage, useConfirm } from '../MessageDialog';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
 
@@ -76,6 +77,7 @@ export default function Articles() {
   const [searchParams, setSearchParams] = useSearchParams();
   const fileRef = useRef(null);
   const menuRef = useRef(null);
+  const confirm = useConfirm();
 
   const initialTab =
     searchParams.get('view') === 'saved' || searchParams.get('sort') === 'saved'
@@ -222,7 +224,7 @@ export default function Articles() {
   }
 
   async function onDelete(id) {
-    if (!window.confirm('Delete this article?')) return;
+    if (!(await confirm('Delete this article?'))) return;
     try {
       await api.deleteArticle(id);
       setOpenMenuId(null);
@@ -389,7 +391,8 @@ export default function Articles() {
         </div>
       )}
 
-      {notice && <p className="success-banner">{notice}</p>}
+      <AppMessage message={notice} tone="success" onDismiss={() => setNotice('')} />
+      <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
 
       {showComposer && (
         <form onSubmit={onPublish} className="stack composer article-composer">
@@ -470,7 +473,6 @@ export default function Articles() {
               />
             </div>
           </div>
-          {error && <p className="error">{error}</p>}
           <div className="article-composer-actions">
             <button type="submit" disabled={busy}>
               {busy
@@ -494,7 +496,6 @@ export default function Articles() {
         </form>
       )}
 
-      {error && !showComposer && <p className="error">{error}</p>}
       {loading && <p className="muted">Loading…</p>}
       {!loading && articles.length === 0 && !showComposer && (
         <div className="mine-empty articles-empty">

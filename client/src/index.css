@@ -5476,3 +5476,123 @@ a.attach-download-btn {
     flex-wrap: wrap;
   }
 }
+
+/* Centered user-facing message dialogs */
+.app-message-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(10, 14, 14, 0.58);
+}
+.app-message-dialog {
+  width: min(26.5rem, 100%);
+  background: #ffffff;
+  color: #111111;
+  border: 3px solid #111111;
+  border-radius: 16px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.32);
+  padding: 1.15rem 1.2rem 1.1rem;
+}
+.app-message-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+.app-message-dialog h2 {
+  margin: 0;
+  color: #111111;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.app-message-close {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
+  box-shadow: none;
+}
+.app-message-close:hover:not(:disabled) {
+  filter: none;
+  transform: none;
+  background: #111111;
+  color: #ffffff;
+  box-shadow: none;
+}
+.app-message-body {
+  margin: 0;
+  color: #111111;
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.app-message-body a.plan-link {
+  color: #111111;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.app-message-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.05rem;
+}
+.app-message-dialog .app-message-dismiss,
+.app-message-dialog .app-message-confirm,
+.app-message-dialog .app-message-cancel {
+  min-width: 6.4rem;
+  padding: 0.55rem 1rem;
+  border-radius: 12px;
+  font-weight: 750;
+  box-shadow: none;
+}
+.app-message-dialog .app-message-dismiss,
+.app-message-dialog .app-message-confirm {
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
+}
+.app-message-dialog .app-message-cancel {
+  background: #ffffff;
+  color: #111111;
+  border: 2px solid #111111;
+}
+.app-message-dialog .app-message-dismiss:hover:not(:disabled),
+.app-message-dialog .app-message-confirm:hover:not(:disabled),
+.app-message-dialog .app-message-cancel:hover:not(:disabled) {
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+.app-message-dialog.tone-error {
+  border-color: #111111;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18), 0 20px 44px rgba(0, 0, 0, 0.32);
+}
+.app-message-dialog.tone-success {
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.2), 0 20px 44px rgba(0, 0, 0, 0.32);
+}
+@media (max-width: 720px) {
+  .app-message-overlay {
+    padding: 1rem;
+    align-items: center;
+  }
+  .app-message-dialog {
+    width: min(22.5rem, 100%);
+    padding: 1.05rem 1rem 1rem;
+  }
+}

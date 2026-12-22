@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { formatWhen } from '../components';
 import { IconSpark } from '../icons';
+import { AppMessage } from '../MessageDialog';
 
 export default function Thoughts() {
   const [thoughts, setThoughts] = useState([]);
@@ -96,7 +97,7 @@ export default function Thoughts() {
             </button>
           </div>
         </form>
-        {error && <p className="error">{error}</p>}
+        <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
       </section>
 
       <section className="account-card">

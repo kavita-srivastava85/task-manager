@@ -6,6 +6,7 @@ import PasswordField from '../PasswordField';
 import { rememberLogin } from '../rememberedLogins';
 import { isValidEmail } from '../emailValidation';
 import { BrandLogo } from '../components';
+import { AppMessage } from '../MessageDialog';
 
 export default function AdminSignup() {
   const { user, loading, acceptSession } = useAuth();
@@ -128,7 +129,7 @@ export default function AdminSignup() {
             minLength={6}
             autoComplete="new-password"
           />
-          {error && <p className="error">{error}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
           <button type="submit" className="btn-compact" disabled={busy}>
             {busy ? 'Creating…' : 'Create account'}
           </button>
