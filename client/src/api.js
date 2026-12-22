@@ -171,29 +171,31 @@ export const api = {
   reopenPost: (postId) =>
     request(`/api/posts/${postId}/reopen`, { method: 'POST' }),
   updatePost: (postId, formDataOrBody) => {
+    // POST keeps multipart fields intact through the App Zone PHP proxy.
+    // PATCH multipart arrives empty there, and save then fails with Message required.
     if (formDataOrBody instanceof FormData) {
       return request(`/api/posts/${postId}`, {
-        method: 'PATCH',
+        method: 'POST',
         body: formDataOrBody,
       });
     }
     const fd = new FormData();
     fd.append('body', formDataOrBody);
-    return request(`/api/posts/${postId}`, { method: 'PATCH', body: fd });
+    return request(`/api/posts/${postId}`, { method: 'POST', body: fd });
   },
   deletePost: (postId) =>
     request(`/api/posts/${postId}`, { method: 'DELETE' }),
   updateReply: (postId, replyId, formDataOrBody) => {
     if (formDataOrBody instanceof FormData) {
       return request(`/api/posts/${postId}/replies/${replyId}`, {
-        method: 'PATCH',
+        method: 'POST',
         body: formDataOrBody,
       });
     }
     const fd = new FormData();
     fd.append('body', formDataOrBody);
     return request(`/api/posts/${postId}/replies/${replyId}`, {
-      method: 'PATCH',
+      method: 'POST',
       body: fd,
     });
   },
