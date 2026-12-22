@@ -2779,9 +2779,24 @@ button.profile-name-pen:focus-visible {
   background: rgba(10, 156, 146, 0.08);
   text-decoration: none;
 }
+.nav-link.active:hover {
+  background: var(--primary-dark);
+  color: #ffffff !important;
+}
 .nav-link-admin {
   font-size: 0.86rem;
   white-space: nowrap;
+  color: var(--primary-dark) !important;
+  font-weight: 750;
+}
+.nav-link-admin:hover {
+  background: var(--selected-background);
+  color: var(--primary-dark) !important;
+}
+.nav-link-admin.active,
+.nav-link-admin.active:hover {
+  background: var(--primary-dark);
+  color: #ffffff !important;
 }
 .home-layout {
   display: grid;
