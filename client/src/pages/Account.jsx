@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
-import { formatWhen } from '../components';
+import { formatWhen, snippetText } from '../components';
 import PasswordField from '../PasswordField';
 import { IconChat } from '../icons';
 
@@ -170,6 +170,14 @@ export default function Account() {
                   · {post.author.displayName} ·{' '}
                   {formatWhen(post.updatedAt || post.createdAt)}
                 </span>
+                {post.myReplies?.length > 0 && (
+                  <span className="snippet">
+                    Your reply: {snippetText(post.myReplies[post.myReplies.length - 1].body)}
+                    {post.myReplies.length > 1
+                      ? ` · ${post.myReplies.length} replies`
+                      : ''}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

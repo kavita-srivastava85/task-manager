@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from './api';
+import { api, appUrl } from './api';
 
 const MAX_LEN = 180;
 
@@ -147,7 +147,7 @@ export default function ThoughtOfTheDay() {
         >
           <img
             className="thought-widget-bulb"
-            src="/icons/discussion/bulb-yellow.png"
+            src={appUrl('/icons/discussion/bulb-yellow.png')}
             alt=""
             width={18}
             height={18}

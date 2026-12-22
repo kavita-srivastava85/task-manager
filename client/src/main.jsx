@@ -2,8 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
-import { consumePortalLaunchTokenFromUrl } from './portalLaunch.js';
 import { setToken } from './api.js';
+import { consumePortalLaunchTokenFromUrl } from './portalLaunch.js';
 
 async function boot() {
   const launch = await consumePortalLaunchTokenFromUrl();

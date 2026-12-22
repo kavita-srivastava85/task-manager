@@ -55,9 +55,27 @@ export function parseAppsubsLimitsJson(raw) {
   }
 }
 
-/** @param {AppsubsLimitsJson} payload */
-export function stringifyAppsubsLimitsJson(payload) {
+/** Keys actually stored on an entitlements snapshot. Usage uses the same set. */
+export function appsubsKeysPresent(raw) {
+  if (!raw?.trim()) return [];
+  try {
+    const json = JSON.parse(raw);
+    const source =
+      json?.limits && typeof json.limits === 'object' ? json.limits : json;
+    if (!source || typeof source !== 'object') return [];
+    return KEYS.filter((key) => Object.prototype.hasOwnProperty.call(source, key));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * @param {AppsubsLimitsJson} payload
+ * @param {string[] | null | undefined} onlyKeys
+ */
+export function stringifyAppsubsLimitsJson(payload, onlyKeys) {
+  const keys = onlyKeys?.length ? onlyKeys.filter((key) => KEYS.includes(key)) : KEYS;
   const obj = {};
-  for (const k of KEYS) obj[k] = num(payload[k], 0);
+  for (const k of keys) obj[k] = num(payload[k], 0);
   return JSON.stringify(obj);
 }

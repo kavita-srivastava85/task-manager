@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getToken } from './api';
+import { appUrl, getToken } from './api';
 
 export default function UserChip({ user, className = '' }) {
   const [photoUrl, setPhotoUrl] = useState(null);
@@ -14,7 +14,7 @@ export default function UserChip({ user, className = '' }) {
     }
     (async () => {
       try {
-        const res = await fetch(user.avatarUrl, {
+        const res = await fetch(appUrl(user.avatarUrl), {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
         if (!res.ok) return;

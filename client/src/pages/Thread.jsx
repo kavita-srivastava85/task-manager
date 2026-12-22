@@ -116,7 +116,7 @@ function ReplyNode({
   onEditReply,
   onDeleteReply,
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [showNested, setShowNested] = useState(false);
   const [nestedBody, setNestedBody] = useState('');
   const [editing, setEditing] = useState(false);
@@ -183,7 +183,10 @@ function ReplyNode({
   }
 
   return (
-    <li className={`reply-node${reply.isAccepted ? ' accepted-reply' : ''}`}>
+    <li
+      id={`reply-${reply.id}`}
+      className={`reply-node${reply.isAccepted ? ' accepted-reply' : ''}`}
+    >
       <div
         className={`reply-card${expanded || editing ? ' is-open' : ' is-collapsed'}`}
         style={{ marginLeft: depth ? `${Math.min(depth, 5) * 1.15}rem` : 0 }}
@@ -480,6 +483,15 @@ export default function Thread() {
     }
     const created = await api.createReply(id, fd);
     await load();
+    const replyId = created?.reply?.id;
+    if (replyId) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`reply-${replyId}`)?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      });
+    }
     return created;
   }
 

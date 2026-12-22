@@ -1,5 +1,20 @@
 const TOKEN_KEY = 'tm_token';
 
+/** Empty in local dev. `/iqtzoneapps/discussions` in the production build. */
+export const appBase = String(import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+
+export function appUrl(path) {
+  if (!path) return appBase || '/';
+  if (/^https?:\/\//i.test(path) || path.startsWith('blob:') || path.startsWith('data:')) {
+    return path;
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (appBase && (normalized === appBase || normalized.startsWith(`${appBase}/`))) {
+    return normalized;
+  }
+  return `${appBase}${normalized}`;
+}
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -19,7 +34,7 @@ async function request(path, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(appUrl(path), { ...options, headers });
   const text = await res.text();
   let data = null;
   try {
@@ -38,6 +53,40 @@ async function request(path, options = {}) {
     throw err;
   }
   return data;
+}
+
+const PLAN_MESSAGE_KEY = 'discussions-plan-message';
+
+export function openPlanPage(err) {
+  const code = String(err?.code || '');
+  if (code.startsWith('SUBSCRIPTION') && err?.message) {
+    sessionStorage.setItem(
+      PLAN_MESSAGE_KEY,
+      JSON.stringify({
+        message: err.message,
+        upgradeUrl: err.upgradeUrl || '',
+      }),
+    );
+  }
+  return false;
+}
+
+export function takePlanMessage() {
+  const raw = sessionStorage.getItem(PLAN_MESSAGE_KEY);
+  if (!raw) return { message: '', upgradeUrl: '' };
+  sessionStorage.removeItem(PLAN_MESSAGE_KEY);
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.message) {
+      return {
+        message: String(parsed.message),
+        upgradeUrl: String(parsed.upgradeUrl || ''),
+      };
+    }
+  } catch {
+    // Older builds stored the sentence on its own.
+  }
+  return { message: raw, upgradeUrl: '' };
 }
 
 export const api = {
@@ -222,7 +271,7 @@ export const api = {
     request(`/api/articles/${id}/like`, { method: 'POST' }),
   bookmarkArticle: (id) =>
     request(`/api/articles/${id}/bookmark`, { method: 'POST' }),
-  downloadArticleUrl: (id) => `/api/articles/${id}/download`,
+  downloadArticleUrl: (id) => appUrl(`/api/articles/${id}/download`),
   deleteArticle: (id) =>
     request(`/api/articles/${id}`, { method: 'DELETE' }),
   listApprovals: () => request('/api/admin/approvals'),
@@ -238,7 +287,7 @@ export const api = {
     }),
   getRewards: () => request('/api/rewards'),
   attachmentUrl: (id, { inline = false } = {}) =>
-    `/api/attachments/${id}${inline ? '?inline=1' : ''}`,
+    appUrl(`/api/attachments/${id}${inline ? '?inline=1' : ''}`),
   articleAttachmentUrl: (id, { inline = false } = {}) =>
-    `/api/article-attachments/${id}${inline ? '?inline=1' : ''}`,
+    appUrl(`/api/article-attachments/${id}${inline ? '?inline=1' : ''}`),
 };

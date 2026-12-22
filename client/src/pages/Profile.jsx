@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, getToken } from '../api';
+import { api, appUrl, getToken } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen } from '../components';
 import PasswordField from '../PasswordField';
@@ -43,7 +43,7 @@ export default function Profile() {
         const next = await load();
         if (cancelled) return;
         if (next.user?.avatarUrl) {
-          const res = await fetch(next.user.avatarUrl, {
+          const res = await fetch(appUrl(next.user.avatarUrl), {
             headers: { Authorization: `Bearer ${getToken()}` },
           });
           if (res.ok) {
@@ -82,7 +82,7 @@ export default function Profile() {
       }
       await load();
       if (user.avatarUrl) {
-        const res = await fetch(user.avatarUrl, {
+        const res = await fetch(appUrl(user.avatarUrl), {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
         if (res.ok) {

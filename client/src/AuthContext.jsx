@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, getToken, setToken } from './api';
+import { api, getToken, openPlanPage, setToken } from './api';
 
 const AuthContext = createContext(null);
 
@@ -18,13 +18,9 @@ export function AuthProvider({ children }) {
         const { user: me } = await api.me();
         if (!cancelled) setUser(me);
       } catch (err) {
-        if (err?.status === 403 && err?.code?.startsWith('SUBSCRIPTION')) {
-          setToken(null);
-          if (!cancelled) setUser(null);
-        } else {
-          setToken(null);
-          if (!cancelled) setUser(null);
-        }
+        setToken(null);
+        if (!cancelled) setUser(null);
+        if (err?.status === 403 && openPlanPage(err)) return;
       } finally {
         if (!cancelled) setLoading(false);
       }

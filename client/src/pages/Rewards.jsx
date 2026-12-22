@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, appUrl } from '../api';
 import { IconChartBars, IconInfoCircle, IconStarGold } from '../icons';
 
 const BREAKDOWN_ICONS = {
-  discussions: '/rewards/icon-discussions.png',
-  replies: '/rewards/icon-replies.png',
-  helpful: '/rewards/icon-helpful.png',
-  articles: '/rewards/icon-articles.png',
+  discussions: appUrl('/rewards/icon-discussions.png'),
+  replies: appUrl('/rewards/icon-replies.png'),
+  helpful: appUrl('/rewards/icon-helpful.png'),
+  articles: appUrl('/rewards/icon-articles.png'),
 };
 
 const RULE_ROWS = [
-  { key: 'discussions', label: 'Start a discussion', icon: '/rewards/icon-discussions.png' },
-  { key: 'replies', label: 'Post a reply', icon: '/rewards/icon-replies.png' },
-  { key: 'helpful', label: 'Reply marked Helpful', icon: '/rewards/icon-helpful.png' },
-  { key: 'articles', label: 'Publish an article/blog', icon: '/rewards/icon-publish.png' },
+  { key: 'discussions', label: 'Start a discussion', icon: appUrl('/rewards/icon-discussions.png') },
+  { key: 'replies', label: 'Post a reply', icon: appUrl('/rewards/icon-replies.png') },
+  { key: 'helpful', label: 'Reply marked Helpful', icon: appUrl('/rewards/icon-helpful.png') },
+  { key: 'articles', label: 'Publish an article/blog', icon: appUrl('/rewards/icon-publish.png') },
 ];
 
 function YellowSparks({ className = '' }) {
@@ -80,7 +80,7 @@ export default function Rewards() {
         <div className="home-hero-visual rewards-hero-trophy" aria-hidden="true">
           <img
             className="hero-illustration rewards-hero-illus rewards-hero-illus-trophy"
-            src="/heroes/hero-rewards-trophy.png"
+            src={appUrl('/heroes/hero-rewards-trophy.png')}
             alt=""
             width={279}
             height={230}
@@ -124,7 +124,7 @@ export default function Rewards() {
           <div className="rewards-rules-main">
             <h2 className="rewards-panel-title">
               <span className="rewards-panel-icon tone-bulb" aria-hidden="true">
-                <img src="/rewards/icon-bulb.png" alt="" width={22} height={22} />
+                <img src={appUrl('/rewards/icon-bulb.png')} alt="" width={22} height={22} />
               </span>
               <span className="rewards-panel-heading-text">
                 How points work
@@ -150,7 +150,7 @@ export default function Rewards() {
               <div className="rewards-rocket-wrap" aria-hidden="true">
                 <img
                   className="rewards-rocket"
-                  src="/heroes/hero-rewards-rocket.png"
+                  src={appUrl('/heroes/hero-rewards-rocket.png')}
                   alt=""
                   width={180}
                   height={180}

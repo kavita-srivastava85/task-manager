@@ -1,5 +1,6 @@
 import db from './db.js';
 import {
+  appsubsKeysPresent,
   emptyAppsubsUsageJson,
   parseAppsubsLimitsJson,
   stringifyAppsubsLimitsJson,
@@ -12,9 +13,11 @@ export function subscriptionEnforced() {
 }
 
 function appZoneUpgradeUrl() {
-  const fromEnv = String(process.env.APP_ZONE_ORIGIN || process.env.APP_URL || '').trim();
-  if (fromEnv) return `${fromEnv.replace(/\/$/, '')}/apps/discussions-app`;
-  return 'https://cursor.com';
+  const explicit = String(process.env.APP_ZONE_UPGRADE_URL || '').trim();
+  if (explicit) return explicit;
+  const origin = String(process.env.APP_ZONE_ORIGIN || '').trim();
+  if (origin) return `${origin.replace(/\/$/, '')}/apps/discussions-app`;
+  return 'https://invoquesttechnologies.com/apps/discussions-app';
 }
 
 function normalizeSubscriptionStatus(raw, periodEnd) {
@@ -106,7 +109,7 @@ export async function metersFromUserTable(primaryLogin) {
 }
 
 export async function saveUsageJson(appsubsId, usage, options = {}) {
-  const json = stringifyAppsubsLimitsJson(usage);
+  const json = stringifyAppsubsLimitsJson(usage, options.onlyKeys);
   await db
     .prepare(`UPDATE appsubs SET usagejson = ? WHERE id = ?`)
     .run(json, appsubsId);
@@ -162,7 +165,7 @@ export async function validateSubscriptionForUser(user) {
       ok: false,
       code: 'SUBSCRIPTION_MISSING',
       isPrimary,
-      upgradeUrl: appZoneUpgradeUrl(),
+      upgradeUrl: isPrimary ? appZoneUpgradeUrl() : undefined,
       message: isPrimary
         ? 'No active subscription was found for your account. Subscribe or renew through App Zone to continue.'
         : 'Your organization does not have an active subscription. Contact your administrator (primary account holder).',
@@ -176,22 +179,26 @@ export async function validateSubscriptionForUser(user) {
       ok: false,
       code: 'SUBSCRIPTION_INACTIVE',
       isPrimary,
-      upgradeUrl: appZoneUpgradeUrl(),
+      upgradeUrl: isPrimary ? appZoneUpgradeUrl() : undefined,
       message: isPrimary
-        ? `Your subscription is ${status}. Please subscribe or renew through App Zone to regain access.`
+        ? status === 'none'
+          ? 'You have no active subscriptions. Please subscribe or renew through App Zone.'
+          : `Your subscription is ${status}. Please subscribe or renew through App Zone to regain access.`
         : 'Your subscription is inactive. Access is managed by your administrator — contact your primary account holder.',
     };
   }
 
   const entitlements = parseAppsubsLimitsJson(appsubs.entitlementsjson);
   if (!entitlements) {
+    const isPrimary = isPrimaryUser(user);
     return {
       ok: false,
       code: 'SUBSCRIPTION_INVALID',
-      isPrimary: isPrimaryUser(user),
-      message:
-        'Subscription entitlements are missing or invalid. Contact support or renew your plan through App Zone.',
-      upgradeUrl: appZoneUpgradeUrl(),
+      isPrimary,
+      message: isPrimary
+        ? 'Subscription entitlements are missing or invalid. Renew your plan through App Zone.'
+        : 'Your subscription is unavailable. Contact your administrator (primary account holder).',
+      upgradeUrl: isPrimary ? appZoneUpgradeUrl() : undefined,
     };
   }
 
@@ -261,8 +268,8 @@ export async function assertSeatAvailable(params) {
   }
 
   const meters = await metersFromUserTable(primaryLogin);
-  const nextUsers = meters.total + extraUsers;
-  const nextAdmins = meters.admins + extraAdmins;
+  const nextUsers = Number(meters.maxUsers) + extraUsers;
+  const nextAdmins = Number(meters.maxAdmins) + extraAdmins;
 
   if (limitIsEnforced(entitlements.maxUsers) && nextUsers > entitlements.maxUsers) {
     return {
@@ -297,7 +304,11 @@ export async function reconcileUsageForPrimary(primaryLogin) {
   const appsubs = await findAppsubsForPrimaryLogin(login);
   if (!appsubs) return;
   const meters = await metersFromUserTable(login);
-  await saveUsageJson(appsubs.id, meters, { primaryLogin: login });
+  const onlyKeys = appsubsKeysPresent(appsubs.entitlementsjson);
+  await saveUsageJson(appsubs.id, meters, {
+    primaryLogin: login,
+    onlyKeys: onlyKeys.length ? onlyKeys : undefined,
+  });
 }
 
 export async function findAppsubsForSubscriberEmail(email) {

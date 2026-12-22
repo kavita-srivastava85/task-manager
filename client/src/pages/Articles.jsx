@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, getToken } from '../api';
+import { api, appUrl, getToken } from '../api';
 import { useAuth } from '../AuthContext';
 import { snippetText } from '../components';
 import {
@@ -288,7 +288,7 @@ export default function Articles() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration articles-hero-art"
-            src="/heroes/hero-articles-book.png"
+            src={appUrl('/heroes/hero-articles-book.png')}
             alt=""
             width={1108}
             height={481}

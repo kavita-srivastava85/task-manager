@@ -3,7 +3,10 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import db from './db.js';
-import { validateSubscriptionForUser } from './subscription.js';
+import {
+  primaryLoginForUser,
+  validateSubscriptionForUser,
+} from './subscription.js';
 
 const WEAK_JWT_SECRETS = new Set([
   'dev-insecure-secret',
@@ -88,6 +91,7 @@ export async function authRequired(req, res, next) {
     });
   }
   req.user = user;
+  req.company = primaryLoginForUser(user);
   next();
 }
 

@@ -173,6 +173,11 @@ textarea { resize: vertical; }
 .stack { display: grid; gap: 0.9rem; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); margin: 0; }
+.error a.plan-link {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
 .error-plum {
   color: var(--primary-dark);
   background: var(--lavender-background);
@@ -628,8 +633,9 @@ textarea { resize: vertical; }
   transform: none !important;
 }
 .reply-preview {
-  font-size: 0.9rem;
-  color: var(--muted);
+  font-size: 0.95rem;
+  color: var(--text-primary) !important;
+  font-weight: 650;
 }
 .reply-expand-hint {
   font-size: 0.75rem;
@@ -968,6 +974,7 @@ textarea { resize: vertical; }
   color: var(--ink);
 }
 .account-list a:hover { background: rgba(10, 156, 146, 0.12); color: var(--primary); }
+.account-list .snippet { display: block; }
 .employee-actions {
   display: flex;
   flex-wrap: wrap;

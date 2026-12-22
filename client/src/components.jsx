@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { getToken, api } from './api';
+import { getToken, api, appUrl } from './api';
 import {
   IconDownload,
   IconLogout,
@@ -342,7 +342,7 @@ export function MentionChips({ mentions = [] }) {
             avatarUrl:
               m.avatarUrl ||
               (m.id || m.userId
-                ? `/api/users/${m.id || m.userId}/avatar`
+                ? appUrl(`/api/users/${m.id || m.userId}/avatar`)
                 : null),
           }}
           className="mention-chip"
@@ -374,7 +374,7 @@ export function BrandLogo({ className = '', size = 28 }) {
   return (
     <img
       className={`brand-logo ${className}`.trim()}
-      src="/logo/discussions-logo.png"
+      src={appUrl('/logo/discussions-logo.png')}
       alt=""
       width={size}
       height={size}
@@ -405,7 +405,7 @@ export function Shell({ user, onLogout, children }) {
               to="/home"
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
-              <img className="nav-clay-icon" src="/nav/nav-home.png" alt="" width={22} height={22} />
+              <img className="nav-clay-icon" src={appUrl('/nav/nav-home.png')} alt="" width={22} height={22} />
               Home
             </NavLink>
             <span className="nav-sep" aria-hidden="true" />
@@ -416,7 +416,7 @@ export function Shell({ user, onLogout, children }) {
             >
               <img
                 className="nav-clay-icon"
-                src="/nav/nav-discussion.png"
+                src={appUrl('/nav/nav-discussion.png')}
                 alt=""
                 width={22}
                 height={22}
@@ -430,7 +430,7 @@ export function Shell({ user, onLogout, children }) {
             >
               <img
                 className="nav-clay-icon"
-                src="/nav/nav-articles.png"
+                src={appUrl('/nav/nav-articles.png')}
                 alt=""
                 width={22}
                 height={22}
@@ -444,7 +444,7 @@ export function Shell({ user, onLogout, children }) {
             >
               <img
                 className="nav-clay-icon"
-                src="/nav/nav-rewards.png"
+                src={appUrl('/nav/nav-rewards.png')}
                 alt=""
                 width={22}
                 height={22}

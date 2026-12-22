@@ -1,7 +1,7 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../AuthContext';
-import { api } from '../api';
+import { api, openPlanPage, takePlanMessage } from '../api';
 import EmailSuggest from '../EmailSuggest';
 import { isValidEmail } from '../emailValidation';
 import PasswordField from '../PasswordField';
@@ -12,6 +12,23 @@ import {
 import { BrandLogo } from '../components';
 import { takePortalLaunchError } from '../portalLaunch';
 
+function ErrorText({ message, upgradeUrl }) {
+  const label = 'App Zone';
+  const href = String(upgradeUrl || '').trim();
+  if (!href || !String(message || '').includes(label)) return message;
+  const parts = String(message).split(label);
+  return parts.map((part, index) => (
+    <span key={`${index}-${part.slice(0, 12)}`}>
+      {part}
+      {index < parts.length - 1 && (
+        <a className="plan-link" href={href}>
+          {label}
+        </a>
+      )}
+    </span>
+  ));
+}
+
 export default function Welcome() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
@@ -21,6 +38,7 @@ export default function Welcome() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [upgradeUrl, setUpgradeUrl] = useState('');
   const [errorTone, setErrorTone] = useState('danger');
   const [busy, setBusy] = useState(false);
 
@@ -48,12 +66,17 @@ export default function Welcome() {
   }, []);
 
   useEffect(() => {
+    if (loading) return;
     const launchErr = takePortalLaunchError();
-    if (launchErr?.message) {
+    if (launchErr) openPlanPage(launchErr);
+    const plan = takePlanMessage();
+    const message = launchErr?.message || plan.message;
+    if (message) {
       setErrorTone('danger');
-      setError(launchErr.message);
+      setError(message);
+      setUpgradeUrl(launchErr?.upgradeUrl || plan.upgradeUrl || '');
     }
-  }, []);
+  }, [loading]);
 
   useEffect(() => {
     if (location.state?.forgotNeedsEmail) {
@@ -90,12 +113,8 @@ export default function Welcome() {
       });
       navigate('/home', { replace: true });
     } catch (err) {
+      setUpgradeUrl(err?.upgradeUrl || '');
       setError(err.message || 'Login failed');
-      if (err.code?.startsWith('SUBSCRIPTION') && err.upgradeUrl && err.isPrimary) {
-        setError(
-          `${err.message} You can manage your subscription in App Zone.`,
-        );
-      }
     } finally {
       setBusy(false);
     }
@@ -168,7 +187,7 @@ export default function Welcome() {
             />
             {error && (
               <p className={errorTone === 'plum' ? 'error error-plum' : 'error'}>
-                {error}
+                <ErrorText message={error} upgradeUrl={upgradeUrl} />
               </p>
             )}
             <button type="submit" className="btn-compact welcome-cta" disabled={busy}>

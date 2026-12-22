@@ -160,10 +160,36 @@ function clientIp(req) {
   return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
-async function listUsersForMentions() {
+async function listUsersForMentions(company) {
   return await db
-    .prepare('SELECT id, email, display_name FROM users ORDER BY email')
-    .all();
+    .prepare(
+      `SELECT id, email, display_name FROM users
+       WHERE LOWER(primary_user) = ?
+       ORDER BY email`,
+    )
+    .all(company);
+}
+
+async function loadPostRow(id, company) {
+  const params = [id];
+  let companySql = '';
+  if (company) {
+    companySql = ' AND LOWER(u.primary_user) = ?';
+    params.push(company);
+  }
+  return await db
+    .prepare(
+      `SELECT p.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path,
+              u.primary_user AS author_primary_user,
+              (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
+       FROM posts p JOIN users u ON u.id = p.author_id
+       WHERE p.id = ?${companySql}`,
+    )
+    .get(...params);
 }
 
 /** Postgres folds unquoted aliases to lowercase; normalize for the client. */
@@ -267,8 +293,8 @@ async function mentionsFor(postId = null, replyId = null) {
   }));
 }
 
-async function saveMentions({ postId = null, replyId = null, body }) {
-  const users = await listUsersForMentions();
+async function saveMentions({ postId = null, replyId = null, body, company }) {
+  const users = await listUsersForMentions(company);
   const mentioned = parseMentions(plainTextFromHtml(body), users);
   const insert = db.prepare(
     `INSERT INTO mentions (post_id, reply_id, mentioned_user_id)
@@ -846,16 +872,26 @@ app.get('/api/notifications', authRequired, async (req, res) => {
        FROM notifications n
        LEFT JOIN users a ON a.id = n.actor_id
        WHERE n.user_id = ?
+         AND EXISTS (
+           SELECT 1 FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+         )
        ORDER BY n.created_at DESC, n.id DESC
        LIMIT 50`,
     )
-    .all(req.user.id);
+    .all(req.user.id, req.company);
   const unreadCount = await db
     .prepare(
-      `SELECT COUNT(*) AS count FROM notifications
-       WHERE user_id = ? AND read_at IS NULL`,
+      `SELECT COUNT(*) AS count FROM notifications n
+       WHERE n.user_id = ? AND n.read_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+         )`,
     )
-    .get(req.user.id);
+    .get(req.user.id, req.company);
   res.json({
     notifications: rows.map(mapNotification),
     unreadCount: Number(unreadCount?.count || 0),
@@ -865,8 +901,16 @@ app.get('/api/notifications', authRequired, async (req, res) => {
 app.post('/api/notifications/:id/read', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db
-    .prepare(`SELECT * FROM notifications WHERE id = ? AND user_id = ?`)
-    .get(id, req.user.id);
+    .prepare(
+      `SELECT n.* FROM notifications n
+       WHERE n.id = ? AND n.user_id = ?
+         AND EXISTS (
+           SELECT 1 FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+         )`,
+    )
+    .get(id, req.user.id, req.company);
   if (!row) return res.status(404).json({ error: 'Notification not found' });
   await db.prepare(
     `UPDATE notifications SET read_at = datetime('now')
@@ -893,13 +937,15 @@ app.post('/api/notifications/read-all', authRequired, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/admin/employees', authRequired, adminRequired, async (_req, res) => {
+app.get('/api/admin/employees', authRequired, adminRequired, async (req, res) => {
   const rows = await db
     .prepare(
-      `SELECT id, email, role, display_name, created_at, avatar_path
-       FROM users ORDER BY role DESC, email ASC`,
+      `SELECT id, email, role, display_name, created_at, avatar_path, primary_user
+       FROM users
+       WHERE LOWER(primary_user) = ?
+       ORDER BY role DESC, email ASC`,
     )
-    .all();
+    .all(req.company);
   res.json({ employees: rows.map(publicUser) });
 });
 
@@ -977,19 +1023,19 @@ app.post('/api/admin/employees', authRequired, adminRequired, async (req, res) =
   }
 });
 
-async function deleteEmployeeById(employeeId) {
+async function deleteEmployeeById(employeeId, company) {
   const user = await db
-    .prepare('SELECT id, role FROM users WHERE id = ?')
-    .get(employeeId);
+    .prepare(
+      `SELECT id, role, primary_user, email FROM users
+       WHERE id = ? AND LOWER(primary_user) = ?`,
+    )
+    .get(employeeId, company);
   if (!user) return { error: 'Account not found', status: 404 };
   if (user.role !== 'employee') {
     return { error: 'Only employee accounts can be deleted', status: 400 };
   }
 
-  const victim = await db
-    .prepare(`SELECT primary_user, email FROM users WHERE id = ?`)
-    .get(employeeId);
-  const login = primaryLoginForUser(victim || {});
+  const login = primaryLoginForUser(user);
 
   await db.transaction(async () => {
     // Clear reply acceptance links before cascading deletes.
@@ -1017,7 +1063,7 @@ app.delete(
     if (!Number.isFinite(id)) {
       return res.status(400).json({ error: 'Invalid account id' });
     }
-    const result = await deleteEmployeeById(id);
+    const result = await deleteEmployeeById(id, req.company);
     if (result.error) {
       return res.status(result.status).json({ error: result.error });
     }
@@ -1025,26 +1071,31 @@ app.delete(
   },
 );
 
-app.delete('/api/admin/employees', authRequired, adminRequired, async (_req, res) => {
+app.delete('/api/admin/employees', authRequired, adminRequired, async (req, res) => {
   const employees = await db
-    .prepare(`SELECT id FROM users WHERE role = 'employee'`)
-    .all();
+    .prepare(
+      `SELECT id FROM users WHERE role = 'employee' AND LOWER(primary_user) = ?`,
+    )
+    .all(req.company);
   const deletedIds = [];
   await db.transaction(async () => {
     for (const row of employees) {
-      const result = await deleteEmployeeById(row.id);
+      const result = await deleteEmployeeById(row.id, req.company);
       if (!result.error) deletedIds.push(row.id);
     }
   })();
   res.json({ ok: true, deletedCount: deletedIds.length, deletedIds });
 });
 
-app.get('/api/users', authRequired, async (_req, res) => {
+app.get('/api/users', authRequired, async (req, res) => {
   const users = await db
     .prepare(
-      `SELECT id, email, role, display_name, created_at, avatar_path FROM users ORDER BY email`,
+      `SELECT id, email, role, display_name, created_at, avatar_path, primary_user
+       FROM users
+       WHERE LOWER(primary_user) = ?
+       ORDER BY email`,
     )
-    .all();
+    .all(req.company);
   res.json({ users: users.map(publicUser) });
 });
 
@@ -1068,9 +1119,10 @@ app.get('/api/posts', authRequired, async (req, res) => {
               (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
        FROM posts p
        JOIN users u ON u.id = p.author_id
+       WHERE LOWER(u.primary_user) = ?
        ORDER BY p.updated_at DESC, p.created_at DESC`,
     )
-    .all();
+    .all(req.company);
 
   // Public discussion lists hide unapproved rows. Saved always returns the
   // viewer's bookmarks (approval never blocks a saved discussion). Mine still
@@ -1183,8 +1235,33 @@ app.get('/api/posts', authRequired, async (req, res) => {
     rows = filtered;
   }
 
-  res.json({ posts: await Promise.all(rows.map(async (row) => await mapPost(row, req.user.id))) });
+  const posts = await Promise.all(
+    rows.map(async (row) => {
+      const post = await mapPost(row, req.user.id);
+      if (view === 'replied') {
+        post.myReplies = await repliesWrittenBy(row.id, uid);
+      }
+      return post;
+    }),
+  );
+  res.json({ posts });
 });
+
+async function repliesWrittenBy(postId, userId) {
+  const rows = await db
+    .prepare(
+      `SELECT id, body, created_at
+       FROM replies
+       WHERE post_id = ? AND author_id = ?
+       ORDER BY created_at ASC`,
+    )
+    .all(postId, userId);
+  return rows.map((row) => ({
+    id: row.id,
+    body: row.body,
+    createdAt: row.created_at,
+  }));
+}
 
 function titleFromBody(body, maxWords = 5) {
   const words = plainTextFromHtml(body)
@@ -1217,7 +1294,7 @@ app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) 
       )
       .run(req.user.id, title, body, approvalStatus);
     const postId = result.lastInsertRowid;
-    const mentioned = await saveMentions({ postId, body });
+      const mentioned = await saveMentions({ postId, body, company: req.company });
     await saveAttachments({ postId, files: req.files || [] });
     await notifyMentions({
       mentionedUsers: mentioned,
@@ -1255,9 +1332,9 @@ app.get('/api/posts/:id', authRequired, async (req, res) => {
               (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
        FROM posts p
        JOIN users u ON u.id = p.author_id
-       WHERE p.id = ?`,
+       WHERE p.id = ? AND LOWER(u.primary_user) = ?`,
     )
-    .get(id);
+    .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'Post not found' });
   if (
     !isPubliclyVisibleApproval(postApprovalStatus(row)) &&
@@ -1276,28 +1353,14 @@ app.get('/api/posts/:id', authRequired, async (req, res) => {
        FROM replies r
        JOIN users u ON u.id = r.author_id
        WHERE r.post_id = ?
+         AND (LOWER(u.primary_user) = ? OR r.author_id = ?)
        ORDER BY r.created_at ASC`,
     )
-    .all(id))
+    .all(id, req.company, req.user.id))
     .map(async (r) => await mapReply(r, row.accepted_reply_id, req.user.id)));
 
   res.json({ post: await mapPost(row, req.user.id), replies });
 });
-
-async function loadPostRow(id) {
-  return await db
-    .prepare(
-      `SELECT p.*,
-              u.email AS author_email,
-              u.display_name AS author_display_name,
-              u.role AS author_role,
-              u.avatar_path AS author_avatar_path,
-              (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
-       FROM posts p JOIN users u ON u.id = p.author_id
-       WHERE p.id = ?`,
-    )
-    .get(id);
-}
 
 function canCloseOrReopen(reqUser, post) {
   return (
@@ -1307,7 +1370,7 @@ function canCloseOrReopen(reqUser, post) {
 
 app.post('/api/posts/:id/close', authRequired, async (req, res) => {
   const id = Number(req.params.id);
-  const post = await db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+  const post = await loadPostRow(id, req.company);
   if (!post) return res.status(404).json({ error: 'Post not found' });
   if (!canCloseOrReopen(req.user, post)) {
     return res.status(403).json({
@@ -1317,12 +1380,12 @@ app.post('/api/posts/:id/close', authRequired, async (req, res) => {
   await db.prepare(
     `UPDATE posts SET status = 'closed', updated_at = datetime('now') WHERE id = ?`,
   ).run(id);
-  res.json({ post: await mapPost(await loadPostRow(id), req.user.id) });
+  res.json({ post: await mapPost(await loadPostRow(id, req.company), req.user.id) });
 });
 
 app.post('/api/posts/:id/reopen', authRequired, async (req, res) => {
   const id = Number(req.params.id);
-  const post = await db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+  const post = await loadPostRow(id, req.company);
   if (!post) return res.status(404).json({ error: 'Post not found' });
   if (!canCloseOrReopen(req.user, post)) {
     return res.status(403).json({
@@ -1332,7 +1395,7 @@ app.post('/api/posts/:id/reopen', authRequired, async (req, res) => {
   await db.prepare(
     `UPDATE posts SET status = 'open', updated_at = datetime('now') WHERE id = ?`,
   ).run(id);
-  res.json({ post: await mapPost(await loadPostRow(id), req.user.id) });
+  res.json({ post: await mapPost(await loadPostRow(id, req.company), req.user.id) });
 });
 
 function canModifyContent(reqUser, authorId) {
@@ -1383,7 +1446,7 @@ app.patch(
   upload.array('files', 5),
   async (req, res) => {
     const id = Number(req.params.id);
-    const post = await db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+    const post = await loadPostRow(id, req.company);
     if (!post) return res.status(404).json({ error: 'Post not found' });
     if (!canModifyContent(req.user, post.author_id)) {
       return res.status(403).json({ error: 'Not allowed to edit this message' });
@@ -1402,18 +1465,18 @@ app.patch(
         `UPDATE posts SET body = ?, title = ?, updated_at = datetime('now') WHERE id = ?`,
       ).run(body, title, id);
       await db.prepare(`DELETE FROM mentions WHERE post_id = ?`).run(id);
-      await saveMentions({ postId: id, body });
+      await saveMentions({ postId: id, body, company: req.company });
       await removeAttachmentsByIds(removeIds, { postId: id });
       await saveAttachments({ postId: id, files: req.files || [] });
     })();
 
-    res.json({ post: await mapPost(await loadPostRow(id), req.user.id) });
+    res.json({ post: await mapPost(await loadPostRow(id, req.company), req.user.id) });
   },
 );
 
 app.delete('/api/posts/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
-  const post = await db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+  const post = await loadPostRow(id, req.company);
   if (!post) return res.status(404).json({ error: 'Post not found' });
   // Author can delete their own discussion; admin can delete any
   if (!canModifyContent(req.user, post.author_id)) {
@@ -1450,9 +1513,7 @@ app.patch(
   async (req, res) => {
     const postId = Number(req.params.postId);
     const replyId = Number(req.params.replyId);
-    const post = await db
-      .prepare('SELECT id, status FROM posts WHERE id = ?')
-      .get(postId);
+    const post = await loadPostRow(postId, req.company);
     if (!post) return res.status(404).json({ error: 'Post not found' });
     if ((post.status || 'open') === 'closed') {
       return res.status(400).json({ error: 'This discussion is closed' });
@@ -1471,7 +1532,7 @@ app.patch(
     await db.transaction(async () => {
       await db.prepare(`UPDATE replies SET body = ? WHERE id = ?`).run(body, replyId);
       await db.prepare(`DELETE FROM mentions WHERE reply_id = ?`).run(replyId);
-      await saveMentions({ replyId, body });
+      await saveMentions({ replyId, body, company: req.company });
       await removeAttachmentsByIds(removeIds, { replyId });
       await saveAttachments({ replyId, files: req.files || [] });
       await db.prepare(
@@ -1501,6 +1562,8 @@ app.patch(
 app.delete('/api/posts/:postId/replies/:replyId', authRequired, async (req, res) => {
   const postId = Number(req.params.postId);
   const replyId = Number(req.params.replyId);
+  const post = await loadPostRow(postId, req.company);
+  if (!post) return res.status(404).json({ error: 'Post not found' });
   const reply = await db.prepare('SELECT * FROM replies WHERE id = ?').get(replyId);
   if (!reply || Number(reply.post_id) !== postId) {
     return res.status(404).json({ error: 'Reply not found' });
@@ -1538,7 +1601,7 @@ app.post('/api/reactions', authRequired, async (req, res) => {
   const opposite = kind === 'heart' ? 'broken_heart' : 'heart';
 
   if (postId != null) {
-    const post = await db.prepare('SELECT id FROM posts WHERE id = ?').get(postId);
+    const post = await loadPostRow(postId, req.company);
     if (!post) return res.status(404).json({ error: 'Post not found' });
     const existing = await db
       .prepare(
@@ -1562,8 +1625,12 @@ app.post('/api/reactions', authRequired, async (req, res) => {
     return res.json({ reactions: await reactionsFor(postId, null, req.user.id) });
   }
 
-  const reply = await db.prepare('SELECT id FROM replies WHERE id = ?').get(replyId);
+  const reply = await db
+    .prepare('SELECT id, post_id FROM replies WHERE id = ?')
+    .get(replyId);
   if (!reply) return res.status(404).json({ error: 'Reply not found' });
+  const replyPost = await loadPostRow(reply.post_id, req.company);
+  if (!replyPost) return res.status(404).json({ error: 'Reply not found' });
   const existing = await db
     .prepare(
       `SELECT id FROM reactions WHERE user_id = ? AND reply_id = ? AND kind = ?`,
@@ -1592,11 +1659,7 @@ app.post(
   upload.array('files', 5),
   async (req, res) => {
     const postId = Number(req.params.id);
-    const post = await db
-      .prepare(
-        'SELECT id, title, author_id, status, approval_status FROM posts WHERE id = ?',
-      )
-      .get(postId);
+    const post = await loadPostRow(postId, req.company);
     if (!post) return res.status(404).json({ error: 'Post not found' });
     if (!isPubliclyVisibleApproval(postApprovalStatus(post))) {
       return res
@@ -1636,7 +1699,7 @@ app.post(
       await db.prepare(
         `UPDATE posts SET updated_at = datetime('now') WHERE id = ?`,
       ).run(postId);
-      const mentioned = await saveMentions({ replyId, body });
+      const mentioned = await saveMentions({ replyId, body, company: req.company });
       await saveAttachments({ replyId, files: req.files || [] });
       await notifyMentions({
         mentionedUsers: mentioned,
@@ -1680,9 +1743,7 @@ app.post(
   async (req, res) => {
     const postId = Number(req.params.postId);
     const replyId = Number(req.params.replyId);
-    const post = await db
-      .prepare('SELECT id, title, author_id, accepted_reply_id FROM posts WHERE id = ?')
-      .get(postId);
+    const post = await loadPostRow(postId, req.company);
     if (!post) return res.status(404).json({ error: 'Post not found' });
 
     const canAccept =
@@ -1774,10 +1835,10 @@ app.get('/api/users/:id/profile', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db
     .prepare(
-      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path
-       FROM users WHERE id = ?`,
+      `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path, primary_user
+       FROM users WHERE id = ? AND LOWER(primary_user) = ?`,
     )
-    .get(id);
+    .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'User not found' });
   const startedCount = (await db
     .prepare(`SELECT COUNT(*) AS c FROM posts WHERE author_id = ?`)
@@ -1798,8 +1859,11 @@ app.get('/api/users/:id/profile', authRequired, async (req, res) => {
 app.get('/api/users/:id/avatar', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const row = await db
-    .prepare(`SELECT avatar_path, avatar_data FROM users WHERE id = ?`)
-    .get(id);
+    .prepare(
+      `SELECT avatar_path, avatar_data FROM users
+       WHERE id = ? AND LOWER(primary_user) = ?`,
+    )
+    .get(id, req.company);
   if (!row?.avatar_path && !row?.avatar_data) {
     return res.status(404).json({ error: 'No photo' });
   }
@@ -1905,7 +1969,7 @@ async function assertCanAccessDiscussionAttachment(att, viewer) {
     postId = Number(reply?.post_id || 0);
   }
   if (!postId) return false;
-  const post = await loadPostRow(postId);
+  const post = await loadPostRow(postId, primaryLoginForUser(viewer));
   if (!post) return false;
   if (
     !isPubliclyVisibleApproval(postApprovalStatus(post)) &&
@@ -1920,8 +1984,13 @@ async function assertCanAccessArticleAttachment(att, viewer) {
   const articleId = Number(att.article_id || att.articleId || 0);
   if (!articleId) return false;
   const article = await db
-    .prepare('SELECT * FROM articles WHERE id = ?')
-    .get(articleId);
+    .prepare(
+      `SELECT a.*
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(articleId, primaryLoginForUser(viewer));
   if (!article) return false;
   if (
     !isPubliclyVisibleApproval(articleApprovalStatus(article)) &&
@@ -2011,7 +2080,7 @@ function mapThought(row) {
   };
 }
 
-async function listTodaysThoughts() {
+async function listTodaysThoughts(company) {
   const select = `SELECT t.id, t.body, t.created_at, t.author_id,
               u.display_name AS author_display_name,
               u.email AS author_email
@@ -2023,9 +2092,10 @@ async function listTodaysThoughts() {
       .prepare(
         `${select}
          WHERE date(t.created_at) = date('now')
+           AND LOWER(u.primary_user) = ?
          ORDER BY t.created_at ASC, t.id ASC`,
       )
-      .all();
+      .all(company);
   }
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
@@ -2034,13 +2104,14 @@ async function listTodaysThoughts() {
     .prepare(
       `${select}
        WHERE t.created_at >= ? AND t.created_at < ?
+         AND LOWER(u.primary_user) = ?
        ORDER BY t.created_at ASC, t.id ASC`,
     )
-    .all(start.toISOString(), end.toISOString());
+    .all(start.toISOString(), end.toISOString(), company);
 }
 
-app.get('/api/thoughts/today', authRequired, async (_req, res) => {
-  const rows = await listTodaysThoughts();
+app.get('/api/thoughts/today', authRequired, async (req, res) => {
+  const rows = await listTodaysThoughts(req.company);
   res.json({
     thoughts: rows.map(mapThought),
     day: utcDayLabel(),
@@ -2102,10 +2173,11 @@ app.get('/api/account', authRequired, async (req, res) => {
 
   const participated = [];
   for (const postId of repliedIds) {
-    const row = await loadPostRow(postId);
+    const row = await loadPostRow(postId, req.company);
     if (!row) continue;
-    if (Number(row.author_id) === Number(uid)) continue;
-    participated.push(await mapPost(row, uid));
+    const post = await mapPost(row, uid);
+    post.myReplies = await repliesWrittenBy(postId, uid);
+    participated.push(post);
   }
 
   res.json({
@@ -2184,7 +2256,11 @@ app.patch(
     if (!['admin', 'employee'].includes(role)) {
       return res.status(400).json({ error: 'Role must be admin or employee' });
     }
-    const target = await db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    const target = await db
+      .prepare(
+        `SELECT * FROM users WHERE id = ? AND LOWER(primary_user) = ?`,
+      )
+      .get(id, req.company);
     if (!target) return res.status(404).json({ error: 'Account not found' });
     if (Number(target.id) === Number(req.user.id) && role !== 'admin') {
       return res
@@ -2193,8 +2269,11 @@ app.patch(
     }
     if (target.role === 'admin' && role === 'employee') {
       const adminCount = (await db
-        .prepare(`SELECT COUNT(*) AS c FROM users WHERE role = 'admin'`)
-        .get()).c;
+        .prepare(
+          `SELECT COUNT(*) AS c FROM users
+           WHERE role = 'admin' AND LOWER(primary_user) = ?`,
+        )
+        .get(req.company)).c;
       if (Number(adminCount) <= 1) {
         return res
           .status(400)
@@ -2349,10 +2428,12 @@ app.get('/api/overview', authRequired, async (req, res) => {
       await db
         .prepare(
           `SELECT COUNT(*) AS c FROM posts p
+           JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
-             AND COALESCE(p.approval_status, 'approved') = 'approved'`,
+             AND COALESCE(p.approval_status, 'approved') = 'approved'
+             AND LOWER(u.primary_user) = ?`,
         )
-        .get()
+        .get(req.company)
     )?.c || 0,
   );
   const inProgressCount = Number(
@@ -2360,22 +2441,26 @@ app.get('/api/overview', authRequired, async (req, res) => {
       await db
         .prepare(
           `SELECT COUNT(*) AS c FROM posts p
+           JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
+             AND LOWER(u.primary_user) = ?
              AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) > 0`,
         )
-        .get()
+        .get(req.company)
     )?.c || 0,
   );
   const closedCount = Number(
     (
       await db
         .prepare(
-          `SELECT COUNT(*) AS c FROM posts
-           WHERE status = 'closed'
-             AND COALESCE(approval_status, 'approved') = 'approved'`,
+          `SELECT COUNT(*) AS c FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.status = 'closed'
+             AND COALESCE(p.approval_status, 'approved') = 'approved'
+             AND LOWER(u.primary_user) = ?`,
         )
-        .get()
+        .get(req.company)
     )?.c || 0,
   );
   const minePostCount = Number(
@@ -2467,20 +2552,23 @@ app.get('/api/overview', authRequired, async (req, res) => {
            JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
+             AND LOWER(u.primary_user) = ?
            ORDER BY p.updated_at DESC
            LIMIT 4`,
         )
-        .all()
+        .all(req.company)
     ).map(async (row) => await mapPost(row, uid)),
   );
   const articleCount = Number(
     (
       await db
         .prepare(
-          `SELECT COUNT(*) AS c FROM articles
-           WHERE COALESCE(approval_status, 'approved') = 'approved'`,
+          `SELECT COUNT(*) AS c FROM articles a
+           JOIN users u ON u.id = a.author_id
+           WHERE COALESCE(a.approval_status, 'approved') = 'approved'
+             AND LOWER(u.primary_user) = ?`,
         )
-        .get()
+        .get(req.company)
     )?.c || 0,
   );
   const helpfulCount = Number(
@@ -2509,23 +2597,33 @@ app.get('/api/overview', authRequired, async (req, res) => {
     (
       await db
         .prepare(
-          `SELECT COUNT(*) AS c FROM notifications
-           WHERE user_id = ? AND read_at IS NULL`,
+          `SELECT COUNT(*) AS c FROM notifications n
+           WHERE n.user_id = ? AND n.read_at IS NULL
+             AND EXISTS (
+               SELECT 1 FROM posts p
+               JOIN users u ON u.id = p.author_id
+               WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+             )`,
         )
-        .get(uid)
+        .get(uid, req.company)
     )?.c || 0,
   );
 
   async function latestNotifOfType(type) {
     const row = await db
       .prepare(
-        `SELECT id, post_id, created_at, read_at
-         FROM notifications
-         WHERE user_id = ? AND type = ?
-         ORDER BY created_at DESC, id DESC
+        `SELECT n.id, n.post_id, n.created_at, n.read_at
+         FROM notifications n
+         WHERE n.user_id = ? AND n.type = ?
+           AND EXISTS (
+             SELECT 1 FROM posts p
+             JOIN users u ON u.id = p.author_id
+             WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+           )
+         ORDER BY n.created_at DESC, n.id DESC
          LIMIT 1`,
       )
-      .get(uid, type);
+      .get(uid, type, req.company);
     if (!row) return null;
     return {
       id: row.id,
@@ -2601,7 +2699,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
 app.post('/api/posts/:id/bookmark', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
-  const post = await db.prepare(`SELECT id, status FROM posts WHERE id = ?`).get(id);
+  const post = await loadPostRow(id, req.company);
   if (!post) return res.status(404).json({ error: 'Post not found' });
 
   const mine = await db
@@ -2738,8 +2836,8 @@ app.get('/api/articles', authRequired, async (req, res) => {
     orderBy = 'a.created_at DESC';
   }
 
-  const params = [];
-  const whereParts = [];
+  const params = [req.company];
+  const whereParts = ['LOWER(u.primary_user) = ?'];
   if (mineOnly) {
     whereParts.push('a.author_id = ?');
     params.push(req.user.id);
@@ -2778,7 +2876,14 @@ app.get('/api/articles/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
 
-  const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+  const existing = await db
+    .prepare(
+      `SELECT a.*
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
   if (
     !isPubliclyVisibleApproval(articleApprovalStatus(existing)) &&
@@ -2838,7 +2943,14 @@ app.patch(
   async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid id' });
-    const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+    const existing = await db
+      .prepare(
+        `SELECT a.*
+         FROM articles a
+         JOIN users u ON u.id = a.author_id
+         WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+      )
+      .get(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Article not found' });
     const isAuthor = Number(existing.author_id) === Number(req.user.id);
     if (!isAuthor && req.user.role !== 'admin') {
@@ -2897,8 +3009,13 @@ app.patch(
 app.post('/api/articles/:id/like', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const existing = await db
-    .prepare(`SELECT * FROM articles WHERE id = ?`)
-    .get(id);
+    .prepare(
+      `SELECT a.*
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
   if (!isPubliclyVisibleApproval(articleApprovalStatus(existing))) {
     return res.status(403).json({ error: 'Article is not published yet' });
@@ -2937,8 +3054,13 @@ app.post('/api/articles/:id/like', authRequired, async (req, res) => {
 app.post('/api/articles/:id/bookmark', authRequired, async (req, res) => {
   const id = Number(req.params.id);
   const existing = await db
-    .prepare(`SELECT * FROM articles WHERE id = ?`)
-    .get(id);
+    .prepare(
+      `SELECT a.*
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
   if (!isPubliclyVisibleApproval(articleApprovalStatus(existing))) {
     return res.status(403).json({ error: 'Article is not published yet' });
@@ -2970,6 +3092,21 @@ app.post('/api/articles/:id/bookmark', authRequired, async (req, res) => {
 
 app.get('/api/articles/:id/download', authRequired, async (req, res) => {
   const id = Number(req.params.id);
+  const owned = await db
+    .prepare(
+      `SELECT a.id, a.author_id, a.approval_status
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(id, req.company);
+  if (!owned) return res.status(404).json({ error: 'Article not found' });
+  if (
+    !isPubliclyVisibleApproval(articleApprovalStatus(owned)) &&
+    !canViewUnapproved(owned, req.user)
+  ) {
+    return res.status(404).json({ error: 'Article not found' });
+  }
   const row = await fetchArticleRow(id, req.user.id);
   if (!row) return res.status(404).json({ error: 'Article not found' });
   const article = await mapArticle(row, req.user.id);
@@ -2997,7 +3134,14 @@ app.get('/api/articles/:id/download', authRequired, async (req, res) => {
 
 app.delete('/api/articles/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
-  const row = await db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
+  const row = await db
+    .prepare(
+      `SELECT a.*
+       FROM articles a
+       JOIN users u ON u.id = a.author_id
+       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+    )
+    .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'Article not found' });
   if (
     Number(row.author_id) !== Number(req.user.id) &&
@@ -3020,9 +3164,10 @@ app.get('/api/admin/approvals', authRequired, adminRequired, async (_req, res) =
         .prepare(
           `${articleSelectSql(_req.user.id)}
            WHERE COALESCE(a.approval_status, 'approved') = 'pending'
+             AND LOWER(u.primary_user) = ?
            ORDER BY a.created_at ASC`,
         )
-        .all()
+        .all(_req.company)
     ).map((row) => mapArticle(row, _req.user.id, { includeAttachments: false })),
   );
   res.json({
@@ -3045,7 +3190,7 @@ app.post(
     if (decision !== 'approved' && decision !== 'rejected') {
       return res.status(400).json({ error: 'decision must be approved or rejected' });
     }
-    const existing = await db.prepare(`SELECT * FROM posts WHERE id = ?`).get(id);
+    const existing = await loadPostRow(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Post not found' });
     if (postApprovalStatus(existing) !== 'pending') {
       return res.status(400).json({ error: 'Post is not pending approval' });
@@ -3104,7 +3249,14 @@ app.post(
     if (decision !== 'approved' && decision !== 'rejected') {
       return res.status(400).json({ error: 'decision must be approved or rejected' });
     }
-    const existing = await db.prepare(`SELECT * FROM articles WHERE id = ?`).get(id);
+    const existing = await db
+      .prepare(
+        `SELECT a.*
+         FROM articles a
+         JOIN users u ON u.id = a.author_id
+         WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+      )
+      .get(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Article not found' });
     if (articleApprovalStatus(existing) !== 'pending') {
       return res.status(400).json({ error: 'Article is not pending approval' });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, appUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import { QuickLinksBubbleArt } from '../illustrations';
@@ -202,7 +202,7 @@ function StayEngagedCard() {
     <Link to="/rewards" className="home-engage-card" aria-label="Stay Engaged — View Rewards">
       <img
         className="home-engage-gift"
-        src="/heroes/hero-rewards-gift.png"
+        src={appUrl('/heroes/hero-rewards-gift.png')}
         alt=""
         width={96}
         height={96}
@@ -268,7 +268,7 @@ export default function Overview() {
         >
           <img
             className="hero-illustration overview-hero-trophy"
-            src="/heroes/hero-rewards-trophy.png"
+            src={appUrl('/heroes/hero-rewards-trophy.png')}
             alt=""
             width={400}
             height={400}
@@ -282,7 +282,7 @@ export default function Overview() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration overview-hero-art"
-            src="/heroes/hero-home-welcome-desk.png"
+            src={appUrl('/heroes/hero-home-welcome-desk.png')}
             alt=""
             width={982}
             height={655}
@@ -373,7 +373,7 @@ export default function Overview() {
                   <span className="recent-icon tone-mint message-bubble-chip" aria-hidden="true">
                     <img
                       className="disc-clay-icon message-bubble-icon"
-                      src="/icons/discussion/message-bubble-v2.png"
+                      src={appUrl('/icons/discussion/message-bubble-v2.png')}
                       alt=""
                       width={32}
                       height={32}

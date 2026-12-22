@@ -1,3 +1,5 @@
+import { appUrl } from './api.js';
+
 const LAUNCH_ERROR_KEY = 'discussions-launch-error';
 
 /** Exchange `?launch_token=` from App Zone before the SPA router runs. */
@@ -8,7 +10,7 @@ export async function consumePortalLaunchTokenFromUrl() {
   if (!launchToken) return 'none';
 
   try {
-    const res = await fetch('/api/auth/launch', {
+    const res = await fetch(appUrl('/api/auth/launch'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ launchToken }),

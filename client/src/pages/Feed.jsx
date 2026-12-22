@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../api';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api, appUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { discussionHeading, formatWhen, snippetText } from '../components';
 import {
@@ -19,20 +19,20 @@ const MINE_PREVIEW = 3;
 
 const DISC_ICON = {
   /** Exact user reference bubble for Home Open + Discussions Recent rows. */
-  bubbleTeal: '/icons/discussion/message-bubble-v2.png',
-  play: '/icons/discussion/play-yellow.png',
-  bookmark: '/icons/discussion/bookmark-blue.png',
-  bubblesDecor: '/icons/discussion/bubbles-decor.png',
+  bubbleTeal: appUrl('/icons/discussion/message-bubble-v2.png'),
+  play: appUrl('/icons/discussion/play-yellow.png'),
+  bookmark: appUrl('/icons/discussion/bookmark-blue.png'),
+  bubblesDecor: appUrl('/icons/discussion/bubbles-decor.png'),
   /**
    * Open/Closed/Mine *row* icons (PR #75): turquoise message-box + yellow bubble.
    * (Home Open / center Recent keep bubbleTeal.)
    */
-  rowOpenClosed: '/icons/discussion/heading-open-closed.png',
-  rowMine: '/icons/discussion/heading-mine-yellow.png',
+  rowOpenClosed: appUrl('/icons/discussion/heading-open-closed.png'),
+  rowMine: appUrl('/icons/discussion/heading-mine-yellow.png'),
   /** Discussions page section headings only (v3 user screenshots). */
-  headingOpen: '/icons/discussion/heading-open-v3.png',
-  headingClosed: '/icons/discussion/heading-closed-v3.png',
-  headingMine: '/icons/discussion/heading-mine-person-v3.png',
+  headingOpen: appUrl('/icons/discussion/heading-open-v3.png'),
+  headingClosed: appUrl('/icons/discussion/heading-closed-v3.png'),
+  headingMine: appUrl('/icons/discussion/heading-mine-person-v3.png'),
 };
 
 /** Colourful 3D clay icons for the Discussions page only. */
@@ -168,6 +168,7 @@ function sortByUpdatedDesc(a, b) {
 
 export default function Feed() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const view = String(searchParams.get('view') || '').toLowerCase();
   const wantCompose = String(searchParams.get('compose') || '') === '1';
@@ -371,7 +372,7 @@ export default function Feed() {
       await load();
       if (isMineView) await loadFilter('mine');
       // Discussions publish immediately (articles alone need approval).
-      window.location.assign(`/posts/${post.id}`);
+      navigate(`/posts/${post.id}`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -565,7 +566,7 @@ export default function Feed() {
         <div className="home-hero-visual" aria-hidden="true">
           <img
             className="hero-illustration discussion-hero-art"
-            src="/heroes/hero-discussion-desk.png"
+            src={appUrl('/heroes/hero-discussion-desk.png')}
             alt=""
             width={1052}
             height={592}
@@ -824,6 +825,14 @@ export default function Feed() {
                             {formatWhen(post.updatedAt || post.createdAt)}
                           </span>
                           <span className="snippet">{snippetText(post.body)}</span>
+                          {post.myReplies?.length > 0 && (
+                            <span className="snippet">
+                              Your reply: {snippetText(post.myReplies[post.myReplies.length - 1].body)}
+                              {post.myReplies.length > 1
+                                ? ` · ${post.myReplies.length} replies`
+                                : ''}
+                            </span>
+                          )}
                         </span>
                       </Link>
                     </li>

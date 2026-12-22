@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { appBase } from './api';
 import { AuthProvider, useAuth } from './AuthContext';
 import { Shell } from './components';
 import Welcome from './pages/Welcome';
@@ -41,7 +42,7 @@ function Protected({ children, adminOnly = false }) {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={appBase || '/'}>
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route path="/admin" element={<AdminHome />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
-import { api } from '../api';
+import { api, appUrl } from '../api';
 import PasswordField from '../PasswordField';
 import { rememberLogin } from '../rememberedLogins';
 import { isValidEmail } from '../emailValidation';
@@ -72,7 +72,7 @@ export default function AdminSignup() {
         role: 'admin',
       });
       acceptSession(result.token, result.user);
-      window.location.assign('/home');
+      window.location.assign(appUrl('/home'));
     } catch (err) {
       setError(err.message || 'Signup failed');
       setBusy(false);

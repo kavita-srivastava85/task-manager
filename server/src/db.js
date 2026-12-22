@@ -1236,6 +1236,19 @@ async function migrateMysql() {
   await ensureMysqlColumn('users', 'first_name', 'VARCHAR(80) NULL');
   await ensureMysqlColumn('users', 'last_name', 'VARCHAR(80) NULL');
   await ensureMysqlColumn('users', 'primary_user', 'VARCHAR(255) NULL');
+  await ensureMysqlColumn('appsubs', 'appid', 'VARCHAR(20) NULL');
+  await ensureMysqlColumn('appsubs', 'appname', 'VARCHAR(255) NULL');
+  await ensureMysqlColumn('appsubs', 'licensekey', 'VARCHAR(500) NULL');
+  await ensureMysqlColumn('appsubs', 'status', 'VARCHAR(50) NULL');
+  await ensureMysqlColumn('appsubs', 'subsstartdate', 'DATETIME NULL');
+  await ensureMysqlColumn('appsubs', 'subsenddate', 'DATETIME NULL');
+  await ensureMysqlColumn('appsubs', 'user', 'VARCHAR(255) NULL');
+  await ensureMysqlColumn('appsubs', 'planname', 'VARCHAR(191) NULL');
+  await ensureMysqlColumn('appsubs', 'pricingmodel', 'VARCHAR(64) NULL');
+  await ensureMysqlColumn('appsubs', 'entitlementsjson', 'MEDIUMTEXT NULL');
+  await ensureMysqlColumn('appsubs', 'usagejson', 'MEDIUMTEXT NULL');
+  await ensureMysqlColumn('appsubs', 'email', 'VARCHAR(191) NULL');
+  await ensureMysqlColumn('appsubs', 'portaluserid', 'VARCHAR(191) NULL');
   await ensureMysqlColumn('appsubs', 'password', 'VARCHAR(191) NULL');
   await pool.query(
     `UPDATE users SET primary_user = LOWER(email)
