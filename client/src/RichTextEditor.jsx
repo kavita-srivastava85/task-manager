@@ -40,8 +40,7 @@ export default function RichTextEditor({
         const local = email.split('@')[0];
         if (!q) return true;
         return name.includes(q) || email.includes(q) || local.includes(q);
-      })
-      .slice(0, 8);
+      });
   }, [mention, users]);
 
   useEffect(() => {
