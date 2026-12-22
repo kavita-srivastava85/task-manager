@@ -187,6 +187,7 @@ export default function Feed() {
   const [draftId, setDraftId] = useState(null);
   const [copyFlashId, setCopyFlashId] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showComposer, setShowComposer] = useState(wantCompose);
@@ -244,11 +245,12 @@ export default function Feed() {
   }, []);
 
   useEffect(() => {
+    if (!isMineView) setNotice('');
     if (view === 'closed') {
       setClosedExpanded(true);
       setMobileTab('all');
     } else if (isMineView) {
-      setMobileTab('mine');
+      setMobileTab(wantCompose ? 'recent' : 'mine');
       setShowComposer(wantCompose);
       loadFilter('mine').catch((err) => setError(err.message));
       loadDrafts().catch((err) => setError(err.message));
@@ -369,6 +371,7 @@ export default function Feed() {
       setDraftId(null);
       e.target.reset?.();
       setShowComposer(false);
+      setNotice('');
       await load();
       if (isMineView) await loadFilter('mine');
       // Discussions publish immediately (articles alone need approval).
@@ -383,6 +386,7 @@ export default function Feed() {
   async function onSaveDraft(e) {
     e?.preventDefault?.();
     setError('');
+    setNotice('');
     if (!topic.trim() && !plainTextFromHtml(body).trim()) {
       setError('Write a draft first');
       return;
@@ -395,14 +399,22 @@ export default function Feed() {
       } else {
         await api.createDraft(payload);
       }
-      // Clear composer — saved drafts are viewed in My Discussions with Copy
-      // (never inserted into this or a reply composer).
+      // Clear composer — saved drafts are viewed in My Discussions.
+      // Copy stays clipboard-only and is never inserted into a reply.
       setDraftId(null);
       setTopic('');
       setBody('');
+      setFiles(null);
+      setShowComposer(false);
       await loadDrafts();
       setError('');
+      setNotice('Draft saved');
       setMobileTab('mine');
+      if (!isMineView) {
+        navigate('/discussions?view=mine');
+      } else {
+        await loadFilter('mine');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -424,6 +436,22 @@ export default function Feed() {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function openDraftForEdit(draft) {
+    setError('');
+    setNotice('');
+    setDraftId(draft.id);
+    setTopic(draft.title || '');
+    setBody(draft.body || '');
+    setFiles(null);
+    setShowComposer(true);
+    setMobileTab('recent');
+    if (isMineView) {
+      navigate('/discussions?view=mine&compose=1');
+    } else {
+      navigate('/discussions?compose=1');
     }
   }
 
@@ -474,6 +502,7 @@ export default function Feed() {
   function openComposer() {
     setShowComposer(true);
     setMobileTab('recent');
+    setNotice('');
   }
 
   function renderMineRow(item) {
@@ -481,7 +510,12 @@ export default function Feed() {
       const draft = item.draft;
       return (
         <li key={item.key} className="draft-card mine-discussion-row">
-          <div className="draft-card-main">
+          <button
+            type="button"
+            className="draft-card-main"
+            onClick={() => openDraftForEdit(draft)}
+            aria-label={`Edit draft ${draft.title || 'Untitled draft'}`}
+          >
             <span
               className="recent-icon tone-yellow row-icon-asset row-icon-mine"
               aria-hidden="true"
@@ -498,8 +532,16 @@ export default function Feed() {
               </span>
               <span className="snippet">{snippetText(draft.body, 100)}</span>
             </span>
-          </div>
+          </button>
           <div className="draft-card-actions">
+            <button
+              type="button"
+              className="linkish draft-edit"
+              disabled={busy}
+              onClick={() => openDraftForEdit(draft)}
+            >
+              Edit
+            </button>
             <button
               type="button"
               className="linkish draft-copy"
@@ -592,6 +634,13 @@ export default function Feed() {
           {searchBusy && <span className="muted">…</span>}
         </div>
       </section>
+
+      {notice && !showComposer && (
+        <p className="success-banner" role="status">
+          {notice}
+        </p>
+      )}
+      {error && !showComposer && <p className="error">{error}</p>}
 
       <div className="chat-layout three-col">
         <div className="mobile-feed-tabs" role="tablist" aria-label="Discussions">
@@ -741,6 +790,7 @@ export default function Feed() {
                 />
               </label>
               {error && <p className="error">{error}</p>}
+              {notice && <p className="success-banner">{notice}</p>}
               <div className="composer-actions">
                 <button
                   type="button"
@@ -767,7 +817,6 @@ export default function Feed() {
               {filterView || isMineView ? 'Back to Home →' : 'View All →'}
             </Link>
           </div>
-
           {isMineView ? (
             <ul className="center-recent-list activity-filter-list mine-discussions-list">
               {loading && <p className="muted">Loading…</p>}
@@ -867,7 +916,12 @@ export default function Feed() {
                     const draft = item.draft;
                     return (
                       <li key={item.key}>
-                        <div className="side-chat-link mine-chat-link mine-draft-side">
+                        <button
+                          type="button"
+                          className="side-chat-link mine-chat-link mine-draft-side"
+                          onClick={() => openDraftForEdit(draft)}
+                          aria-label={`Edit draft ${draft.title || 'Untitled draft'}`}
+                        >
                           <span
                             className="side-chat-icon mine tone-yellow row-icon-asset row-icon-mine"
                             aria-hidden="true"
@@ -883,7 +937,7 @@ export default function Feed() {
                               {formatWhen(draft.updatedAt || draft.createdAt)}
                             </span>
                           </span>
-                        </div>
+                        </button>
                       </li>
                     );
                   }
