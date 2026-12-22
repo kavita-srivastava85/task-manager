@@ -2192,6 +2192,7 @@ textarea { resize: vertical; }
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 .employee-meta {
   min-width: 0;
@@ -2577,6 +2578,16 @@ button.profile-name-pen:focus-visible {
     width: 100%;
     padding: 1rem 0.85rem 2.5rem;
     padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  }
+  .employee-list {
+    padding-bottom: 4.5rem;
+  }
+  .employee-row {
+    align-items: flex-start;
+  }
+  .employee-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
   .main:has(.thread-page) {
     padding-bottom: 0;

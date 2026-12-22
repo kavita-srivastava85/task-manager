@@ -34,7 +34,11 @@ async function request(path, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(appUrl(path), { ...options, headers });
+  const res = await fetch(appUrl(path), {
+    cache: 'no-store',
+    ...options,
+    headers,
+  });
   const text = await res.text();
   let data = null;
   try {

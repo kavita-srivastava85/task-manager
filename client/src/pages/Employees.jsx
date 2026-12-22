@@ -11,6 +11,12 @@ import {
 import { isValidEmail } from '../emailValidation';
 import { IconPlus, IconTrash, IconUsers } from '../icons';
 
+function roleOf(account) {
+  return String(account?.role || '')
+    .trim()
+    .toLowerCase();
+}
+
 export default function Employees() {
   const { user } = useAuth();
   const [employees, setEmployees] = useState([]);
@@ -25,8 +31,8 @@ export default function Employees() {
   const [copied, setCopied] = useState(false);
   const isAdmin = user?.role === 'admin';
 
-  const employeeAccounts = employees.filter((e) => e.role === 'employee');
-  const adminAccounts = employees.filter((e) => e.role === 'admin');
+  const employeeAccounts = employees.filter((e) => roleOf(e) === 'employee');
+  const adminAccounts = employees.filter((e) => roleOf(e) === 'admin');
 
   useEffect(() => {
     if (!isAdmin) return undefined;
@@ -134,7 +140,7 @@ export default function Employees() {
   }
 
   async function onToggleRole(emp) {
-    const nextRole = emp.role === 'admin' ? 'employee' : 'admin';
+    const nextRole = roleOf(emp) === 'admin' ? 'employee' : 'admin';
     const label =
       nextRole === 'admin'
         ? `Make ${emp.displayName} an admin?`
@@ -143,8 +149,19 @@ export default function Employees() {
     setError('');
     setBusy(true);
     try {
-      await api.setEmployeeRole(emp.id, nextRole);
-      await refreshEmployees();
+      const { employee } = await api.setEmployeeRole(emp.id, nextRole);
+      if (employee?.id != null) {
+        setEmployees((prev) =>
+          prev.map((row) =>
+            Number(row.id) === Number(employee.id) ? { ...row, ...employee } : row,
+          ),
+        );
+      }
+      try {
+        await refreshEmployees();
+      } catch (refreshErr) {
+        if (!employee) throw refreshErr;
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -176,6 +193,7 @@ export default function Employees() {
           Create employee logins, make or remove admins, and delete accounts to
           recreate them with a new password.
         </p>
+        {error && <p className="error">{error}</p>}
       </section>
 
       <section className="composer">
@@ -266,6 +284,9 @@ export default function Employees() {
         <ul className="employee-list">
           {[...adminAccounts, ...employeeAccounts].map((emp) => {
             const isSelf = Number(emp.id) === Number(user?.id);
+            const isAdminAccount = roleOf(emp) === 'admin';
+            const isOriginalAdmin = Boolean(emp.isPrimaryUser) && isAdminAccount;
+            const canToggleRole = !isSelf && !isOriginalAdmin;
             return (
               <li key={emp.id} className="employee-row">
                 <div className="employee-meta">
@@ -273,22 +294,22 @@ export default function Employees() {
                   <span className="muted">
                     {' '}
                     · {emp.email}
-                    {emp.role === 'admin' ? ' · Admin' : ''} ·{' '}
+                    {isAdminAccount ? ' · Admin' : ' · Employee'} ·{' '}
                     {formatWhen(emp.createdAt)}
                   </span>
                 </div>
                 <div className="employee-actions">
-                  {!isSelf && (
+                  {canToggleRole && (
                     <button
                       type="button"
                       className="btn-role-outline compact"
                       disabled={busy || deletingId != null}
                       onClick={() => onToggleRole(emp)}
                     >
-                      {emp.role === 'admin' ? 'Remove admin' : 'Make admin'}
+                      {isAdminAccount ? 'Remove admin' : 'Make admin'}
                     </button>
                   )}
-                  {emp.role === 'employee' && (
+                  {roleOf(emp) === 'employee' && (
                     <button
                       type="button"
                       className="btn-danger-outline compact"
