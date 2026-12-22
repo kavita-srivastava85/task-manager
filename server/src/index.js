@@ -38,6 +38,12 @@ import {
   mapNotification,
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
+
+/** Organization key: stored primary login, or the account email when that key is empty. */
+function orgKeySql(alias = '') {
+  const col = alias ? `${alias}.` : '';
+  return `LOWER(COALESCE(NULLIF(TRIM(${col}primary_user), ''), ${col}email))`;
+}
 import { isValidEmail, normalizeEmail } from './emailValidation.js';
 import {
   isMailConfigured,
@@ -164,7 +170,7 @@ async function listUsersForMentions(company) {
   return await db
     .prepare(
       `SELECT id, email, display_name FROM users
-       WHERE LOWER(primary_user) = ?
+       WHERE ${orgKeySql()} = ?
        ORDER BY email`,
     )
     .all(company);
@@ -174,7 +180,7 @@ async function loadPostRow(id, company) {
   const params = [id];
   let companySql = '';
   if (company) {
-    companySql = ' AND LOWER(u.primary_user) = ?';
+    companySql = ` AND ${orgKeySql('u')} = ?`;
     params.push(company);
   }
   return await db
@@ -875,7 +881,7 @@ app.get('/api/notifications', authRequired, async (req, res) => {
          AND EXISTS (
            SELECT 1 FROM posts p
            JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+           WHERE p.id = n.post_id AND ${orgKeySql('u')} = ?
          )
        ORDER BY n.created_at DESC, n.id DESC
        LIMIT 50`,
@@ -888,7 +894,7 @@ app.get('/api/notifications', authRequired, async (req, res) => {
          AND EXISTS (
            SELECT 1 FROM posts p
            JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+           WHERE p.id = n.post_id AND ${orgKeySql('u')} = ?
          )`,
     )
     .get(req.user.id, req.company);
@@ -907,7 +913,7 @@ app.post('/api/notifications/:id/read', authRequired, async (req, res) => {
          AND EXISTS (
            SELECT 1 FROM posts p
            JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+           WHERE p.id = n.post_id AND ${orgKeySql('u')} = ?
          )`,
     )
     .get(id, req.user.id, req.company);
@@ -942,7 +948,7 @@ app.get('/api/admin/employees', authRequired, adminRequired, async (req, res) =>
     .prepare(
       `SELECT id, email, role, display_name, created_at, avatar_path, primary_user
        FROM users
-       WHERE LOWER(primary_user) = ?
+       WHERE ${orgKeySql()} = ?
        ORDER BY role DESC, email ASC`,
     )
     .all(req.company);
@@ -1027,7 +1033,7 @@ async function deleteEmployeeById(employeeId, company) {
   const user = await db
     .prepare(
       `SELECT id, role, primary_user, email FROM users
-       WHERE id = ? AND LOWER(primary_user) = ?`,
+       WHERE id = ? AND ${orgKeySql()} = ?`,
     )
     .get(employeeId, company);
   if (!user) return { error: 'Account not found', status: 404 };
@@ -1074,7 +1080,7 @@ app.delete(
 app.delete('/api/admin/employees', authRequired, adminRequired, async (req, res) => {
   const employees = await db
     .prepare(
-      `SELECT id FROM users WHERE role = 'employee' AND LOWER(primary_user) = ?`,
+      `SELECT id FROM users WHERE role = 'employee' AND ${orgKeySql()} = ?`,
     )
     .all(req.company);
   const deletedIds = [];
@@ -1092,7 +1098,7 @@ app.get('/api/users', authRequired, async (req, res) => {
     .prepare(
       `SELECT id, email, role, display_name, created_at, avatar_path, primary_user
        FROM users
-       WHERE LOWER(primary_user) = ?
+       WHERE ${orgKeySql()} = ?
        ORDER BY email`,
     )
     .all(req.company);
@@ -1119,7 +1125,7 @@ app.get('/api/posts', authRequired, async (req, res) => {
               (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
        FROM posts p
        JOIN users u ON u.id = p.author_id
-       WHERE LOWER(u.primary_user) = ?
+       WHERE ${orgKeySql('u')} = ?
        ORDER BY p.updated_at DESC, p.created_at DESC`,
     )
     .all(req.company);
@@ -1332,7 +1338,7 @@ app.get('/api/posts/:id', authRequired, async (req, res) => {
               (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) AS reply_count
        FROM posts p
        JOIN users u ON u.id = p.author_id
-       WHERE p.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE p.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'Post not found' });
@@ -1353,7 +1359,7 @@ app.get('/api/posts/:id', authRequired, async (req, res) => {
        FROM replies r
        JOIN users u ON u.id = r.author_id
        WHERE r.post_id = ?
-         AND (LOWER(u.primary_user) = ? OR r.author_id = ?)
+         AND (${orgKeySql('u')} = ? OR r.author_id = ?)
        ORDER BY r.created_at ASC`,
     )
     .all(id, req.company, req.user.id))
@@ -1836,7 +1842,7 @@ app.get('/api/users/:id/profile', authRequired, async (req, res) => {
   const row = await db
     .prepare(
       `SELECT id, email, role, display_name, first_name, last_name, created_at, avatar_path, primary_user
-       FROM users WHERE id = ? AND LOWER(primary_user) = ?`,
+       FROM users WHERE id = ? AND ${orgKeySql()} = ?`,
     )
     .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'User not found' });
@@ -1861,7 +1867,7 @@ app.get('/api/users/:id/avatar', authRequired, async (req, res) => {
   const row = await db
     .prepare(
       `SELECT avatar_path, avatar_data FROM users
-       WHERE id = ? AND LOWER(primary_user) = ?`,
+       WHERE id = ? AND ${orgKeySql()} = ?`,
     )
     .get(id, req.company);
   if (!row?.avatar_path && !row?.avatar_data) {
@@ -1988,7 +1994,7 @@ async function assertCanAccessArticleAttachment(att, viewer) {
       `SELECT a.*
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(articleId, primaryLoginForUser(viewer));
   if (!article) return false;
@@ -2092,7 +2098,7 @@ async function listTodaysThoughts(company) {
       .prepare(
         `${select}
          WHERE date(t.created_at) = date('now')
-           AND LOWER(u.primary_user) = ?
+           AND ${orgKeySql('u')} = ?
          ORDER BY t.created_at ASC, t.id ASC`,
       )
       .all(company);
@@ -2104,7 +2110,7 @@ async function listTodaysThoughts(company) {
     .prepare(
       `${select}
        WHERE t.created_at >= ? AND t.created_at < ?
-         AND LOWER(u.primary_user) = ?
+         AND ${orgKeySql('u')} = ?
        ORDER BY t.created_at ASC, t.id ASC`,
     )
     .all(start.toISOString(), end.toISOString(), company);
@@ -2258,7 +2264,7 @@ app.patch(
     }
     const target = await db
       .prepare(
-        `SELECT * FROM users WHERE id = ? AND LOWER(primary_user) = ?`,
+        `SELECT * FROM users WHERE id = ? AND ${orgKeySql()} = ?`,
       )
       .get(id, req.company);
     if (!target) return res.status(404).json({ error: 'Account not found' });
@@ -2271,7 +2277,7 @@ app.patch(
       const adminCount = (await db
         .prepare(
           `SELECT COUNT(*) AS c FROM users
-           WHERE role = 'admin' AND LOWER(primary_user) = ?`,
+           WHERE role = 'admin' AND ${orgKeySql()} = ?`,
         )
         .get(req.company)).c;
       if (Number(adminCount) <= 1) {
@@ -2431,7 +2437,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
-             AND LOWER(u.primary_user) = ?`,
+             AND ${orgKeySql('u')} = ?`,
         )
         .get(req.company)
     )?.c || 0,
@@ -2444,7 +2450,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
-             AND LOWER(u.primary_user) = ?
+             AND ${orgKeySql('u')} = ?
              AND (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id) > 0`,
         )
         .get(req.company)
@@ -2458,7 +2464,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            JOIN users u ON u.id = p.author_id
            WHERE p.status = 'closed'
              AND COALESCE(p.approval_status, 'approved') = 'approved'
-             AND LOWER(u.primary_user) = ?`,
+             AND ${orgKeySql('u')} = ?`,
         )
         .get(req.company)
     )?.c || 0,
@@ -2552,7 +2558,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            JOIN users u ON u.id = p.author_id
            WHERE (p.status = 'open' OR p.status IS NULL)
              AND COALESCE(p.approval_status, 'approved') = 'approved'
-             AND LOWER(u.primary_user) = ?
+             AND ${orgKeySql('u')} = ?
            ORDER BY p.updated_at DESC
            LIMIT 4`,
         )
@@ -2566,7 +2572,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
           `SELECT COUNT(*) AS c FROM articles a
            JOIN users u ON u.id = a.author_id
            WHERE COALESCE(a.approval_status, 'approved') = 'approved'
-             AND LOWER(u.primary_user) = ?`,
+             AND ${orgKeySql('u')} = ?`,
         )
         .get(req.company)
     )?.c || 0,
@@ -2602,7 +2608,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
              AND EXISTS (
                SELECT 1 FROM posts p
                JOIN users u ON u.id = p.author_id
-               WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+               WHERE p.id = n.post_id AND ${orgKeySql('u')} = ?
              )`,
         )
         .get(uid, req.company)
@@ -2618,7 +2624,7 @@ app.get('/api/overview', authRequired, async (req, res) => {
            AND EXISTS (
              SELECT 1 FROM posts p
              JOIN users u ON u.id = p.author_id
-             WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+             WHERE p.id = n.post_id AND ${orgKeySql('u')} = ?
            )
          ORDER BY n.created_at DESC, n.id DESC
          LIMIT 1`,
@@ -2837,7 +2843,7 @@ app.get('/api/articles', authRequired, async (req, res) => {
   }
 
   const params = [req.company];
-  const whereParts = ['LOWER(u.primary_user) = ?'];
+  const whereParts = [`${orgKeySql('u')} = ?`];
   if (mineOnly) {
     whereParts.push('a.author_id = ?');
     params.push(req.user.id);
@@ -2881,7 +2887,7 @@ app.get('/api/articles/:id', authRequired, async (req, res) => {
       `SELECT a.*
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
@@ -2948,7 +2954,7 @@ app.patch(
         `SELECT a.*
          FROM articles a
          JOIN users u ON u.id = a.author_id
-         WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+         WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
       )
       .get(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Article not found' });
@@ -3013,7 +3019,7 @@ app.post('/api/articles/:id/like', authRequired, async (req, res) => {
       `SELECT a.*
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
@@ -3058,7 +3064,7 @@ app.post('/api/articles/:id/bookmark', authRequired, async (req, res) => {
       `SELECT a.*
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!existing) return res.status(404).json({ error: 'Article not found' });
@@ -3097,7 +3103,7 @@ app.get('/api/articles/:id/download', authRequired, async (req, res) => {
       `SELECT a.id, a.author_id, a.approval_status
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!owned) return res.status(404).json({ error: 'Article not found' });
@@ -3139,7 +3145,7 @@ app.delete('/api/articles/:id', authRequired, async (req, res) => {
       `SELECT a.*
        FROM articles a
        JOIN users u ON u.id = a.author_id
-       WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+       WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
     )
     .get(id, req.company);
   if (!row) return res.status(404).json({ error: 'Article not found' });
@@ -3164,7 +3170,7 @@ app.get('/api/admin/approvals', authRequired, adminRequired, async (_req, res) =
         .prepare(
           `${articleSelectSql(_req.user.id)}
            WHERE COALESCE(a.approval_status, 'approved') = 'pending'
-             AND LOWER(u.primary_user) = ?
+             AND ${orgKeySql('u')} = ?
            ORDER BY a.created_at ASC`,
         )
         .all(_req.company)
@@ -3254,7 +3260,7 @@ app.post(
         `SELECT a.*
          FROM articles a
          JOIN users u ON u.id = a.author_id
-         WHERE a.id = ? AND LOWER(u.primary_user) = ?`,
+         WHERE a.id = ? AND ${orgKeySql('u')} = ?`,
       )
       .get(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Article not found' });
