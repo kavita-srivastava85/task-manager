@@ -545,6 +545,26 @@ textarea { resize: vertical; }
   background: var(--purple-gradient) !important;
   font-size: 1rem;
   box-shadow: var(--glow-orange);
+  color: #fff;
+  text-decoration: none;
+}
+/* Homepage CTA is a Link: a:hover would recolor the label to light teal
+   (#40C4B4), which matches the button gradient and hides the text. */
+a.start-discussion-btn,
+a.start-discussion-btn:hover,
+a.start-discussion-btn:focus,
+a.start-discussion-btn:focus-visible,
+a.start-discussion-btn:active,
+.start-discussion-btn:hover,
+.start-discussion-btn:focus,
+.start-discussion-btn:focus-visible,
+.start-discussion-btn:active {
+  color: #fff;
+  text-decoration: none;
+}
+a.start-discussion-btn:hover,
+.start-discussion-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 .view-more-btn {
   font-size: 0.8rem !important;
@@ -2735,9 +2755,14 @@ button.profile-name-pen:focus-visible {
   background: var(--selected-background);
   text-decoration: none;
 }
-.topbar-nav-pill .nav-link.active:hover {
+.topbar-nav-pill .nav-link.active:hover,
+.topbar-nav-pill .nav-link.active:focus,
+.topbar-nav-pill .nav-link.active:focus-visible,
+.topbar-nav-pill .nav-link.active:active {
   background: #0a5c54;
+  color: #ffffff !important;
   filter: none;
+  text-decoration: none;
 }
 .nav-clay-icon {
   width: 22px;
@@ -2773,8 +2798,31 @@ button.profile-name-pen:focus-visible {
   background: rgba(10, 156, 146, 0.08);
   text-decoration: none;
 }
+/* Active Admin / Employee pills use white text on dark teal. The generic
+   hover wash is nearly transparent, so the white label disappears against
+   the mint page chrome. Keep the dark pill (and white label) on hover,
+   focus, and click. */
+.nav-link.active:hover,
+.nav-link.active:focus,
+.nav-link.active:focus-visible,
+.nav-link.active:active {
+  background: var(--primary-dark);
+  color: #ffffff !important;
+  text-decoration: none;
+}
 .nav-link-admin {
   font-size: 0.86rem;
+}
+.nav-link-admin:hover,
+.nav-link-admin:focus,
+.nav-link-admin:focus-visible,
+.nav-link-admin:active {
+  text-decoration: none;
+}
+.nav-link-admin:not(.active):hover,
+.nav-link-admin:not(.active):focus-visible {
+  color: var(--primary-dark) !important;
+  background: rgba(10, 156, 146, 0.12);
 }
 .home-layout {
   display: grid;
@@ -2993,6 +3041,7 @@ button.profile-name-pen:focus-visible {
   font-weight: 750;
   box-shadow: var(--glow-purple);
   border: 0;
+  text-decoration: none;
 }
 .start-discussion-icon {
   display: inline-grid;
@@ -3429,6 +3478,14 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   text-decoration: none;
   white-space: nowrap;
   padding-inline: 1.35rem;
+  color: #fff;
+}
+.overview-start:hover,
+.overview-start:focus,
+.overview-start:focus-visible,
+.overview-start:active {
+  color: #fff;
+  text-decoration: none;
 }
 .overview-grid {
   display: grid;
