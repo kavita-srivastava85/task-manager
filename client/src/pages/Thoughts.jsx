@@ -14,7 +14,12 @@ export default function Thoughts() {
 
   async function refresh() {
     const data = await api.listTodaysThoughts();
-    setThoughts(data.thoughts || []);
+    const next = [...(data.thoughts || [])].sort((a, b) => {
+      const byTime = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (byTime) return byTime;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+    setThoughts(next);
     setDay(data.day || '');
   }
 
@@ -114,7 +119,10 @@ export default function Thoughts() {
         )}
         <ul className="thoughts-day-list">
           {thoughts.map((t) => (
-            <li key={t.id} className="thoughts-day-item">
+            <li
+              key={t.id ?? `${t.author?.id}-${t.createdAt}-${t.body}`}
+              className="thoughts-day-item"
+            >
               <p className="thought-text">“{t.body}”</p>
               <p className="thought-author">
                 — {t.author?.displayName || t.author?.email || 'Someone'}

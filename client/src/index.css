@@ -2241,7 +2241,7 @@ textarea { resize: vertical; }
   box-shadow: none;
 }
 .thought-widget.is-expanded {
-  width: min(248px, calc(100vw - 1.6rem));
+  width: min(280px, calc(100vw - 1.6rem));
   padding: 0.75rem 0.85rem 0.7rem;
   border-radius: 14px;
   border: var(--highlight-width) solid var(--highlight);
@@ -2471,15 +2471,32 @@ button.profile-name-pen:focus-visible {
 .thought-body {
   min-height: 2.6rem;
 }
+.thought-widget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  max-height: min(52vh, 20rem);
+  overflow: auto;
+}
+.thought-widget-item {
+  padding: 0.4rem 0.15rem 0.15rem;
+  border-top: 1px solid var(--line);
+}
+.thought-widget-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
 .thought-text {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.35;
   color: var(--ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+}
+.thoughts-day-item .thought-text {
+  display: block;
+  overflow: visible;
 }
 .thought-author {
   margin: 0.35rem 0 0;
@@ -2672,7 +2689,7 @@ button.profile-name-pen:focus-visible {
     max-width: min(200px, calc(100vw - 1.2rem));
   }
   .thought-widget.is-expanded {
-    width: min(220px, calc(100vw - 1.2rem));
+    width: min(260px, calc(100vw - 1.2rem));
     padding: 0.65rem 0.7rem;
   }
   .thought-share-btn,
