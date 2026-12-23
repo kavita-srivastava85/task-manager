@@ -735,6 +735,19 @@ textarea { resize: vertical; }
   font-size: 0.78rem;
   font-weight: 700;
 }
+button.reply-count-pill {
+  background: rgba(10, 156, 146, 0.12);
+  color: var(--primary);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  box-shadow: none;
+}
+button.reply-count-pill:hover:not(:disabled) {
+  filter: none;
+  transform: none;
+  box-shadow: none;
+  background: rgba(10, 156, 146, 0.22);
+}
 button.title-icon.replies-collapse-btn,
 button.title-icon.reply-dock-collapse-btn {
   border: 0;
