@@ -146,6 +146,11 @@ app.use(
   }),
 );
 app.use(express.json({ limit: '1mb' }));
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store, private, max-age=0');
+  res.set('Pragma', 'no-cache');
+  next();
+});
 
 /** Simple sliding-window rate limit for auth-sensitive routes. */
 const rateBuckets = new Map();
@@ -2281,6 +2286,22 @@ app.patch(
       return res
         .status(400)
         .json({ error: 'You cannot remove your own admin access' });
+    }
+    const targetEmail = String(target.email || '')
+      .trim()
+      .toLowerCase();
+    const targetPrimary = String(target.primary_user || target.email || '')
+      .trim()
+      .toLowerCase();
+    if (
+      target.role === 'admin' &&
+      role === 'employee' &&
+      targetEmail &&
+      targetEmail === targetPrimary
+    ) {
+      return res.status(400).json({
+        error: 'The original admin account must stay an admin',
+      });
     }
     if (target.role === 'admin' && role === 'employee') {
       const adminCount = (await db
