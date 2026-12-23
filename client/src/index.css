@@ -4726,7 +4726,8 @@ button.draft-card-main:focus-visible {
 .article-detail-page { display: grid; gap: 0.85rem; }
 .article-detail-nav { display: flex; }
 .article-back-link {
-  font-weight: 700;
+  font-size: 0.86rem;
+  font-weight: 600;
   color: var(--accent-deep);
   text-decoration: none;
 }

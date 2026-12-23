@@ -169,6 +169,7 @@ export default function Articles() {
   }
 
   function startEdit(article) {
+    if (Number(user?.id) !== Number(article.author?.id)) return;
     setEditingId(article.id);
     setShowComposer(true);
     setTitle(article.title || '');
@@ -526,9 +527,8 @@ export default function Articles() {
 
       <ul className="article-feed">
         {articles.map((article) => {
-          const canManage =
-            user?.role === 'admin' ||
-            Number(user?.id) === Number(article.author.id);
+          const isAuthor = Number(user?.id) === Number(article.author.id);
+          const canManage = user?.role === 'admin' || isAuthor;
           return (
             <li key={article.id} className="article-feed-card">
               <div className="article-cover-wrap">
@@ -611,7 +611,7 @@ export default function Articles() {
                       >
                         Open
                       </button>
-                      {canManage && (
+                      {isAuthor && (
                         <button
                           type="button"
                           role="menuitem"

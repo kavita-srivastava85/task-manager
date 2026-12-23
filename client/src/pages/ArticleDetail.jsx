@@ -84,6 +84,7 @@ export default function ArticleDetail() {
 
   function beginEdit() {
     if (!article) return;
+    if (Number(user?.id) !== Number(article.author.id)) return;
     setTitle(article.title || '');
     setBody(article.body || '');
     setCategory(article.category || 'Technology');
@@ -184,9 +185,8 @@ export default function ArticleDetail() {
   }
   if (!article) return null;
 
-  const canManage =
-    user?.role === 'admin' || Number(user?.id) === Number(article.author.id);
   const isAuthor = Number(user?.id) === Number(article.author.id);
+  const canManage = user?.role === 'admin' || isAuthor;
   const pending = article.approvalStatus === 'pending';
   const rejected = article.approvalStatus === 'rejected';
   const published = !pending && !rejected;
@@ -195,7 +195,7 @@ export default function ArticleDetail() {
     <div className="page article-detail-page">
       <div className="article-detail-nav">
         <Link to="/articles" className="article-back-link">
-          ← Back to Articles
+          Back to articles
         </Link>
       </div>
 
@@ -233,7 +233,7 @@ export default function ArticleDetail() {
                   </button>
                   {menuOpen && (
                     <div className="article-menu" role="menu">
-                      {(isAuthor || user?.role === 'admin') && (
+                      {isAuthor && (
                         <button
                           type="button"
                           role="menuitem"
