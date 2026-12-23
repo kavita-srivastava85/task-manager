@@ -2515,20 +2515,7 @@ async function loadRewardCounts(uid) {
         .get(uid)
     )?.c || 0,
   );
-  const hearts = Number(
-    (
-      await db
-        .prepare(
-          `SELECT COUNT(*) AS c FROM reactions r
-           WHERE r.kind = 'heart' AND (
-             r.post_id IN (SELECT id FROM posts WHERE author_id = ?)
-             OR r.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
-           )`,
-        )
-        .get(uid, uid)
-    )?.c || 0,
-  );
-  return { discussions, replies, helpful, articles, hearts };
+  return { discussions, replies, helpful, articles };
 }
 
 function buildRewardBreakdown(counts) {
@@ -2560,13 +2547,6 @@ function buildRewardBreakdown(counts) {
       count: counts.articles,
       pointsEach: REWARD_POINTS.article,
       points: counts.articles * REWARD_POINTS.article,
-    },
-    {
-      key: 'hearts',
-      label: 'Hearts received',
-      count: counts.hearts,
-      pointsEach: REWARD_POINTS.heart,
-      points: counts.hearts * REWARD_POINTS.heart,
     },
   ];
 }
@@ -2636,43 +2616,6 @@ async function loadRewardItems(uid, key) {
       points: REWARD_POINTS.article,
       href: `/articles/${row.id}`,
     }));
-  }
-
-  if (key === 'hearts') {
-    const rows = await db
-      .prepare(
-        `SELECT re.id, re.created_at, re.post_id, re.reply_id,
-                u.display_name AS actor_name,
-                p.title AS post_title, p.body AS post_body,
-                rp.body AS reply_body,
-                COALESCE(re.post_id, rp.post_id) AS discussion_id
-         FROM reactions re
-         JOIN users u ON u.id = re.user_id
-         LEFT JOIN replies rp ON rp.id = re.reply_id
-         LEFT JOIN posts p ON p.id = COALESCE(re.post_id, rp.post_id)
-         WHERE re.kind = 'heart' AND (
-           re.post_id IN (SELECT id FROM posts WHERE author_id = ?)
-           OR re.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
-         )
-         ORDER BY re.created_at DESC, re.id DESC`,
-      )
-      .all(uid, uid);
-    return rows.map((row) => {
-      const onReply = row.reply_id != null;
-      const actor = String(row.actor_name || '').trim() || 'Someone';
-      const discussionId = Number(row.discussion_id);
-      return {
-        id: `heart-${row.id}`,
-        title: rewardDiscussionTitle(row),
-        detail: onReply
-          ? rewardSnippet(row.reply_body) || 'Heart on your reply'
-          : rewardSnippet(row.post_body) || 'Heart on your discussion',
-        meta: onReply ? `${actor} hearted your reply` : `${actor} hearted your discussion`,
-        createdAt: row.created_at,
-        points: REWARD_POINTS.heart,
-        href: Number.isFinite(discussionId) && discussionId > 0 ? `/posts/${discussionId}` : null,
-      };
-    });
   }
 
   return null;
@@ -3597,7 +3540,6 @@ app.get('/api/rewards', authRequired, async (req, res) => {
       `Post a reply: +${REWARD_POINTS.reply} pts`,
       `Reply marked Helpful: +${REWARD_POINTS.helpful} pts`,
       `Publish an article/blog: +${REWARD_POINTS.article} pts`,
-      'Likes (hearts) are for warmth and do not award points.',
     ],
   });
 });

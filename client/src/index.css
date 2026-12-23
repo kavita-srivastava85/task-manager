@@ -5223,24 +5223,6 @@ button.draft-card-main:focus-visible {
   filter: drop-shadow(0 10px 16px rgba(11, 79, 72, 0.16));
   animation: hero-float 5s ease-in-out infinite;
 }
-.rewards-likes-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
-  margin: 0.9rem 0 0;
-  padding: 0.6rem 0.85rem;
-  border-radius: 999px;
-  background: var(--lavender-background);
-  border: 1px solid rgba(246, 201, 69, 0.55);
-  color: var(--accent-deep);
-  font-size: 0.84rem;
-  font-weight: 650;
-  line-height: 1.35;
-}
-.rewards-likes-note svg {
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
 .rewards-cta-row {
   display: flex;
   align-items: flex-start;
@@ -5261,10 +5243,6 @@ button.draft-card-main:focus-visible {
 }
 .rewards-cta-row a:hover {
   text-decoration: underline;
-}
-.rewards-likes-note a {
-  color: var(--primary-dark);
-  font-weight: 750;
 }
 .rewards-detail-back {
   margin: 0 0 0.75rem;
@@ -5615,9 +5593,6 @@ a.attach-download-btn {
   .rewards-rocket {
     width: min(130px, 42vw);
     max-height: 150px;
-  }
-  .rewards-likes-note {
-    border-radius: 18px;
   }
   .rewards-row-icon,
   .rewards-row-icon img {
