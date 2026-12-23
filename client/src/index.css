@@ -1192,6 +1192,7 @@ a.start-discussion-btn:hover,
 
 .shell {
   min-height: 100vh;
+  min-width: 0;
   display: grid;
   grid-template-rows: auto 1fr;
 }
@@ -2577,8 +2578,11 @@ button.profile-name-pen:focus-visible {
   }
   .topbar nav {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     order: 3;
     gap: 0.55rem;
+    flex-wrap: wrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -2729,6 +2733,8 @@ button.profile-name-pen:focus-visible {
   border-bottom: 1px solid var(--line);
   box-shadow: 0 4px 18px rgba(10, 156, 146, 0.06);
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 .topbar-nav {
   display: flex;
@@ -2823,6 +2829,18 @@ button.profile-name-pen:focus-visible {
 }
 .nav-link-admin {
   font-size: 0.86rem;
+  white-space: nowrap;
+  color: var(--primary-dark) !important;
+  font-weight: 750;
+}
+.nav-link-admin:hover {
+  background: var(--selected-background);
+  color: var(--primary-dark) !important;
+}
+.nav-link-admin.active,
+.nav-link-admin.active:hover {
+  background: var(--primary-dark);
+  color: #ffffff !important;
 }
 .nav-link-admin:hover,
 .nav-link-admin:focus,
@@ -5354,6 +5372,8 @@ a.attach-download-btn {
     justify-content: flex-start;
     order: 3;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
   .topbar-nav-pill {
     width: 100%;

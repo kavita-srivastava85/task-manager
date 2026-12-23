@@ -470,7 +470,7 @@ export function Shell({ user, onLogout, children }) {
                 }
               >
                 <IconUsers size={16} />
-                Admin
+                Admin Console
               </NavLink>
               <NavLink
                 to="/discussions"
@@ -479,7 +479,7 @@ export function Shell({ user, onLogout, children }) {
                 }
               >
                 <IconUsers size={16} />
-                Employee
+                Employee View
               </NavLink>
             </>
           )}
