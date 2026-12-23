@@ -2953,7 +2953,7 @@ app.patch(
       .get(id, req.company);
     if (!existing) return res.status(404).json({ error: 'Article not found' });
     const isAuthor = Number(existing.author_id) === Number(req.user.id);
-    if (!isAuthor && req.user.role !== 'admin') {
+    if (!isAuthor) {
       return res.status(403).json({ error: 'Not allowed to edit this article' });
     }
 

@@ -4537,7 +4537,8 @@ a.home-banner-trophy:focus-visible .home-banner-points {
 .article-detail-page { display: grid; gap: 0.85rem; }
 .article-detail-nav { display: flex; }
 .article-back-link {
-  font-weight: 700;
+  font-size: 0.86rem;
+  font-weight: 600;
   color: var(--accent-deep);
   text-decoration: none;
 }
