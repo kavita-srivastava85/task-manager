@@ -2096,7 +2096,7 @@ function utcDayLabel() {
 
 function mapThought(row) {
   return {
-    id: row.id,
+    id: row.thought_id ?? row.id,
     body: row.body,
     createdAt: row.created_at,
     author: {
@@ -2108,7 +2108,7 @@ function mapThought(row) {
 }
 
 async function listTodaysThoughts(company) {
-  const select = `SELECT t.id, t.body, t.created_at, t.author_id,
+  const select = `SELECT t.id AS thought_id, t.body, t.created_at, t.author_id,
               u.display_name AS author_display_name,
               u.email AS author_email
        FROM thoughts t
@@ -2162,7 +2162,7 @@ app.post('/api/thoughts', authRequired, async (req, res) => {
     .run(req.user.id, body);
   const row = await db
     .prepare(
-      `SELECT t.id, t.body, t.created_at, t.author_id,
+      `SELECT t.id AS thought_id, t.body, t.created_at, t.author_id,
               u.display_name AS author_display_name,
               u.email AS author_email
        FROM thoughts t
