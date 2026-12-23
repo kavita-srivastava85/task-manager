@@ -1446,39 +1446,40 @@ async function removeAttachmentsByIds(ids, { postId = null, replyId = null }) {
   }
 }
 
-app.patch(
-  '/api/posts/:id',
-  authRequired,
-  upload.array('files', 5),
-  async (req, res) => {
-    const id = Number(req.params.id);
-    const post = await loadPostRow(id, req.company);
-    if (!post) return res.status(404).json({ error: 'Post not found' });
-    if (!canModifyContent(req.user, post.author_id)) {
-      return res.status(403).json({ error: 'Not allowed to edit this message' });
-    }
-    if ((post.status || 'open') === 'closed') {
-      return res.status(400).json({ error: 'This discussion is closed' });
-    }
-    const { html: body, plain } = normalizeBody(req.body?.body);
-    if (!plain) return res.status(400).json({ error: 'Message required' });
-    const topic = String(req.body?.title || req.body?.topic || '').trim();
-    const title = topic || titleFromBody(body);
-    const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
+async function updatePost(req, res) {
+  const id = Number(req.params.id);
+  const post = await loadPostRow(id, req.company);
+  if (!post) return res.status(404).json({ error: 'Post not found' });
+  if (!canModifyContent(req.user, post.author_id)) {
+    return res.status(403).json({ error: 'Not allowed to edit this message' });
+  }
+  if ((post.status || 'open') === 'closed') {
+    return res.status(400).json({ error: 'This discussion is closed' });
+  }
+  const { html: body, plain } = normalizeBody(req.body?.body);
+  if (!plain) return res.status(400).json({ error: 'Message required' });
+  const topic = String(req.body?.title || req.body?.topic || '').trim();
+  const title = topic || titleFromBody(body);
+  const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
 
-    await db.transaction(async () => {
-      await db.prepare(
-        `UPDATE posts SET body = ?, title = ?, updated_at = datetime('now') WHERE id = ?`,
-      ).run(body, title, id);
-      await db.prepare(`DELETE FROM mentions WHERE post_id = ?`).run(id);
-      await saveMentions({ postId: id, body, company: req.company });
-      await removeAttachmentsByIds(removeIds, { postId: id });
-      await saveAttachments({ postId: id, files: req.files || [] });
-    })();
+  await db.transaction(async () => {
+    await db.prepare(
+      `UPDATE posts SET body = ?, title = ?, updated_at = datetime('now') WHERE id = ?`,
+    ).run(body, title, id);
+    await db.prepare(`DELETE FROM mentions WHERE post_id = ?`).run(id);
+    await saveMentions({ postId: id, body, company: req.company });
+    await removeAttachmentsByIds(removeIds, { postId: id });
+    await saveAttachments({ postId: id, files: req.files || [] });
+  })();
 
-    res.json({ post: await mapPost(await loadPostRow(id, req.company), req.user.id) });
-  },
-);
+  res.json({ post: await mapPost(await loadPostRow(id, req.company), req.user.id) });
+}
+
+// POST is accepted as well as PATCH. The live App Zone proxy rebuilds multipart
+// bodies from PHP $_POST/$_FILES, which stay empty on PATCH, so an edit save
+// arrived with no message and the API answered "Message required".
+app.patch('/api/posts/:id', authRequired, upload.array('files', 5), updatePost);
+app.post('/api/posts/:id', authRequired, upload.array('files', 5), updatePost);
 
 app.delete('/api/posts/:id', authRequired, async (req, res) => {
   const id = Number(req.params.id);
@@ -1512,57 +1513,65 @@ app.delete('/api/posts/:id', authRequired, async (req, res) => {
   res.json({ ok: true });
 });
 
+async function updateReply(req, res) {
+  const postId = Number(req.params.postId);
+  const replyId = Number(req.params.replyId);
+  const post = await loadPostRow(postId, req.company);
+  if (!post) return res.status(404).json({ error: 'Post not found' });
+  if ((post.status || 'open') === 'closed') {
+    return res.status(400).json({ error: 'This discussion is closed' });
+  }
+  const reply = await db.prepare('SELECT * FROM replies WHERE id = ?').get(replyId);
+  if (!reply || Number(reply.post_id) !== postId) {
+    return res.status(404).json({ error: 'Reply not found' });
+  }
+  if (!canModifyContent(req.user, reply.author_id)) {
+    return res.status(403).json({ error: 'Not allowed to edit this message' });
+  }
+  const { html: body, plain } = normalizeBody(req.body?.body);
+  if (!plain) return res.status(400).json({ error: 'Message required' });
+  const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
+
+  await db.transaction(async () => {
+    await db.prepare(`UPDATE replies SET body = ? WHERE id = ?`).run(body, replyId);
+    await db.prepare(`DELETE FROM mentions WHERE reply_id = ?`).run(replyId);
+    await saveMentions({ replyId, body, company: req.company });
+    await removeAttachmentsByIds(removeIds, { replyId });
+    await saveAttachments({ replyId, files: req.files || [] });
+    await db.prepare(
+      `UPDATE posts SET updated_at = datetime('now') WHERE id = ?`,
+    ).run(postId);
+  })();
+
+  const r = await db
+    .prepare(
+      `SELECT r.*,
+              u.email AS author_email,
+              u.display_name AS author_display_name,
+              u.role AS author_role,
+              u.avatar_path AS author_avatar_path
+       FROM replies r
+       JOIN users u ON u.id = r.author_id
+       WHERE r.id = ?`,
+    )
+    .get(replyId);
+  const accepted = (await db
+    .prepare('SELECT accepted_reply_id FROM posts WHERE id = ?')
+    .get(postId))?.accepted_reply_id;
+  res.json({ reply: await mapReply(r, accepted, req.user.id) });
+}
+
 app.patch(
   '/api/posts/:postId/replies/:replyId',
   authRequired,
   upload.array('files', 5),
-  async (req, res) => {
-    const postId = Number(req.params.postId);
-    const replyId = Number(req.params.replyId);
-    const post = await loadPostRow(postId, req.company);
-    if (!post) return res.status(404).json({ error: 'Post not found' });
-    if ((post.status || 'open') === 'closed') {
-      return res.status(400).json({ error: 'This discussion is closed' });
-    }
-    const reply = await db.prepare('SELECT * FROM replies WHERE id = ?').get(replyId);
-    if (!reply || Number(reply.post_id) !== postId) {
-      return res.status(404).json({ error: 'Reply not found' });
-    }
-    if (!canModifyContent(req.user, reply.author_id)) {
-      return res.status(403).json({ error: 'Not allowed to edit this message' });
-    }
-    const { html: body, plain } = normalizeBody(req.body?.body);
-    if (!plain) return res.status(400).json({ error: 'Message required' });
-    const removeIds = parseRemoveAttachmentIds(req.body?.removeAttachmentIds);
-
-    await db.transaction(async () => {
-      await db.prepare(`UPDATE replies SET body = ? WHERE id = ?`).run(body, replyId);
-      await db.prepare(`DELETE FROM mentions WHERE reply_id = ?`).run(replyId);
-      await saveMentions({ replyId, body, company: req.company });
-      await removeAttachmentsByIds(removeIds, { replyId });
-      await saveAttachments({ replyId, files: req.files || [] });
-      await db.prepare(
-        `UPDATE posts SET updated_at = datetime('now') WHERE id = ?`,
-      ).run(postId);
-    })();
-
-    const r = await db
-      .prepare(
-        `SELECT r.*,
-                u.email AS author_email,
-                u.display_name AS author_display_name,
-                u.role AS author_role,
-                u.avatar_path AS author_avatar_path
-         FROM replies r
-         JOIN users u ON u.id = r.author_id
-         WHERE r.id = ?`,
-      )
-      .get(replyId);
-    const accepted = (await db
-      .prepare('SELECT accepted_reply_id FROM posts WHERE id = ?')
-      .get(postId))?.accepted_reply_id;
-    res.json({ reply: await mapReply(r, accepted, req.user.id) });
-  },
+  updateReply,
+);
+app.post(
+  '/api/posts/:postId/replies/:replyId',
+  authRequired,
+  upload.array('files', 5),
+  updateReply,
 );
 
 app.delete('/api/posts/:postId/replies/:replyId', authRequired, async (req, res) => {
