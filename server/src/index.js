@@ -35,6 +35,7 @@ import {
   createNotification,
   notifyMentions,
   notifyThreadStarter,
+  notifyAdminsOfPendingArticle,
   mapNotification,
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
@@ -863,6 +864,24 @@ app.post('/api/auth/reset-password', async (req, res) => {
   });
 });
 
+const notificationCompanySql = `
+  (
+    (
+      n.post_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM posts p
+        JOIN users u ON u.id = p.author_id
+        WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+      )
+    )
+    OR (
+      n.article_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM articles art
+        JOIN users u ON u.id = art.author_id
+        WHERE art.id = n.article_id AND LOWER(u.primary_user) = ?
+      )
+    )
+  )`;
+
 app.get('/api/notifications', authRequired, async (req, res) => {
   const rows = await db
     .prepare(
@@ -872,26 +891,18 @@ app.get('/api/notifications', authRequired, async (req, res) => {
        FROM notifications n
        LEFT JOIN users a ON a.id = n.actor_id
        WHERE n.user_id = ?
-         AND EXISTS (
-           SELECT 1 FROM posts p
-           JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
-         )
+         AND ${notificationCompanySql}
        ORDER BY n.created_at DESC, n.id DESC
        LIMIT 50`,
     )
-    .all(req.user.id, req.company);
+    .all(req.user.id, req.company, req.company);
   const unreadCount = await db
     .prepare(
       `SELECT COUNT(*) AS count FROM notifications n
        WHERE n.user_id = ? AND n.read_at IS NULL
-         AND EXISTS (
-           SELECT 1 FROM posts p
-           JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
-         )`,
+         AND ${notificationCompanySql}`,
     )
-    .get(req.user.id, req.company);
+    .get(req.user.id, req.company, req.company);
   res.json({
     notifications: rows.map(mapNotification),
     unreadCount: Number(unreadCount?.count || 0),
@@ -904,13 +915,9 @@ app.post('/api/notifications/:id/read', authRequired, async (req, res) => {
     .prepare(
       `SELECT n.* FROM notifications n
        WHERE n.id = ? AND n.user_id = ?
-         AND EXISTS (
-           SELECT 1 FROM posts p
-           JOIN users u ON u.id = p.author_id
-           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
-         )`,
+         AND ${notificationCompanySql}`,
     )
-    .get(id, req.user.id, req.company);
+    .get(id, req.user.id, req.company, req.company);
   if (!row) return res.status(404).json({ error: 'Notification not found' });
   await db.prepare(
     `UPDATE notifications SET read_at = datetime('now')
@@ -2932,6 +2939,13 @@ app.post('/api/articles', authRequired, upload.array('files', 5), async (req, re
   });
 
   const articleId = await create();
+  if (approvalStatus === 'pending') {
+    await notifyAdminsOfPendingArticle({
+      articleId,
+      actorId: req.user.id,
+      company: req.company,
+    });
+  }
   const row = await fetchArticleRow(articleId, req.user.id);
   res.status(201).json({ article: await mapArticle(row, req.user.id) });
 });

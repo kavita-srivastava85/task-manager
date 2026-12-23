@@ -2776,6 +2776,20 @@ button.profile-name-pen:focus-visible {
 .nav-link-admin {
   font-size: 0.86rem;
 }
+.nav-approval-badge {
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+}
 .home-layout {
   display: grid;
   gap: 1.1rem;

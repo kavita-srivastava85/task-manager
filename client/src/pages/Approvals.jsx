@@ -17,6 +17,7 @@ export default function Approvals() {
   async function load() {
     const data = await api.listApprovals();
     setArticles(data.articles || []);
+    window.dispatchEvent(new Event('approvals-changed'));
   }
 
   useEffect(() => {

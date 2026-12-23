@@ -3,8 +3,9 @@ import db from './db.js';
 export async function createNotification({
   userId,
   type,
-  postId,
+  postId = null,
   replyId = null,
+  articleId = null,
   actorId = null,
   message,
 }) {
@@ -12,10 +13,10 @@ export async function createNotification({
   const result = await db
     .prepare(
       `INSERT INTO notifications
-        (user_id, type, post_id, reply_id, actor_id, message)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+        (user_id, type, post_id, reply_id, article_id, actor_id, message)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(userId, type, postId, replyId, actorId, message);
+    .run(userId, type, postId, replyId, articleId, actorId, message);
   return result.lastInsertRowid;
 }
 
@@ -66,6 +67,30 @@ export async function notifyThreadStarter({
   });
 }
 
+/** Notify every admin in the same company that an article is waiting. */
+export async function notifyAdminsOfPendingArticle({
+  articleId,
+  actorId,
+  company,
+}) {
+  if (!articleId || !company) return;
+  const admins = await db
+    .prepare(
+      `SELECT id FROM users
+       WHERE role = 'admin' AND LOWER(primary_user) = ?`,
+    )
+    .all(company);
+  for (const admin of admins) {
+    await createNotification({
+      userId: admin.id,
+      type: 'article_approval',
+      articleId,
+      actorId,
+      message: 'Article approval',
+    });
+  }
+}
+
 /** @deprecated Prefer notifyMentions — kept for any legacy callers. */
 export async function notifyEveryone({ postId, replyId = null, actorId }) {
   await notifyMentions({
@@ -84,6 +109,7 @@ export function mapNotification(row) {
     type: row.type,
     postId: row.post_id,
     replyId: row.reply_id,
+    articleId: row.article_id,
     message: row.message,
     readAt: row.read_at,
     createdAt: row.created_at,
