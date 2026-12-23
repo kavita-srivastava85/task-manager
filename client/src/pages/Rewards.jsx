@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { api, appUrl } from '../api';
+import { formatWhen } from '../components';
 import { IconChartBars, IconInfoCircle, IconStarGold } from '../icons';
 import { AppMessage } from '../MessageDialog';
 
@@ -9,6 +10,7 @@ const BREAKDOWN_ICONS = {
   replies: appUrl('/rewards/icon-replies.png'),
   helpful: appUrl('/rewards/icon-helpful.png'),
   articles: appUrl('/rewards/icon-articles.png'),
+  hearts: appUrl('/icons/discussion/heart-pink.png'),
 };
 
 const RULE_ROWS = [
@@ -28,12 +30,117 @@ function YellowSparks({ className = '' }) {
   );
 }
 
+function RewardDetail({ detailKey }) {
+  const [detail, setDetail] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    setDetail(null);
+    (async () => {
+      try {
+        const next = await api.getRewardDetail(detailKey);
+        if (!cancelled) setDetail(next);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [detailKey]);
+
+  if (loading) return <p className="muted">Loading reward details…</p>;
+  if (error) {
+    return (
+      <div className="page rewards-page">
+        <p className="error">{error}</p>
+        <p>
+          <Link to="/rewards">Back to Rewards</Link>
+        </p>
+      </div>
+    );
+  }
+  if (!detail) return null;
+
+  const icon = BREAKDOWN_ICONS[detail.key] || BREAKDOWN_ICONS.discussions;
+  const itemCount = detail.items?.length || 0;
+  const listedPoints = (detail.items || []).reduce((sum, item) => sum + Number(item.points || 0), 0);
+
+  return (
+    <div className="page rewards-page">
+      <p className="rewards-detail-back">
+        <Link to="/rewards">Back to Rewards</Link>
+      </p>
+      <section className="overview-card rewards-panel rewards-detail-panel">
+        <h1 className="rewards-panel-title">
+          <span className="rewards-row-icon" aria-hidden="true">
+            <img src={icon} alt="" width={40} height={40} />
+          </span>
+          <span className="rewards-panel-heading-text">
+            {detail.label}
+            <YellowSparks />
+          </span>
+        </h1>
+        <p className="rewards-detail-summary">
+          <strong>{detail.count}</strong>
+          <span>
+            {detail.count === 1 ? 'item' : 'items'} × {detail.pointsEach} pts
+          </span>
+          <span className="points-pill">+{detail.points}</span>
+        </p>
+        <p className="muted rewards-detail-match">
+          {itemCount} listed {itemCount === 1 ? 'item adds' : 'items add'} up to {listedPoints} points.
+        </p>
+        {itemCount === 0 ? (
+          <p className="muted rewards-detail-empty">Nothing is listed for this reward line yet.</p>
+        ) : (
+          <ul className="rewards-detail-list">
+            {detail.items.map((item) => {
+              const body = (
+                <>
+                  <div>
+                    <strong>{item.title}</strong>
+                    {item.detail ? <span className="rewards-detail-copy">{item.detail}</span> : null}
+                    <span className="muted">
+                      {[item.meta, formatWhen(item.createdAt)].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                  <span className="points-pill">+{item.points}</span>
+                </>
+              );
+              return (
+                <li key={item.id}>
+                  {item.href ? (
+                    <Link to={item.href} className="rewards-detail-item">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="rewards-detail-item">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export default function Rewards() {
+  const { key } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (key) return undefined;
     let cancelled = false;
     (async () => {
       try {
@@ -48,7 +155,9 @@ export default function Rewards() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [key]);
+
+  if (key) return <RewardDetail detailKey={key} />;
 
   if (loading) return <p className="muted">Loading rewards…</p>;
   if (error) {
@@ -112,20 +221,32 @@ export default function Rewards() {
               const src = BREAKDOWN_ICONS[row.key] || BREAKDOWN_ICONS.discussions;
               return (
                 <li key={row.key}>
-                  <span className="rewards-row-icon" aria-hidden="true">
-                    <img src={src} alt="" width={40} height={40} />
-                  </span>
-                  <div>
-                    <strong>{row.label}</strong>
-                    <span className="muted">
-                      {row.count} × {row.pointsEach} pts
+                  <Link
+                    to={`/rewards/${row.key}`}
+                    className="rewards-breakdown-link"
+                    aria-label={`${row.label}: ${row.count} items, ${row.points} points. Open details`}
+                  >
+                    <span className="rewards-row-icon" aria-hidden="true">
+                      <img src={src} alt="" width={40} height={40} />
                     </span>
-                  </div>
-                  <span className="points-pill">+{row.points}</span>
+                    <div>
+                      <strong>{row.label}</strong>
+                      <span className="muted">
+                        {row.count} × {row.pointsEach} pts
+                      </span>
+                    </div>
+                    <span className="points-pill">+{row.points}</span>
+                    <span className="rewards-breakdown-chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </Link>
                 </li>
               );
             })}
           </ul>
+          <p className="muted rewards-breakdown-hint">
+            Click a line to see the discussions, replies, articles, or hearts behind those points.
+          </p>
         </section>
 
         <section className="overview-card rewards-panel rewards-panel-rules">
@@ -167,7 +288,10 @@ export default function Rewards() {
             </div>
             <p className="rewards-likes-note">
               <IconStarGold size={16} />
-              <span>{likesNote}</span>
+              <span>
+                {likesNote}{' '}
+                <Link to="/rewards/hearts">See hearts received</Link>
+              </span>
             </p>
             <p className="muted rewards-cta-row">
               <IconInfoCircle size={15} />

@@ -292,6 +292,7 @@ export const api = {
       body: JSON.stringify({ decision }),
     }),
   getRewards: () => request('/api/rewards'),
+  getRewardDetail: (key) => request(`/api/rewards/${encodeURIComponent(key)}`),
   attachmentUrl: (id, { inline = false } = {}) =>
     appUrl(`/api/attachments/${id}${inline ? '?inline=1' : ''}`),
   articleAttachmentUrl: (id, { inline = false } = {}) =>

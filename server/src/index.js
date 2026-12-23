@@ -2467,7 +2467,216 @@ const REWARD_POINTS = {
   reply: 2,
   helpful: 10,
   article: 15,
+  heart: 0,
 };
+
+function rewardSnippet(html, max = 160) {
+  const clean = plainTextFromHtml(html).replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max)}…`;
+}
+
+function rewardDiscussionTitle(row) {
+  const fromBody = titleFromBody(row?.post_body || row?.body || '');
+  if (fromBody && fromBody !== 'Discussion') return fromBody;
+  const title = String(row?.post_title || row?.title || '').trim();
+  return title || 'Discussion';
+}
+
+async function loadRewardCounts(uid) {
+  const discussions = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM posts
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
+  );
+  const replies = Number(
+    (await db.prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`).get(uid))?.c || 0,
+  );
+  const helpful = Number(
+    (await db
+      .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ? AND is_accepted = 1`)
+      .get(uid))?.c || 0,
+  );
+  const articles = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM articles
+           WHERE author_id = ?
+             AND COALESCE(approval_status, 'approved') = 'approved'`,
+        )
+        .get(uid)
+    )?.c || 0,
+  );
+  const hearts = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM reactions r
+           WHERE r.kind = 'heart' AND (
+             r.post_id IN (SELECT id FROM posts WHERE author_id = ?)
+             OR r.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
+           )`,
+        )
+        .get(uid, uid)
+    )?.c || 0,
+  );
+  return { discussions, replies, helpful, articles, hearts };
+}
+
+function buildRewardBreakdown(counts) {
+  return [
+    {
+      key: 'discussions',
+      label: 'Discussions started',
+      count: counts.discussions,
+      pointsEach: REWARD_POINTS.discussion,
+      points: counts.discussions * REWARD_POINTS.discussion,
+    },
+    {
+      key: 'replies',
+      label: 'Replies posted',
+      count: counts.replies,
+      pointsEach: REWARD_POINTS.reply,
+      points: counts.replies * REWARD_POINTS.reply,
+    },
+    {
+      key: 'helpful',
+      label: 'Replies marked Helpful',
+      count: counts.helpful,
+      pointsEach: REWARD_POINTS.helpful,
+      points: counts.helpful * REWARD_POINTS.helpful,
+    },
+    {
+      key: 'articles',
+      label: 'Articles published',
+      count: counts.articles,
+      pointsEach: REWARD_POINTS.article,
+      points: counts.articles * REWARD_POINTS.article,
+    },
+    {
+      key: 'hearts',
+      label: 'Hearts received',
+      count: counts.hearts,
+      pointsEach: REWARD_POINTS.heart,
+      points: counts.hearts * REWARD_POINTS.heart,
+    },
+  ];
+}
+
+async function loadRewardItems(uid, key) {
+  if (key === 'discussions') {
+    const rows = await db
+      .prepare(
+        `SELECT id, title, body, status, created_at
+         FROM posts
+         WHERE author_id = ?
+           AND COALESCE(approval_status, 'approved') = 'approved'
+         ORDER BY created_at DESC, id DESC`,
+      )
+      .all(uid);
+    return rows.map((row) => ({
+      id: `discussion-${row.id}`,
+      title: rewardDiscussionTitle(row),
+      detail: rewardSnippet(row.body) || 'Discussion you started',
+      meta: row.status === 'closed' ? 'Closed discussion' : 'Open discussion',
+      createdAt: row.created_at,
+      points: REWARD_POINTS.discussion,
+      href: `/posts/${row.id}`,
+    }));
+  }
+
+  if (key === 'replies' || key === 'helpful') {
+    const helpfulOnly = key === 'helpful';
+    const rows = await db
+      .prepare(
+        `SELECT r.id, r.body, r.created_at, r.post_id,
+                p.title AS post_title, p.body AS post_body
+         FROM replies r
+         JOIN posts p ON p.id = r.post_id
+         WHERE r.author_id = ?
+           ${helpfulOnly ? 'AND r.is_accepted = 1' : ''}
+         ORDER BY r.created_at DESC, r.id DESC`,
+      )
+      .all(uid);
+    return rows.map((row) => ({
+      id: `${key}-${row.id}`,
+      title: rewardDiscussionTitle(row),
+      detail: rewardSnippet(row.body) || 'Your reply',
+      meta: helpfulOnly ? 'Marked Helpful' : 'Reply you posted',
+      createdAt: row.created_at,
+      points: helpfulOnly ? REWARD_POINTS.helpful : REWARD_POINTS.reply,
+      href: `/posts/${row.post_id}`,
+    }));
+  }
+
+  if (key === 'articles') {
+    const rows = await db
+      .prepare(
+        `SELECT id, title, body, category, created_at
+         FROM articles
+         WHERE author_id = ?
+           AND COALESCE(approval_status, 'approved') = 'approved'
+         ORDER BY created_at DESC, id DESC`,
+      )
+      .all(uid);
+    return rows.map((row) => ({
+      id: `article-${row.id}`,
+      title: String(row.title || '').trim() || 'Article',
+      detail: rewardSnippet(row.body) || 'Article you published',
+      meta: row.category ? `${row.category} article` : 'Published article',
+      createdAt: row.created_at,
+      points: REWARD_POINTS.article,
+      href: `/articles/${row.id}`,
+    }));
+  }
+
+  if (key === 'hearts') {
+    const rows = await db
+      .prepare(
+        `SELECT re.id, re.created_at, re.post_id, re.reply_id,
+                u.display_name AS actor_name,
+                p.title AS post_title, p.body AS post_body,
+                rp.body AS reply_body,
+                COALESCE(re.post_id, rp.post_id) AS discussion_id
+         FROM reactions re
+         JOIN users u ON u.id = re.user_id
+         LEFT JOIN replies rp ON rp.id = re.reply_id
+         LEFT JOIN posts p ON p.id = COALESCE(re.post_id, rp.post_id)
+         WHERE re.kind = 'heart' AND (
+           re.post_id IN (SELECT id FROM posts WHERE author_id = ?)
+           OR re.reply_id IN (SELECT id FROM replies WHERE author_id = ?)
+         )
+         ORDER BY re.created_at DESC, re.id DESC`,
+      )
+      .all(uid, uid);
+    return rows.map((row) => {
+      const onReply = row.reply_id != null;
+      const actor = String(row.actor_name || '').trim() || 'Someone';
+      const discussionId = Number(row.discussion_id);
+      return {
+        id: `heart-${row.id}`,
+        title: rewardDiscussionTitle(row),
+        detail: onReply
+          ? rewardSnippet(row.reply_body) || 'Heart on your reply'
+          : rewardSnippet(row.post_body) || 'Heart on your discussion',
+        meta: onReply ? `${actor} hearted your reply` : `${actor} hearted your discussion`,
+        createdAt: row.created_at,
+        points: REWARD_POINTS.heart,
+        href: Number.isFinite(discussionId) && discussionId > 0 ? `/posts/${discussionId}` : null,
+      };
+    });
+  }
+
+  return null;
+}
 
 app.get('/api/overview', authRequired, async (req, res) => {
   const uid = req.user.id;
@@ -3376,68 +3585,8 @@ app.post(
 );
 
 app.get('/api/rewards', authRequired, async (req, res) => {
-  const uid = req.user.id;
-  const discussions = Number(
-    (
-      await db
-        .prepare(
-          `SELECT COUNT(*) AS c FROM posts
-           WHERE author_id = ?
-             AND COALESCE(approval_status, 'approved') = 'approved'`,
-        )
-        .get(uid)
-    )?.c || 0,
-  );
-  const replies = Number(
-    (await db.prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ?`).get(uid))?.c || 0,
-  );
-  const helpful = Number(
-    (await db
-      .prepare(`SELECT COUNT(*) AS c FROM replies WHERE author_id = ? AND is_accepted = 1`)
-      .get(uid))?.c || 0,
-  );
-  const articles = Number(
-    (
-      await db
-        .prepare(
-          `SELECT COUNT(*) AS c FROM articles
-           WHERE author_id = ?
-             AND COALESCE(approval_status, 'approved') = 'approved'`,
-        )
-        .get(uid)
-    )?.c || 0,
-  );
-
-  const breakdown = [
-    {
-      key: 'discussions',
-      label: 'Discussions started',
-      count: discussions,
-      pointsEach: REWARD_POINTS.discussion,
-      points: discussions * REWARD_POINTS.discussion,
-    },
-    {
-      key: 'replies',
-      label: 'Replies posted',
-      count: replies,
-      pointsEach: REWARD_POINTS.reply,
-      points: replies * REWARD_POINTS.reply,
-    },
-    {
-      key: 'helpful',
-      label: 'Replies marked Helpful',
-      count: helpful,
-      pointsEach: REWARD_POINTS.helpful,
-      points: helpful * REWARD_POINTS.helpful,
-    },
-    {
-      key: 'articles',
-      label: 'Articles published',
-      count: articles,
-      pointsEach: REWARD_POINTS.article,
-      points: articles * REWARD_POINTS.article,
-    },
-  ];
+  const counts = await loadRewardCounts(req.user.id);
+  const breakdown = buildRewardBreakdown(counts);
   const totalPoints = breakdown.reduce((sum, row) => sum + row.points, 0);
 
   res.json({
@@ -3450,6 +3599,23 @@ app.get('/api/rewards', authRequired, async (req, res) => {
       `Publish an article/blog: +${REWARD_POINTS.article} pts`,
       'Likes (hearts) are for warmth and do not award points.',
     ],
+  });
+});
+
+app.get('/api/rewards/:key', authRequired, async (req, res) => {
+  const key = String(req.params.key || '').trim();
+  const counts = await loadRewardCounts(req.user.id);
+  const row = buildRewardBreakdown(counts).find((entry) => entry.key === key);
+  if (!row) return res.status(404).json({ error: 'Reward line not found' });
+
+  const items = await loadRewardItems(req.user.id, key);
+  res.json({
+    key: row.key,
+    label: row.label,
+    count: row.count,
+    pointsEach: row.pointsEach,
+    points: row.points,
+    items: items || [],
   });
 });
 

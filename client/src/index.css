@@ -5098,6 +5098,37 @@ button.draft-card-main:focus-visible {
   border: 1px solid rgba(10, 156, 146, 0.16);
   box-shadow: 0 3px 10px rgba(10, 156, 146, 0.05);
 }
+.rewards-breakdown li {
+  padding: 0;
+  overflow: hidden;
+}
+.rewards-breakdown-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.68rem 0.85rem;
+  color: inherit;
+  text-decoration: none;
+}
+.rewards-breakdown-link:hover,
+.rewards-breakdown-link:focus-visible {
+  background: rgba(10, 156, 146, 0.08);
+}
+.rewards-breakdown-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.rewards-breakdown-chevron {
+  color: var(--primary-dark);
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
+}
+.rewards-breakdown-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.84rem;
+}
 .rewards-breakdown li div {
   display: grid;
   gap: 0.1rem;
@@ -5214,6 +5245,83 @@ button.draft-card-main:focus-visible {
 }
 .rewards-cta-row a:hover {
   text-decoration: underline;
+}
+.rewards-likes-note a {
+  color: var(--primary-dark);
+  font-weight: 750;
+}
+.rewards-detail-back {
+  margin: 0 0 0.75rem;
+}
+.rewards-detail-back a {
+  color: var(--primary-dark);
+  font-weight: 750;
+  text-decoration: none;
+}
+.rewards-detail-back a:hover {
+  text-decoration: underline;
+}
+.rewards-detail-panel .rewards-panel-title {
+  align-items: center;
+}
+.rewards-detail-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.85rem 0 0.25rem;
+  color: var(--ink);
+}
+.rewards-detail-summary .points-pill {
+  margin-left: auto;
+}
+.rewards-detail-match,
+.rewards-detail-empty {
+  margin: 0 0 0.85rem;
+  font-size: 0.86rem;
+}
+.rewards-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.rewards-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #F4FBFA 0%, var(--soft-lavender) 100%);
+  border: 1px solid rgba(10, 156, 146, 0.16);
+  color: inherit;
+  text-decoration: none;
+}
+a.rewards-detail-item:hover,
+a.rewards-detail-item:focus-visible {
+  background: rgba(10, 156, 146, 0.08);
+}
+a.rewards-detail-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.rewards-detail-item div {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+.rewards-detail-item strong {
+  color: var(--ink);
+  font-weight: 750;
+}
+.rewards-detail-copy {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.rewards-detail-item .muted {
+  font-size: 0.8rem;
 }
 
 .rich-editor {
