@@ -35,6 +35,7 @@ import {
   createNotification,
   notifyMentions,
   notifyThreadStarter,
+  notifyNewDiscussion,
   mapNotification,
 } from './notifications.js';
 import { sanitizeHtml, plainTextFromHtml } from './sanitizeHtml.js';
@@ -1305,6 +1306,11 @@ app.post('/api/posts', authRequired, upload.array('files', 5), async (req, res) 
   });
 
   const postId = await create();
+  await notifyNewDiscussion({
+    postId,
+    actorId: req.user.id,
+    company: req.company,
+  });
   const row = await db
     .prepare(
       `SELECT p.*,
@@ -2651,6 +2657,37 @@ app.get('/api/overview', authRequired, async (req, res) => {
 
   const latestReply = await latestNotifOfType('reply');
   const latestMention = await latestNotifOfType('mention');
+  const unreadNewDiscussionCount = Number(
+    (
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS c FROM notifications n
+           WHERE n.user_id = ? AND n.type = 'new_discussion' AND n.read_at IS NULL
+             AND EXISTS (
+               SELECT 1 FROM posts p
+               JOIN users u ON u.id = p.author_id
+               WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+             )`,
+        )
+        .get(uid, req.company)
+    )?.c || 0,
+  );
+  const latestNewDiscussion = await db
+    .prepare(
+      `SELECT n.id, n.post_id, n.created_at, n.read_at,
+              a.display_name AS actor_display_name
+       FROM notifications n
+       LEFT JOIN users a ON a.id = n.actor_id
+       WHERE n.user_id = ? AND n.type = 'new_discussion' AND n.read_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM posts p
+           JOIN users u ON u.id = p.author_id
+           WHERE p.id = n.post_id AND LOWER(u.primary_user) = ?
+         )
+       ORDER BY n.created_at DESC, n.id DESC
+       LIMIT 1`,
+    )
+    .get(uid, req.company);
 
   res.json({
     stats: {
@@ -2692,6 +2729,23 @@ app.get('/api/overview', authRequired, async (req, res) => {
         readAt: latestMention?.readAt || null,
         count: mentionsReceived,
       },
+      newDiscussion: latestNewDiscussion
+        ? {
+            id: latestNewDiscussion.id,
+            postId: latestNewDiscussion.post_id,
+            createdAt: latestNewDiscussion.created_at,
+            readAt: latestNewDiscussion.read_at,
+            actorName: latestNewDiscussion.actor_display_name || null,
+            count: unreadNewDiscussionCount,
+          }
+        : {
+            id: null,
+            postId: null,
+            createdAt: null,
+            readAt: null,
+            actorName: null,
+            count: 0,
+          },
     },
   });
 });

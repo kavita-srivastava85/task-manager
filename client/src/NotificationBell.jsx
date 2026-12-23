@@ -24,7 +24,14 @@ export default function NotificationBell() {
   useEffect(() => {
     load();
     const timer = setInterval(load, 15000);
-    return () => clearInterval(timer);
+    function onChanged() {
+      load();
+    }
+    window.addEventListener('notifications-changed', onChanged);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('notifications-changed', onChanged);
+    };
   }, []);
 
   useEffect(() => {
@@ -49,6 +56,7 @@ export default function NotificationBell() {
           ),
         );
         setUnreadCount((c) => Math.max(0, c - 1));
+        window.dispatchEvent(new Event('notifications-changed'));
       }
     } catch {
       // still open the discussion
@@ -63,6 +71,7 @@ export default function NotificationBell() {
       prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })),
     );
     setUnreadCount(0);
+    window.dispatchEvent(new Event('notifications-changed'));
   }
 
   return (
@@ -119,7 +128,9 @@ export default function NotificationBell() {
                           ? ' replied to your discussion'
                           : item.type === 'accepted_solution'
                             ? ' accepted your reply'
-                            : ''}
+                            : item.type === 'new_discussion'
+                              ? ' started a new discussion'
+                              : ''}
                     </span>
                     <span className="muted notif-time">
                       {formatWhen(item.createdAt)}
