@@ -94,6 +94,14 @@ export default function App() {
             }
           />
           <Route
+            path="/rewards/:key"
+            element={
+              <Protected>
+                <Rewards />
+              </Protected>
+            }
+          />
+          <Route
             path="/thoughts"
             element={
               <Protected>
