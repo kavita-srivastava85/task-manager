@@ -171,6 +171,7 @@ export default function Rewards() {
   if (!data) return null;
 
   const byKey = Object.fromEntries(data.breakdown.map((row) => [row.key, row]));
+  const earnedBreakdown = data.breakdown.filter((row) => Number(row.count) > 0);
   const likesNote =
     data.rules.find((rule) => /likes/i.test(rule)) ||
     'Likes (hearts) are for warmth and do not award points.';
@@ -216,37 +217,43 @@ export default function Rewards() {
               <YellowSparks />
             </span>
           </h2>
-          <ul className="rewards-breakdown">
-            {data.breakdown.map((row) => {
-              const src = BREAKDOWN_ICONS[row.key] || BREAKDOWN_ICONS.discussions;
-              return (
-                <li key={row.key}>
-                  <Link
-                    to={`/rewards/${row.key}`}
-                    className="rewards-breakdown-link"
-                    aria-label={`${row.label}: ${row.count} items, ${row.points} points. Open details`}
-                  >
-                    <span className="rewards-row-icon" aria-hidden="true">
-                      <img src={src} alt="" width={40} height={40} />
-                    </span>
-                    <div>
-                      <strong>{row.label}</strong>
-                      <span className="muted">
-                        {row.count} × {row.pointsEach} pts
+          {earnedBreakdown.length === 0 ? (
+            <p className="muted rewards-breakdown-empty">No rewards earned yet.</p>
+          ) : (
+            <ul className="rewards-breakdown">
+              {earnedBreakdown.map((row) => {
+                const src = BREAKDOWN_ICONS[row.key] || BREAKDOWN_ICONS.discussions;
+                return (
+                  <li key={row.key}>
+                    <Link
+                      to={`/rewards/${row.key}`}
+                      className="rewards-breakdown-link"
+                      aria-label={`${row.label}: ${row.count} items, ${row.points} points. Open details`}
+                    >
+                      <span className="rewards-row-icon" aria-hidden="true">
+                        <img src={src} alt="" width={40} height={40} />
                       </span>
-                    </div>
-                    <span className="points-pill">+{row.points}</span>
-                    <span className="rewards-breakdown-chevron" aria-hidden="true">
-                      ›
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted rewards-breakdown-hint">
-            Click a line to see the discussions, replies, articles, or hearts behind those points.
-          </p>
+                      <div>
+                        <strong>{row.label}</strong>
+                        <span className="muted">
+                          {row.count} × {row.pointsEach} pts
+                        </span>
+                      </div>
+                      <span className="points-pill">+{row.points}</span>
+                      <span className="rewards-breakdown-chevron" aria-hidden="true">
+                        ›
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {earnedBreakdown.length > 0 ? (
+            <p className="muted rewards-breakdown-hint">
+              Click a line to see the discussions, replies, articles, or hearts behind those points.
+            </p>
+          ) : null}
         </section>
 
         <section className="overview-card rewards-panel rewards-panel-rules">

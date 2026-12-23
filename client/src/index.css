@@ -5140,6 +5140,10 @@ button.draft-card-main:focus-visible {
   margin: 0.75rem 0 0;
   font-size: 0.84rem;
 }
+.rewards-breakdown-empty {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+}
 .rewards-breakdown li div {
   display: grid;
   gap: 0.1rem;
