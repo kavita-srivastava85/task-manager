@@ -134,6 +134,17 @@ export default function Articles() {
   }
 
   useEffect(() => {
+    const wantsSaved =
+      searchParams.get('view') === 'saved' ||
+      searchParams.get('sort') === 'saved';
+    if (wantsSaved) {
+      setTrending('saved');
+      return;
+    }
+    setTrending((current) => (current === 'saved' ? 'liked' : current));
+  }, [searchParams]);
+
+  useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -318,6 +329,14 @@ export default function Articles() {
 
   return (
     <div className="page articles-page">
+      {savedView && (
+        <div className="article-detail-nav">
+          <Link to="/articles" className="article-back-link">
+            Back to articles
+          </Link>
+        </div>
+      )}
+
       <section className="home-hero page-hero articles-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title articles-hero-title">

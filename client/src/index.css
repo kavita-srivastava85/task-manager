@@ -4800,6 +4800,7 @@ button.draft-card-main:focus-visible {
 .article-menu button.danger { color: var(--danger); }
 
 .article-detail-page { display: grid; gap: 0.85rem; }
+.articles-page:has(.article-detail-nav) { gap: 0.85rem; }
 .article-detail-nav { display: flex; }
 .article-back-link {
   font-size: 0.86rem;
