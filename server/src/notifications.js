@@ -92,6 +92,29 @@ export async function notifyAdminsOfPendingArticle({
   }
 }
 
+/**
+ * Notify every other member of the same organization that a discussion started.
+ * The person who started it is skipped.
+ */
+export async function notifyNewDiscussion({ postId, actorId, company }) {
+  if (!postId || !actorId || !company) return;
+  const members = await db
+    .prepare(
+      `SELECT id FROM users
+       WHERE LOWER(COALESCE(NULLIF(TRIM(primary_user), ''), email)) = ? AND id != ?`,
+    )
+    .all(String(company).trim().toLowerCase(), actorId);
+  for (const member of members) {
+    await createNotification({
+      userId: member.id,
+      type: 'new_discussion',
+      postId,
+      actorId,
+      message: 'New discussion',
+    });
+  }
+}
+
 /** @deprecated Prefer notifyMentions — kept for any legacy callers. */
 export async function notifyEveryone({ postId, replyId = null, actorId }) {
   await notifyMentions({

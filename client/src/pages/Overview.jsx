@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, appUrl } from '../api';
 import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
@@ -140,9 +140,60 @@ const NOTIF_ROWS = [
   },
 ];
 
+function newDiscussionPrompt(count) {
+  const n = Number(count || 0);
+  if (n <= 1) return 'One new discussion started';
+  return `${n} new discussions started`;
+}
+
+async function openNewDiscussionNotice(notice, navigate, onOpened) {
+  const postId = Number(notice?.postId);
+  if (!postId) return;
+  try {
+    if (notice?.id && !notice?.readAt) {
+      await api.markNotificationRead(notice.id);
+      window.dispatchEvent(new Event('notifications-changed'));
+    }
+  } catch {
+    // still open the discussion
+  }
+  onOpened?.();
+  navigate(`/posts/${postId}`);
+}
+
+function NewDiscussionNotice({ notice, onOpened, compact = false }) {
+  const navigate = useNavigate();
+  const count = Number(notice?.count || 0);
+  if (count < 1 || !notice?.postId) return null;
+  const prompt = newDiscussionPrompt(count);
+  const actor = String(notice.actorName || '').trim();
+  const when = formatRelativeWhen(notice.createdAt);
+
+  return (
+    <button
+      type="button"
+      className={`new-discussion-notice${compact ? ' is-compact' : ''}`}
+      onClick={() => openNewDiscussionNotice(notice, navigate, onOpened)}
+    >
+      <span className="new-discussion-notice-icon" aria-hidden="true">
+        <IconChat size={compact ? 16 : 18} />
+      </span>
+      <span className="new-discussion-notice-copy">
+        <strong>{prompt}</strong>
+        <span className="muted">
+          {actor ? `${actor} started it` : 'Open the discussion'}
+          {when ? ` · ${when}` : ''}
+        </span>
+      </span>
+      <IconChevronRight size={14} />
+    </button>
+  );
+}
+
 /** Home right Notifications: rows show counts and open matching discussion lists. */
-function HomeNotificationsCard({ summary }) {
+function HomeNotificationsCard({ summary, onNewDiscussionOpened }) {
   const unread = Number(summary?.unreadCount || 0);
+  const newDiscussion = summary?.newDiscussion || null;
 
   return (
     <section className="home-notif-card" aria-label="Notifications">
@@ -160,6 +211,11 @@ function HomeNotificationsCard({ summary }) {
           </span>
         )}
       </header>
+      <NewDiscussionNotice
+        notice={newDiscussion}
+        onOpened={onNewDiscussionOpened}
+        compact
+      />
       <ul className="home-notif-list">
         {NOTIF_ROWS.map((row) => {
           const entry = summary?.[row.key] || null;
@@ -226,6 +282,12 @@ export default function Overview() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  async function loadOverview() {
+    const next = await api.getOverview();
+    setData(next);
+    return next;
+  }
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -238,8 +300,14 @@ export default function Overview() {
         if (!cancelled) setLoading(false);
       }
     })();
+    const timer = setInterval(() => {
+      loadOverview().catch(() => {
+        // keep the last successful home view
+      });
+    }, 15000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, []);
 
@@ -256,6 +324,12 @@ export default function Overview() {
 
   const { stats, recent, homeRight } = data;
   const totalPoints = Number(stats.totalPoints || 0);
+
+  function hideNewDiscussionNotice() {
+    loadOverview().catch(() => {
+      // navigation still opens the discussion
+    });
+  }
 
   return (
     <div className="overview-page">
@@ -297,6 +371,11 @@ export default function Overview() {
           />
         </div>
       </section>
+
+      <NewDiscussionNotice
+        notice={homeRight?.newDiscussion}
+        onOpened={hideNewDiscussionNotice}
+      />
 
       <div className="overview-stats-row">
         <Link to="/discussions?view=open" className="stat-card open">
@@ -407,7 +486,10 @@ export default function Overview() {
         </section>
 
         <aside className="overview-side-stack">
-          <HomeNotificationsCard summary={homeRight} />
+          <HomeNotificationsCard
+            summary={homeRight}
+            onNewDiscussionOpened={hideNewDiscussionNotice}
+          />
           <StayEngagedCard />
         </aside>
       </div>
