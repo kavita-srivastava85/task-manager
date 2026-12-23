@@ -115,6 +115,7 @@ function ReplyNode({
   onNestedReply,
   onEditReply,
   onDeleteReply,
+  collapseTick = 0,
 }) {
   const [expanded, setExpanded] = useState(true);
   const [showNested, setShowNested] = useState(false);
@@ -125,6 +126,13 @@ function ReplyNode({
   const [editFiles, setEditFiles] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!collapseTick) return;
+    setExpanded(false);
+    setShowNested(false);
+    setNestedBody('');
+  }, [collapseTick]);
 
   async function sendNested(rawText) {
     const text = String(rawText ?? nestedBody);
@@ -407,6 +415,7 @@ function ReplyNode({
               onNestedReply={onNestedReply}
               onEditReply={onEditReply}
               onDeleteReply={onDeleteReply}
+              collapseTick={collapseTick}
             />
           ))}
         </ul>
@@ -434,6 +443,7 @@ export default function Thread() {
   const [removePostAttIds, setRemovePostAttIds] = useState([]);
   const [editPostFiles, setEditPostFiles] = useState(null);
   const [showReplyBox, setShowReplyBox] = useState(false);
+  const [repliesCollapseTick, setRepliesCollapseTick] = useState(0);
 
   async function load() {
     const [{ post: next, replies: replyRows }, { users: directory }] =
@@ -448,6 +458,7 @@ export default function Thread() {
     setHeadingOpen(false);
     setEditingPost(false);
     setShowReplyBox(false);
+    setRepliesCollapseTick(0);
     setBody('');
     setFiles(null);
     setError('');
@@ -610,6 +621,18 @@ export default function Thread() {
   const canCloseReopen = isAuthor || isAdmin;
   const canAccept = isAdmin || isAuthor;
   const isClosed = post.status === 'closed';
+  const replyTotal = post.replyCount || replies.length;
+
+  function collapseAllReplies() {
+    setRepliesCollapseTick((n) => n + 1);
+  }
+
+  function collapseReplyBox() {
+    setShowReplyBox(false);
+    setBody('');
+    setFiles(null);
+    setError('');
+  }
 
   return (
     <div
@@ -748,7 +771,7 @@ export default function Thread() {
           <div className="reply-message-actions post-message-actions">
             <ReactionBar postId={post.id} initial={post.reactions} />
             <span className="reply-count-pill" title="Replies">
-              <IconReply size={14} /> {post.replyCount || replies.length} replies
+              {replyTotal} {replyTotal === 1 ? 'reply' : 'replies'}
             </span>
             {canManagePost && !editingPost && (
               <>
@@ -786,9 +809,15 @@ export default function Thread() {
 
         <section className="replies reply-chain">
           <h2 className="section-title">
-            <span className="title-icon reply">
+            <button
+              type="button"
+              className="title-icon reply replies-collapse-btn"
+              onClick={collapseAllReplies}
+              aria-label="Collapse all replies"
+              title="Collapse all replies"
+            >
               <IconReply size={18} />
-            </span>
+            </button>
             Replies ({replies.length})
           </h2>
           {replies.length === 0 && <p className="muted">No replies yet.</p>}
@@ -810,6 +839,7 @@ export default function Thread() {
                 onNestedReply={submitReply}
                 onEditReply={editReply}
                 onDeleteReply={deleteReply}
+                collapseTick={repliesCollapseTick}
               />
             ))}
           </ul>
@@ -851,23 +881,17 @@ export default function Thread() {
             <>
               <div className="reply-expand-head">
                 <h2 className="section-title">
-                  <span className="title-icon reply">
+                  <button
+                    type="button"
+                    className="title-icon reply reply-dock-collapse-btn"
+                    onClick={collapseReplyBox}
+                    aria-label="Collapse reply box"
+                    title="Collapse reply box"
+                  >
                     <IconReply size={18} />
-                  </span>
+                  </button>
                   Reply
                 </h2>
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => {
-                    setShowReplyBox(false);
-                    setBody('');
-                    setFiles(null);
-                    setError('');
-                  }}
-                >
-                  Collapse
-                </button>
               </div>
               <form onSubmit={onReply} className="stack">
                 <div className="field">
