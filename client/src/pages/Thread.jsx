@@ -116,6 +116,9 @@ function ReplyNode({
   onNestedReply,
   onEditReply,
   onDeleteReply,
+  onToggleAll,
+  allRepliesOpen = true,
+  repliesToggleTick = 0,
 }) {
   const confirm = useConfirm();
   const [expanded, setExpanded] = useState(true);
@@ -127,6 +130,18 @@ function ReplyNode({
   const [editFiles, setEditFiles] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const repliesToggleLabel = allRepliesOpen
+    ? 'Collapse all replies'
+    : 'Open all replies';
+
+  useEffect(() => {
+    if (!repliesToggleTick) return;
+    setExpanded(allRepliesOpen);
+    if (!allRepliesOpen) {
+      setShowNested(false);
+      setNestedBody('');
+    }
+  }, [repliesToggleTick, allRepliesOpen]);
 
   async function sendNested(rawText) {
     const text = String(rawText ?? nestedBody);
@@ -298,19 +313,31 @@ function ReplyNode({
             <div className="reply-message-actions">
               <ReactionBar replyId={reply.id} initial={reply.reactions} />
               {!isClosed && (
-                <button
-                  type="button"
-                  className="nested-reply-icon"
-                  aria-label="Reply"
-                  title="Reply"
-                  onClick={() => {
-                    setShowNested((v) => !v);
-                    setError('');
-                  }}
-                >
-                  <IconReply size={16} />
-                  <span>Reply</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="nested-reply-icon reply-back-btn"
+                    aria-label={repliesToggleLabel}
+                    title={repliesToggleLabel}
+                    onClick={() => {
+                      onToggleAll?.();
+                    }}
+                  >
+                    <IconReply size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="nested-reply-icon"
+                    aria-label="Reply"
+                    title="Reply"
+                    onClick={() => {
+                      setShowNested((v) => !v);
+                      setError('');
+                    }}
+                  >
+                    <span>Reply</span>
+                  </button>
+                </>
               )}
               {canManage && !editing && (
                 <>
@@ -409,6 +436,9 @@ function ReplyNode({
               onNestedReply={onNestedReply}
               onEditReply={onEditReply}
               onDeleteReply={onDeleteReply}
+              onToggleAll={onToggleAll}
+              allRepliesOpen={allRepliesOpen}
+              repliesToggleTick={repliesToggleTick}
             />
           ))}
         </ul>
@@ -437,6 +467,8 @@ export default function Thread() {
   const [removePostAttIds, setRemovePostAttIds] = useState([]);
   const [editPostFiles, setEditPostFiles] = useState(null);
   const [showReplyBox, setShowReplyBox] = useState(false);
+  const [allRepliesOpen, setAllRepliesOpen] = useState(true);
+  const [repliesToggleTick, setRepliesToggleTick] = useState(0);
 
   async function load() {
     const [{ post: next, replies: replyRows }, { users: directory }] =
@@ -451,6 +483,8 @@ export default function Thread() {
     setHeadingOpen(false);
     setEditingPost(false);
     setShowReplyBox(false);
+    setAllRepliesOpen(true);
+    setRepliesToggleTick(0);
     setBody('');
     setFiles(null);
     setError('');
@@ -624,6 +658,22 @@ export default function Thread() {
   const canCloseReopen = isAuthor || isAdmin;
   const canAccept = isAdmin || isAuthor;
   const isClosed = post.status === 'closed';
+  const replyTotal = post.replyCount || replies.length;
+  const repliesToggleLabel = allRepliesOpen
+    ? 'Collapse all replies'
+    : 'Open all replies';
+
+  function toggleAllReplies() {
+    setAllRepliesOpen((open) => !open);
+    setRepliesToggleTick((n) => n + 1);
+  }
+
+  function collapseReplyBox() {
+    setShowReplyBox(false);
+    setBody('');
+    setFiles(null);
+    setError('');
+  }
 
   return (
     <div
@@ -761,9 +811,18 @@ export default function Thread() {
           <MentionChips mentions={post.mentions} />
           <div className="reply-message-actions post-message-actions">
             <ReactionBar postId={post.id} initial={post.reactions} />
-            <span className="reply-count-pill" title="Replies">
-              <IconReply size={14} /> {post.replyCount || replies.length} replies
-            </span>
+            <button
+              type="button"
+              className="reply-count-pill"
+              onClick={toggleAllReplies}
+              aria-expanded={allRepliesOpen}
+              aria-label={`${repliesToggleLabel}. ${replyTotal} ${
+                replyTotal === 1 ? 'reply' : 'replies'
+              }`}
+              title={repliesToggleLabel}
+            >
+              {replyTotal} {replyTotal === 1 ? 'reply' : 'replies'}
+            </button>
             {canManagePost && !editingPost && (
               <>
                 {!isClosed && (
@@ -804,9 +863,16 @@ export default function Thread() {
 
         <section className="replies reply-chain">
           <h2 className="section-title">
-            <span className="title-icon reply">
+            <button
+              type="button"
+              className="title-icon reply replies-collapse-btn"
+              onClick={toggleAllReplies}
+              aria-label={repliesToggleLabel}
+              title={repliesToggleLabel}
+              aria-expanded={allRepliesOpen}
+            >
               <IconReply size={18} />
-            </span>
+            </button>
             Replies ({replies.length})
           </h2>
           {replies.length === 0 && <p className="muted">No replies yet.</p>}
@@ -828,6 +894,9 @@ export default function Thread() {
                 onNestedReply={submitReply}
                 onEditReply={editReply}
                 onDeleteReply={deleteReply}
+                onToggleAll={toggleAllReplies}
+                allRepliesOpen={allRepliesOpen}
+                repliesToggleTick={repliesToggleTick}
               />
             ))}
           </ul>
@@ -869,23 +938,17 @@ export default function Thread() {
             <>
               <div className="reply-expand-head">
                 <h2 className="section-title">
-                  <span className="title-icon reply">
+                  <button
+                    type="button"
+                    className="title-icon reply reply-dock-collapse-btn"
+                    onClick={collapseReplyBox}
+                    aria-label="Collapse reply box"
+                    title="Collapse reply box"
+                  >
                     <IconReply size={18} />
-                  </span>
+                  </button>
                   Reply
                 </h2>
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => {
-                    setShowReplyBox(false);
-                    setBody('');
-                    setFiles(null);
-                    setError('');
-                  }}
-                >
-                  Collapse
-                </button>
               </div>
               <form onSubmit={onReply} className="stack">
                 <div className="field">
