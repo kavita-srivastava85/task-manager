@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, appUrl, getToken } from '../api';
 import { useAuth } from '../AuthContext';
@@ -103,6 +103,7 @@ export default function Articles() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [menuOpensUp, setMenuOpensUp] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
   const isAdmin = user?.role === 'admin';
@@ -157,6 +158,42 @@ export default function Articles() {
     document.addEventListener('click', onDocClick);
     return () => document.removeEventListener('click', onDocClick);
   }, []);
+
+  useLayoutEffect(() => {
+    if (openMenuId == null) {
+      setMenuOpensUp(false);
+      return undefined;
+    }
+    const wrap = menuRef.current;
+    const menu = wrap?.querySelector('.article-menu');
+    if (!wrap || !menu) return undefined;
+
+    function placeMenu() {
+      const wrapRect = wrap.getBoundingClientRect();
+      const menuHeight = menu.offsetHeight;
+      const gap = 8;
+      let floor = window.innerHeight - gap;
+      const thought = document.querySelector('.thought-widget');
+      if (thought) {
+        const thoughtRect = thought.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        const overlapsX =
+          menuRect.right > thoughtRect.left && menuRect.left < thoughtRect.right;
+        if (overlapsX) floor = Math.min(floor, thoughtRect.top - gap);
+      }
+      const spaceBelow = floor - wrapRect.bottom;
+      const spaceAbove = wrapRect.top - gap;
+      setMenuOpensUp(spaceBelow < menuHeight && spaceAbove > spaceBelow);
+    }
+
+    placeMenu();
+    window.addEventListener('resize', placeMenu);
+    window.addEventListener('scroll', placeMenu, true);
+    return () => {
+      window.removeEventListener('resize', placeMenu);
+      window.removeEventListener('scroll', placeMenu, true);
+    };
+  }, [openMenuId]);
 
   function resetComposer() {
     setTitle('');
@@ -530,7 +567,10 @@ export default function Articles() {
           const isAuthor = Number(user?.id) === Number(article.author.id);
           const canManage = user?.role === 'admin' || isAuthor;
           return (
-            <li key={article.id} className="article-feed-card">
+            <li
+              key={article.id}
+              className={`article-feed-card${openMenuId === article.id ? ' is-menu-open' : ''}`}
+            >
               <div className="article-cover-wrap">
                 <img
                   className="article-cover"
@@ -600,7 +640,10 @@ export default function Articles() {
                     <IconMore size={16} />
                   </button>
                   {openMenuId === article.id && (
-                    <div className="article-menu" role="menu">
+                    <div
+                      className={`article-menu${menuOpensUp ? ' opens-up' : ''}`}
+                      role="menu"
+                    >
                       <button
                         type="button"
                         role="menuitem"

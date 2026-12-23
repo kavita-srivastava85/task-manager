@@ -4629,6 +4629,7 @@ button.draft-card-main:focus-visible {
   gap: 0.85rem;
 }
 .article-feed-card {
+  position: relative;
   display: grid;
   grid-template-columns: 132px minmax(0, 1fr) auto;
   gap: 1rem;
@@ -4645,6 +4646,12 @@ button.draft-card-main:focus-visible {
   border-color: var(--highlight);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
+}
+/* rise-in leaves transform on each card, so later cards paint over an earlier
+   card's dropdown. Lift the open-menu card above its neighbors. */
+.article-feed-card.is-menu-open,
+.article-feed-card:has(.article-menu) {
+  z-index: 45;
 }
 .article-cover-wrap {
   width: 132px;
@@ -4769,8 +4776,12 @@ button.draft-card-main:focus-visible {
   border-radius: 12px;
   box-shadow: var(--shadow);
   padding: 0.3rem;
-  z-index: 5;
+  z-index: 20;
   display: grid;
+}
+.article-menu.opens-up {
+  top: auto;
+  bottom: calc(100% + 0.3rem);
 }
 .article-menu button {
   background: transparent;
