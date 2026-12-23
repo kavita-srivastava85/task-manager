@@ -11,6 +11,7 @@ import {
   IconSend,
 } from '../icons';
 import RichTextEditor from '../RichTextEditor';
+import { AppMessage } from '../MessageDialog';
 import { plainTextFromHtml } from '../sanitizeHtml';
 
 const PREVIEW_COUNT = 2; // Open + Closed side previews
@@ -594,6 +595,8 @@ export default function Feed() {
 
   return (
     <div className="home-layout">
+      <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+      <AppMessage message={notice} tone="success" onDismiss={() => setNotice('')} />
       <section className="home-hero discussion-hero">
         <div className="home-hero-copy">
           <h1 className="home-hero-title">
@@ -634,13 +637,6 @@ export default function Feed() {
           {searchBusy && <span className="muted">…</span>}
         </div>
       </section>
-
-      {notice && !showComposer && (
-        <p className="success-banner" role="status">
-          {notice}
-        </p>
-      )}
-      {error && !showComposer && <p className="error">{error}</p>}
 
       <div className="chat-layout three-col">
         <div className="mobile-feed-tabs" role="tablist" aria-label="Discussions">
@@ -789,8 +785,6 @@ export default function Feed() {
                   onChange={(e) => setFiles(e.target.files)}
                 />
               </label>
-              {error && <p className="error">{error}</p>}
-              {notice && <p className="success-banner">{notice}</p>}
               <div className="composer-actions">
                 <button
                   type="button"

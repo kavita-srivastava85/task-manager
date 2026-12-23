@@ -16,6 +16,7 @@ import {
   IconMore,
 } from '../icons';
 import RichTextEditor from '../RichTextEditor';
+import { AppMessage, useConfirm } from '../MessageDialog';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
 import { DEFAULT_COVERS, formatArticleDate, formatCount } from './Articles';
@@ -33,6 +34,7 @@ export default function ArticleDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const menuRef = useRef(null);
   const [article, setArticle] = useState(null);
   const [users, setUsers] = useState([]);
@@ -161,7 +163,7 @@ export default function ArticleDetail() {
 
   async function onDelete() {
     if (!article) return;
-    if (!window.confirm('Delete this article?')) return;
+    if (!(await confirm('Delete this article?'))) return;
     setMenuOpen(false);
     try {
       await api.deleteArticle(article.id);
@@ -172,7 +174,14 @@ export default function ArticleDetail() {
   }
 
   if (loading) return <p className="muted">Loading article…</p>;
-  if (error && !article) return <p className="error">{error}</p>;
+  if (error && !article) {
+    return (
+      <>
+        <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+        <p className="muted">{error}</p>
+      </>
+    );
+  }
   if (!article) return null;
 
   const canManage =
@@ -330,7 +339,7 @@ export default function ArticleDetail() {
                 required
               />
             </div>
-            {error && <p className="error">{error}</p>}
+            <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
             <div className="article-composer-actions row">
               <button type="submit" disabled={busy}>
                 {busy ? 'Saving…' : 'Save changes'}
@@ -394,7 +403,7 @@ export default function ArticleDetail() {
               </div>
             )}
 
-            {error && <p className="error">{error}</p>}
+            <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
 
             <div className="article-detail-body">
               <MentionBody text={article.body} />

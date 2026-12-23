@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext';
 import { formatWhen } from '../components';
 import PasswordField from '../PasswordField';
 import { IconCamera, IconEdit, IconUsers } from '../icons';
+import { AppMessage } from '../MessageDialog';
 
 export default function Profile() {
   const { id } = useParams();
@@ -159,7 +160,18 @@ export default function Profile() {
   }
 
   if (loading) return <p className="muted">Loading profile…</p>;
-  if (!profile) return <p className="error">{error || 'Profile not found'}</p>;
+  if (!profile) {
+    return (
+      <>
+        <AppMessage
+          message={error || 'Profile not found'}
+          tone="error"
+          onDismiss={() => setError('')}
+        />
+        <p className="muted">{error || 'Profile not found'}</p>
+      </>
+    );
+  }
 
   return (
     <div className="page profile-page">
@@ -247,7 +259,7 @@ export default function Profile() {
                   >
                     Cancel
                   </button>
-                  {nameMsg && <p className="ok">{nameMsg}</p>}
+                  <AppMessage message={nameMsg} tone="success" onDismiss={() => setNameMsg('')} />
                 </div>
               </form>
             ) : (
@@ -273,7 +285,7 @@ export default function Profile() {
                     <IconEdit size={14} />
                   </button>
                 </div>
-                {nameMsg && <p className="ok profile-name-saved">{nameMsg}</p>}
+                <AppMessage message={nameMsg} tone="success" onDismiss={() => setNameMsg('')} />
               </>
             )}
             <dl className="cred-grid">
@@ -391,14 +403,18 @@ export default function Profile() {
                 minLength={6}
                 autoComplete="new-password"
               />
-              {error && <p className="error">{error}</p>}
-              {pwdMsg && <p className="ok">{pwdMsg}</p>}
+              <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+              <AppMessage message={pwdMsg} tone="success" onDismiss={() => setPwdMsg('')} />
               <button type="submit" className="btn-compact" disabled={busy}>
                 {busy ? 'Saving…' : 'Update password'}
               </button>
             </form>
           )}
-          {!pwdOpen && error && <p className="error">{error}</p>}
+          <AppMessage
+            message={!pwdOpen ? error : ''}
+            tone="error"
+            onDismiss={() => setError('')}
+          />
         </section>
       )}
     </div>

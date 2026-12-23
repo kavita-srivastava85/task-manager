@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import { isValidEmail } from '../emailValidation';
 import { BrandLogo } from '../components';
+import { AppMessage } from '../MessageDialog';
 
 export default function ForgotPassword() {
   const { user } = useAuth();
@@ -120,7 +121,7 @@ export default function ForgotPassword() {
           {busy && !info && !error && (
             <p className="muted">Sending verification code…</p>
           )}
-          {info && <p className="ok">{info}</p>}
+          <AppMessage message={info} tone="success" onDismiss={() => setInfo('')} />
           {devHint && <p className="muted">{devHint}</p>}
           <label>
             Verification code
@@ -136,7 +137,7 @@ export default function ForgotPassword() {
               disabled={busy && !info && !error}
             />
           </label>
-          {error && <p className="error">{error}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
           <button type="submit" className="btn-compact" disabled={busy}>
             Continue
           </button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, appUrl } from '../api';
 import { IconChartBars, IconInfoCircle, IconStarGold } from '../icons';
+import { AppMessage } from '../MessageDialog';
 
 const BREAKDOWN_ICONS = {
   discussions: appUrl('/rewards/icon-discussions.png'),
@@ -50,7 +51,14 @@ export default function Rewards() {
   }, []);
 
   if (loading) return <p className="muted">Loading rewards…</p>;
-  if (error) return <p className="error">{error}</p>;
+  if (error) {
+    return (
+      <>
+        <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+        <p className="muted">Could not load rewards.</p>
+      </>
+    );
+  }
   if (!data) return null;
 
   const byKey = Object.fromEntries(data.breakdown.map((row) => [row.key, row]));

@@ -10,6 +10,7 @@ import {
 } from '../rememberedLogins';
 import { isValidEmail } from '../emailValidation';
 import { IconPlus, IconTrash, IconUsers } from '../icons';
+import { AppMessage, useConfirm } from '../MessageDialog';
 
 function roleOf(account) {
   return String(account?.role || '')
@@ -19,6 +20,7 @@ function roleOf(account) {
 
 export default function Employees() {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const [employees, setEmployees] = useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -99,7 +101,7 @@ export default function Employees() {
   }
 
   async function onDeleteOne(emp) {
-    const ok = window.confirm(
+    const ok = await confirm(
       `Delete account for ${emp.displayName} (${emp.email})?\n\nYou can create it again afterward with a new password.`,
     );
     if (!ok) return;
@@ -119,7 +121,7 @@ export default function Employees() {
 
   async function onDeleteAll() {
     if (employeeAccounts.length === 0) return;
-    const ok = window.confirm(
+    const ok = await confirm(
       `Delete all ${employeeAccounts.length} employee accounts?\n\nYour admin login stays. You can create new employee accounts after this.`,
     );
     if (!ok) return;
@@ -145,7 +147,7 @@ export default function Employees() {
       nextRole === 'admin'
         ? `Make ${emp.displayName} an admin?`
         : `Remove admin access from ${emp.displayName}?`;
-    if (!window.confirm(label)) return;
+    if (!(await confirm(label))) return;
     setError('');
     setBusy(true);
     try {
@@ -193,7 +195,6 @@ export default function Employees() {
           Create employee logins, make or remove admins, and delete accounts to
           recreate them with a new password.
         </p>
-        {error && <p className="error">{error}</p>}
       </section>
 
       <section className="composer">
@@ -228,7 +229,7 @@ export default function Employees() {
             minLength={6}
             autoComplete="off"
           />
-          {error && <p className="error">{error}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
           <button type="submit" disabled={busy || deletingId != null}>
             {busy ? 'Working…' : 'Create'}
           </button>

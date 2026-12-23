@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext';
 import { formatWhen, snippetText } from '../components';
 import PasswordField from '../PasswordField';
 import { IconChat } from '../icons';
+import { AppMessage } from '../MessageDialog';
 
 export default function Account() {
   const { user } = useAuth();
@@ -126,8 +127,8 @@ export default function Account() {
             minLength={6}
             autoComplete="new-password"
           />
-          {error && <p className="error">{error}</p>}
-          {pwdMsg && <p className="ok">{pwdMsg}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+          <AppMessage message={pwdMsg} tone="success" onDismiss={() => setPwdMsg('')} />
           <button type="submit" className="btn-compact" disabled={pwdBusy}>
             {pwdBusy ? 'Saving…' : 'Update password'}
           </button>

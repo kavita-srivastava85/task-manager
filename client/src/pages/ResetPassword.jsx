@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import PasswordField from '../PasswordField';
 import { BrandLogo } from '../components';
+import { AppMessage } from '../MessageDialog';
 
 export default function ResetPassword() {
   const { user } = useAuth();
@@ -25,7 +26,10 @@ export default function ResetPassword() {
     return (
       <div className="auth-page compact">
         <div className="auth-panel">
-          <p className="error">Missing reset code. Enter your email on sign-in, then use Forgot password.</p>
+          <AppMessage
+            message="Missing reset code. Enter your email on sign-in, then use Forgot password."
+            tone="error"
+          />
           <p className="switch-link">
             <Link to="/">Back to sign in</Link>
           </p>
@@ -89,8 +93,8 @@ export default function ResetPassword() {
             minLength={6}
             autoComplete="new-password"
           />
-          {error && <p className="error">{error}</p>}
-          {ok && <p className="ok">{ok}</p>}
+          <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
+          <AppMessage message={ok} tone="success" onDismiss={() => setOk('')} />
           <button type="submit" className="btn-compact" disabled={busy}>
             {busy ? 'Saving…' : 'Update password'}
           </button>

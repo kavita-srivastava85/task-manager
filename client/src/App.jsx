@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { appBase } from './api';
 import { AuthProvider, useAuth } from './AuthContext';
 import { Shell } from './components';
+import { MessageProvider } from './MessageDialog';
 import Welcome from './pages/Welcome';
 import AdminHome from './pages/AdminHome';
 import AdminSignup from './pages/AdminSignup';
@@ -42,7 +43,8 @@ function Protected({ children, adminOnly = false }) {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter basename={appBase || '/'}>
+      <MessageProvider>
+        <BrowserRouter basename={appBase || '/'}>
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route path="/admin" element={<AdminHome />} />
@@ -138,6 +140,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </MessageProvider>
     </AuthProvider>
   );
 }
