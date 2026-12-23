@@ -10,7 +10,6 @@ const BREAKDOWN_ICONS = {
   replies: appUrl('/rewards/icon-replies.png'),
   helpful: appUrl('/rewards/icon-helpful.png'),
   articles: appUrl('/rewards/icon-articles.png'),
-  hearts: appUrl('/icons/discussion/heart-pink.png'),
 };
 
 const RULE_ROWS = [
@@ -171,10 +170,9 @@ export default function Rewards() {
   if (!data) return null;
 
   const byKey = Object.fromEntries(data.breakdown.map((row) => [row.key, row]));
-  const earnedBreakdown = data.breakdown.filter((row) => Number(row.count) > 0);
-  const likesNote =
-    data.rules.find((rule) => /likes/i.test(rule)) ||
-    'Likes (hearts) are for warmth and do not award points.';
+  const earnedBreakdown = data.breakdown.filter(
+    (row) => row.key !== 'hearts' && Number(row.count) > 0,
+  );
 
   return (
     <div className="page rewards-page">
@@ -251,7 +249,7 @@ export default function Rewards() {
           )}
           {earnedBreakdown.length > 0 ? (
             <p className="muted rewards-breakdown-hint">
-              Click a line to see the discussions, replies, articles, or hearts behind those points.
+              Click a line to see the discussions, replies, or articles behind those points.
             </p>
           ) : null}
         </section>
@@ -293,13 +291,6 @@ export default function Rewards() {
                 />
               </div>
             </div>
-            <p className="rewards-likes-note">
-              <IconStarGold size={16} />
-              <span>
-                {likesNote}{' '}
-                <Link to="/rewards/hearts">See hearts received</Link>
-              </span>
-            </p>
             <p className="muted rewards-cta-row">
               <IconInfoCircle size={15} />
               <span>
