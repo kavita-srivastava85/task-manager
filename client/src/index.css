@@ -4031,9 +4031,33 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   align-items: center;
   gap: 0.35rem;
 }
+button.mine-draft-side,
+button.draft-card-main {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  box-shadow: none;
+  filter: none;
+}
+button.mine-draft-side:hover:not(:disabled),
+button.draft-card-main:hover:not(:disabled),
+button.mine-draft-side:focus-visible,
+button.draft-card-main:focus-visible {
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
 .mine-draft-side {
-  cursor: default;
-  pointer-events: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.55);
+  color: inherit;
+  padding: 0.6rem 0.65rem;
+  border-radius: 14px;
+  box-shadow: none;
 }
 .mine-draft-side .publish-status-badge {
   pointer-events: none;
@@ -4058,6 +4082,15 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   border: 0;
   padding: 0.3rem;
   color: inherit;
+  cursor: pointer;
+  font: inherit;
+  appearance: none;
+  box-shadow: none;
+}
+.draft-card-main:hover,
+.draft-card-main:focus-visible {
+  background: rgba(10, 156, 146, 0.08);
+  border-radius: 12px;
 }
 .draft-card-actions {
   display: flex;
@@ -4068,10 +4101,14 @@ a.home-banner-trophy:focus-visible .home-banner-points {
   flex-shrink: 0;
   align-self: center;
 }
+.draft-edit,
 .draft-copy,
 .draft-delete {
   flex-shrink: 0;
   white-space: nowrap;
+}
+.draft-edit {
+  font-weight: 700;
 }
 .draft-copy {
   font-weight: 700;
