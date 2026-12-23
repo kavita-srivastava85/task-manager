@@ -395,6 +395,34 @@ function BrandMark({ className = '' }) {
 
 export function Shell({ user, onLogout, children }) {
   const isAdmin = user?.role === 'admin';
+  const [pendingApprovals, setPendingApprovals] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setPendingApprovals(0);
+      return undefined;
+    }
+    let cancelled = false;
+    async function loadPending() {
+      try {
+        const data = await api.listApprovals();
+        if (!cancelled) {
+          setPendingApprovals(Number(data.pendingCount || data.articles?.length || 0));
+        }
+      } catch {
+        // ignore transient errors while navigating
+      }
+    }
+    loadPending();
+    const timer = setInterval(loadPending, 15000);
+    window.addEventListener('approvals-changed', loadPending);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('approvals-changed', loadPending);
+    };
+  }, [isAdmin]);
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -462,6 +490,11 @@ export function Shell({ user, onLogout, children }) {
               >
                 <IconShield size={16} />
                 Approvals
+                {pendingApprovals > 0 && (
+                  <span className="nav-approval-badge">
+                    {pendingApprovals > 99 ? '99+' : pendingApprovals}
+                  </span>
+                )}
               </NavLink>
               <NavLink
                 to="/admin/employees"

@@ -36,8 +36,9 @@ export default function NotificationBell() {
   }, []);
 
   async function onOpenItem(item) {
+    const articleId = Number(item.articleId);
     const postId = Number(item.postId);
-    if (!postId) return;
+    if (!articleId && !postId) return;
 
     setOpen(false);
     try {
@@ -51,9 +52,13 @@ export default function NotificationBell() {
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     } catch {
-      // still open the discussion
+      // still open the target
     }
 
+    if (item.type === 'article_approval' || articleId) {
+      navigate('/admin/approvals');
+      return;
+    }
     navigate(`/posts/${postId}`);
   }
 
@@ -119,7 +124,9 @@ export default function NotificationBell() {
                           ? ' replied to your discussion'
                           : item.type === 'accepted_solution'
                             ? ' accepted your reply'
-                            : ''}
+                            : item.type === 'article_approval'
+                              ? ' submitted an article for approval'
+                              : ''}
                     </span>
                     <span className="muted notif-time">
                       {formatWhen(item.createdAt)}
