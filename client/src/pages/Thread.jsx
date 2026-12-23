@@ -115,6 +115,7 @@ function ReplyNode({
   onNestedReply,
   onEditReply,
   onDeleteReply,
+  onCollapseAll,
   collapseTick = 0,
 }) {
   const [expanded, setExpanded] = useState(true);
@@ -304,19 +305,31 @@ function ReplyNode({
             <div className="reply-message-actions">
               <ReactionBar replyId={reply.id} initial={reply.reactions} />
               {!isClosed && (
-                <button
-                  type="button"
-                  className="nested-reply-icon"
-                  aria-label="Reply"
-                  title="Reply"
-                  onClick={() => {
-                    setShowNested((v) => !v);
-                    setError('');
-                  }}
-                >
-                  <IconReply size={16} />
-                  <span>Reply</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="nested-reply-icon reply-back-btn"
+                    aria-label="Collapse all replies"
+                    title="Collapse all replies"
+                    onClick={() => {
+                      onCollapseAll?.();
+                    }}
+                  >
+                    <IconReply size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="nested-reply-icon"
+                    aria-label="Reply"
+                    title="Reply"
+                    onClick={() => {
+                      setShowNested((v) => !v);
+                      setError('');
+                    }}
+                  >
+                    <span>Reply</span>
+                  </button>
+                </>
               )}
               {canManage && !editing && (
                 <>
@@ -415,6 +428,7 @@ function ReplyNode({
               onNestedReply={onNestedReply}
               onEditReply={onEditReply}
               onDeleteReply={onDeleteReply}
+              onCollapseAll={onCollapseAll}
               collapseTick={collapseTick}
             />
           ))}
@@ -839,6 +853,7 @@ export default function Thread() {
                 onNestedReply={submitReply}
                 onEditReply={editReply}
                 onDeleteReply={deleteReply}
+                onCollapseAll={collapseAllReplies}
                 collapseTick={repliesCollapseTick}
               />
             ))}

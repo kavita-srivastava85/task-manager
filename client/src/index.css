@@ -1942,6 +1942,11 @@ button.title-icon.reply-dock-collapse-btn:hover:not(:disabled) {
   transform: none;
   background: rgba(10, 156, 146, 0.14);
 }
+.reply-back-btn {
+  width: 2rem;
+  padding: 0;
+  justify-content: center;
+}
 .nested-pill {
   display: inline-flex;
   margin-left: 0.4rem;
