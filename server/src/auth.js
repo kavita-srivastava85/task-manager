@@ -90,6 +90,13 @@ export async function authRequired(req, res, next) {
       upgradeUrl: sub.upgradeUrl,
     });
   }
+  if (!String(user.primary_user || '').trim()) {
+    const company = primaryLoginForUser(user);
+    await db
+      .prepare(`UPDATE users SET primary_user = ? WHERE id = ?`)
+      .run(company, user.id);
+    user.primary_user = company;
+  }
   req.user = user;
   req.company = primaryLoginForUser(user);
   next();
