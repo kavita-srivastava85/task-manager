@@ -19,7 +19,7 @@ import RichTextEditor from '../RichTextEditor';
 import { AppMessage, useConfirm } from '../MessageDialog';
 import { plainTextFromHtml } from '../sanitizeHtml';
 import UserChip from '../UserChip';
-import { DEFAULT_COVERS, formatArticleDate, formatCount } from './Articles';
+import { DEFAULT_COVERS, coverSrc, formatArticleDate, formatCount } from './Articles';
 
 const CATEGORY_OPTIONS = [
   'Technology',
@@ -211,7 +211,7 @@ export default function ArticleDetail() {
         <div className="article-detail-hero">
           <img
             className="article-detail-cover"
-            src={article.coverImage || DEFAULT_COVERS[0]}
+            src={coverSrc(article.coverImage)}
             alt=""
           />
           <div className="article-detail-hero-copy">
@@ -324,7 +324,7 @@ export default function ArticleDetail() {
                     onClick={() => setCoverImage(src)}
                     aria-pressed={coverImage === src}
                   >
-                    <img src={src} alt="" />
+                    <img src={coverSrc(src)} alt="" />
                   </button>
                 ))}
               </div>

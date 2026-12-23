@@ -52,6 +52,11 @@ const DEFAULT_COVERS = [
   '/covers/cover-5.png',
 ];
 
+/** Stored cover paths stay `/covers/cover-N.png`; display URLs include the App Zone base. */
+export function coverSrc(path) {
+  return appUrl(path || DEFAULT_COVERS[0]);
+}
+
 function formatArticleDate(iso) {
   if (!iso) return '';
   const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`);
@@ -434,7 +439,7 @@ export default function Articles() {
                   onClick={() => setCoverImage(src)}
                   aria-pressed={coverImage === src}
                 >
-                  <img src={src} alt="" />
+                  <img src={coverSrc(src)} alt="" />
                 </button>
               ))}
             </div>
@@ -529,7 +534,7 @@ export default function Articles() {
               <div className="article-cover-wrap">
                 <img
                   className="article-cover"
-                  src={article.coverImage || DEFAULT_COVERS[0]}
+                  src={coverSrc(article.coverImage)}
                   alt=""
                 />
               </div>
