@@ -1032,7 +1032,6 @@ button.title-icon.reply-dock-collapse-btn:hover:not(:disabled) {
 .employee-admin-label {
   display: inline-flex;
   align-items: center;
-  margin-left: 0.45rem;
   padding: 0.1rem 0.55rem;
   border: 1px solid var(--highlight);
   border-radius: 999px;
@@ -2676,8 +2675,8 @@ button.profile-name-pen:focus-visible {
     align-items: flex-start;
   }
   .employee-actions {
-    width: 100%;
-    justify-content: flex-start;
+    margin-left: auto;
+    justify-content: flex-end;
   }
   .employee-meta {
     display: flex;
@@ -2687,6 +2686,13 @@ button.profile-name-pen:focus-visible {
   }
   .employee-meta .muted {
     flex-basis: 100%;
+  }
+  .employee-email,
+  .employee-when {
+    display: block;
+  }
+  .employee-sep {
+    display: none;
   }
   .main:has(.thread-page) {
     padding-bottom: 0;
