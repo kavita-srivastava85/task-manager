@@ -27,6 +27,7 @@ export default function Employees() {
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [createdCred, setCreatedCred] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -99,6 +100,25 @@ export default function Employees() {
     }
   }
 
+  async function onDeleteOne(emp) {
+    const ok = await confirm(
+      `Delete account for ${emp.displayName} (${emp.email})?\n\nYou can create it again afterward with a new password.`,
+    );
+    if (!ok) return;
+    setError('');
+    setDeletingId(emp.id);
+    try {
+      await api.deleteEmployee(emp.id);
+      forgetRememberedLogin(emp.email, 'employee');
+      if (createdCred?.email === emp.email) setCreatedCred(null);
+      await refreshEmployees();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function onDeleteAll() {
     if (employeeAccounts.length === 0) return;
     const ok = await confirm(
@@ -142,8 +162,8 @@ export default function Employees() {
           Admin
         </h1>
         <p className="muted">
-          Create employee logins and delete all employee accounts to recreate
-          them with a new password.
+          Create employee logins and delete employee accounts to recreate them
+          with a new password.
         </p>
       </section>
 
@@ -180,7 +200,7 @@ export default function Employees() {
             autoComplete="off"
           />
           <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
-          <button type="submit" disabled={busy}>
+          <button type="submit" disabled={busy || deletingId != null}>
             {busy ? 'Working…' : 'Create'}
           </button>
         </form>
@@ -221,7 +241,7 @@ export default function Employees() {
             <button
               type="button"
               className="btn-danger-outline"
-              disabled={busy}
+              disabled={busy || deletingId != null}
               onClick={onDeleteAll}
             >
               <IconTrash size={14} /> Delete all employees
@@ -239,13 +259,31 @@ export default function Employees() {
               <li key={emp.id} className="employee-row">
                 <div className="employee-meta">
                   <strong>{emp.displayName}</strong>
-                  {isAdminAccount && (
-                    <span className="employee-admin-label">Admin</span>
-                  )}
-                  <span className="muted">
-                    {' '}
-                    · {emp.email} · {formatWhen(emp.createdAt)}
+                  <span className="muted employee-detail">
+                    <span className="employee-email">
+                      <span className="employee-sep"> · </span>
+                      {emp.email}
+                    </span>
+                    <span className="employee-when">
+                      <span className="employee-sep"> · </span>
+                      {formatWhen(emp.createdAt)}
+                    </span>
                   </span>
+                </div>
+                <div className="employee-actions">
+                  {isAdminAccount ? (
+                    <span className="employee-admin-label">Admin</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-danger-outline compact"
+                      disabled={busy || deletingId != null}
+                      onClick={() => onDeleteOne(emp)}
+                    >
+                      <IconTrash size={14} />
+                      {deletingId === emp.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  )}
                 </div>
               </li>
             );
