@@ -110,3 +110,20 @@ test('seat checks enforce the limits present in the entitlement JSON', async () 
   row.entitlementsjson = null;
   assert.equal((await assertSeatAvailable({ primaryLogin })).code, 'SUBSCRIPTION_INVALID');
 });
+
+test('Basic allows any number of users and caps only admins', async () => {
+  const primaryLogin = owner.email;
+  row.entitlementsjson = '{"maxAdmins":2}';
+  users = { total: 5000, admins: 1 };
+  assert.equal((await assertSeatAvailable({ primaryLogin })).ok, true);
+  assert.equal((await assertSeatAvailable({ primaryLogin, extraUsers: 0, extraAdmins: 1 })).ok, true);
+
+  users.admins = 2;
+  assert.equal((await assertSeatAvailable({ primaryLogin })).ok, true);
+  assert.equal(
+    (await assertSeatAvailable({ primaryLogin, extraUsers: 0, extraAdmins: 1 })).code,
+    'ADMIN_LIMIT_REACHED',
+  );
+  await reconcileUsageForPrimary(primaryLogin);
+  assert.deepEqual(writes, ['{"maxAdmins":2}']);
+});
