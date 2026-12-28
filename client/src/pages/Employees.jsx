@@ -27,7 +27,6 @@ export default function Employees() {
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [createdCred, setCreatedCred] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -100,25 +99,6 @@ export default function Employees() {
     }
   }
 
-  async function onDeleteOne(emp) {
-    const ok = await confirm(
-      `Delete account for ${emp.displayName} (${emp.email})?\n\nYou can create it again afterward with a new password.`,
-    );
-    if (!ok) return;
-    setError('');
-    setDeletingId(emp.id);
-    try {
-      await api.deleteEmployee(emp.id);
-      forgetRememberedLogin(emp.email, 'employee');
-      if (createdCred?.email === emp.email) setCreatedCred(null);
-      await refreshEmployees();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
   async function onDeleteAll() {
     if (employeeAccounts.length === 0) return;
     const ok = await confirm(
@@ -134,36 +114,6 @@ export default function Employees() {
       }
       setCreatedCred(null);
       await refreshEmployees();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onToggleRole(emp) {
-    const nextRole = roleOf(emp) === 'admin' ? 'employee' : 'admin';
-    const label =
-      nextRole === 'admin'
-        ? `Make ${emp.displayName} an admin?`
-        : `Remove admin access from ${emp.displayName}?`;
-    if (!(await confirm(label))) return;
-    setError('');
-    setBusy(true);
-    try {
-      const { employee } = await api.setEmployeeRole(emp.id, nextRole);
-      if (employee?.id != null) {
-        setEmployees((prev) =>
-          prev.map((row) =>
-            Number(row.id) === Number(employee.id) ? { ...row, ...employee } : row,
-          ),
-        );
-      }
-      try {
-        await refreshEmployees();
-      } catch (refreshErr) {
-        if (!employee) throw refreshErr;
-      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -192,8 +142,8 @@ export default function Employees() {
           Admin
         </h1>
         <p className="muted">
-          Create employee logins, make or remove admins, and delete accounts to
-          recreate them with a new password.
+          Create employee logins and delete all employee accounts to recreate
+          them with a new password.
         </p>
       </section>
 
@@ -230,7 +180,7 @@ export default function Employees() {
             autoComplete="off"
           />
           <AppMessage message={error} tone="error" onDismiss={() => setError('')} />
-          <button type="submit" disabled={busy || deletingId != null}>
+          <button type="submit" disabled={busy}>
             {busy ? 'Working…' : 'Create'}
           </button>
         </form>
@@ -271,7 +221,7 @@ export default function Employees() {
             <button
               type="button"
               className="btn-danger-outline"
-              disabled={busy || deletingId != null}
+              disabled={busy}
               onClick={onDeleteAll}
             >
               <IconTrash size={14} /> Delete all employees
@@ -284,43 +234,18 @@ export default function Employees() {
         )}
         <ul className="employee-list">
           {[...adminAccounts, ...employeeAccounts].map((emp) => {
-            const isSelf = Number(emp.id) === Number(user?.id);
             const isAdminAccount = roleOf(emp) === 'admin';
-            const isOriginalAdmin = Boolean(emp.isPrimaryUser) && isAdminAccount;
-            const canToggleRole = !isSelf && !isOriginalAdmin;
             return (
               <li key={emp.id} className="employee-row">
                 <div className="employee-meta">
                   <strong>{emp.displayName}</strong>
+                  {isAdminAccount && (
+                    <span className="employee-admin-label">Admin</span>
+                  )}
                   <span className="muted">
                     {' '}
-                    · {emp.email}
-                    {isAdminAccount ? ' · Admin' : ' · Employee'} ·{' '}
-                    {formatWhen(emp.createdAt)}
+                    · {emp.email} · {formatWhen(emp.createdAt)}
                   </span>
-                </div>
-                <div className="employee-actions">
-                  {canToggleRole && (
-                    <button
-                      type="button"
-                      className="btn-role-outline compact"
-                      disabled={busy || deletingId != null}
-                      onClick={() => onToggleRole(emp)}
-                    >
-                      {isAdminAccount ? 'Remove admin' : 'Make admin'}
-                    </button>
-                  )}
-                  {roleOf(emp) === 'employee' && (
-                    <button
-                      type="button"
-                      className="btn-danger-outline compact"
-                      disabled={busy || deletingId != null}
-                      onClick={() => onDeleteOne(emp)}
-                    >
-                      <IconTrash size={14} />
-                      {deletingId === emp.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  )}
                 </div>
               </li>
             );

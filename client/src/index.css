@@ -1029,6 +1029,20 @@ button.title-icon.reply-dock-collapse-btn:hover:not(:disabled) {
   gap: 0.4rem;
   justify-content: flex-end;
 }
+.employee-admin-label {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--highlight);
+  border-radius: 999px;
+  background: var(--accent-light);
+  color: var(--primary-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+}
 .btn-role-outline {
   display: inline-flex;
   align-items: center;
@@ -2664,6 +2678,15 @@ button.profile-name-pen:focus-visible {
   .employee-actions {
     width: 100%;
     justify-content: flex-start;
+  }
+  .employee-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0;
+  }
+  .employee-meta .muted {
+    flex-basis: 100%;
   }
   .main:has(.thread-page) {
     padding-bottom: 0;
