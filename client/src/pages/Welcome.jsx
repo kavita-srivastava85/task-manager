@@ -13,6 +13,10 @@ import { BrandLogo } from '../components';
 import { AppMessage } from '../MessageDialog';
 import { takePortalLaunchError } from '../portalLaunch';
 
+// Keep the forgot-password handler, route, and API. Flip this on when the
+// control should be linked for users again.
+const SHOW_FORGOT_PASSWORD = false;
+
 function ErrorText({ message, upgradeUrl }) {
   const label = 'App Zone';
   const href = String(upgradeUrl || '').trim();
@@ -199,15 +203,17 @@ export default function Welcome() {
             <button type="submit" className="btn-compact welcome-cta" disabled={busy}>
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
-            <p className="welcome-forgot">
-              <button
-                type="button"
-                className="welcome-forgot-btn"
-                onClick={onForgotPassword}
-              >
-                Forgot password?
-              </button>
-            </p>
+            {SHOW_FORGOT_PASSWORD ? (
+              <p className="welcome-forgot">
+                <button
+                  type="button"
+                  className="welcome-forgot-btn"
+                  onClick={onForgotPassword}
+                >
+                  Forgot password?
+                </button>
+              </p>
+            ) : null}
           </form>
         )}
       </div>
