@@ -1,9 +1,8 @@
 import db from './db.js';
 import {
-  appsubsKeysPresent,
-  emptyAppsubsUsageJson,
-  parseAppsubsLimitsJson,
-  stringifyAppsubsLimitsJson,
+  buildUsageJson,
+  parseEntitlementsJson,
+  validateUsageAgainstEntitlements,
 } from './appsubs-limits.js';
 import { discussionsAppId } from './appLaunch.js';
 import { mirrorUsageJsonToAppZone } from './appsubs-appzone-mirror.js';
@@ -102,14 +101,20 @@ export async function countUsersUnderPrimary(primaryLogin) {
 
 export async function metersFromUserTable(primaryLogin) {
   const counts = await countUsersUnderPrimary(primaryLogin);
-  const base = emptyAppsubsUsageJson();
-  base.maxUsers = counts.total;
-  base.maxAdmins = counts.admins;
-  return base;
+  return { maxUsers: counts.total, maxAdmins: counts.admins };
 }
 
+/**
+ * Write usagejson locally and mirror it to App Zone.
+ * Usage that does not match `options.entitlements` is rejected and not written.
+ */
 export async function saveUsageJson(appsubsId, usage, options = {}) {
-  const json = stringifyAppsubsLimitsJson(usage, options.onlyKeys);
+  const check = validateUsageAgainstEntitlements(usage, options.entitlements);
+  if (!check.ok) {
+    console.warn(`[appsubs] usagejson not saved for appsubs ${appsubsId}: ${check.message}`);
+    return check;
+  }
+  const json = JSON.stringify(buildUsageJson(options.entitlements, usage));
   await db
     .prepare(`UPDATE appsubs SET usagejson = ? WHERE id = ?`)
     .run(json, appsubsId);
@@ -138,6 +143,7 @@ export async function saveUsageJson(appsubsId, usage, options = {}) {
       if (strict) throw err;
     }
   }
+  return { ok: true, usageJson: json };
 }
 
 async function primaryLoginForAppsubsId(appsubsId) {
@@ -188,7 +194,7 @@ export async function validateSubscriptionForUser(user) {
     };
   }
 
-  const entitlements = parseAppsubsLimitsJson(appsubs.entitlementsjson);
+  const entitlements = parseEntitlementsJson(appsubs.entitlementsjson);
   if (!entitlements) {
     const isPrimary = isPrimaryUser(user);
     return {
@@ -203,10 +209,6 @@ export async function validateSubscriptionForUser(user) {
   }
 
   return { ok: true };
-}
-
-function limitIsEnforced(max) {
-  return Number.isFinite(max) && max > 0;
 }
 
 /**
@@ -258,7 +260,7 @@ export async function assertSeatAvailable(params) {
     };
   }
 
-  const entitlements = parseAppsubsLimitsJson(row.entitlementsjson);
+  const entitlements = parseEntitlementsJson(row.entitlementsjson);
   if (!entitlements) {
     return {
       ok: false,
@@ -268,10 +270,17 @@ export async function assertSeatAvailable(params) {
   }
 
   const meters = await metersFromUserTable(primaryLogin);
-  const nextUsers = Number(meters.maxUsers) + extraUsers;
-  const nextAdmins = Number(meters.maxAdmins) + extraAdmins;
+  const projected = buildUsageJson(entitlements, {
+    maxUsers: meters.maxUsers + extraUsers,
+    maxAdmins: meters.maxAdmins + extraAdmins,
+  });
+  const limitKeys = extraAdmins > 0 ? ['maxUsers', 'maxAdmins'] : ['maxUsers'];
+  const check = validateUsageAgainstEntitlements(projected, entitlements, {
+    enforceLimits: true,
+    limitKeys,
+  });
 
-  if (limitIsEnforced(entitlements.maxUsers) && nextUsers > entitlements.maxUsers) {
+  if (!check.ok && check.key === 'maxUsers') {
     return {
       ok: false,
       code: 'USER_LIMIT_REACHED',
@@ -279,16 +288,19 @@ export async function assertSeatAvailable(params) {
       upgradeUrl: appZoneUpgradeUrl(),
     };
   }
-  if (
-    extraAdmins > 0 &&
-    limitIsEnforced(entitlements.maxAdmins) &&
-    nextAdmins > entitlements.maxAdmins
-  ) {
+  if (!check.ok && check.key === 'maxAdmins') {
     return {
       ok: false,
       code: 'ADMIN_LIMIT_REACHED',
       message: `You have reached the maximum of ${entitlements.maxAdmins} administrators allowed on your plan. Upgrade through App Zone.`,
       upgradeUrl: appZoneUpgradeUrl(),
+    };
+  }
+  if (!check.ok) {
+    return {
+      ok: false,
+      code: 'SUBSCRIPTION_INVALID',
+      message: 'Subscription usage could not be checked. Contact support.',
     };
   }
 
@@ -303,12 +315,27 @@ export async function reconcileUsageForPrimary(primaryLogin) {
     .toLowerCase();
   const appsubs = await findAppsubsForPrimaryLogin(login);
   if (!appsubs) return;
+  const entitlements = parseEntitlementsJson(appsubs.entitlementsjson);
+  if (!entitlements) {
+    console.warn(`[appsubs] usagejson not reconciled for appsubs ${appsubs.id}: entitlements are missing or invalid.`);
+    return;
+  }
   const meters = await metersFromUserTable(login);
-  const onlyKeys = appsubsKeysPresent(appsubs.entitlementsjson);
-  await saveUsageJson(appsubs.id, meters, {
+  await saveUsageJson(appsubs.id, buildUsageJson(entitlements, meters), {
     primaryLogin: login,
-    onlyKeys: onlyKeys.length ? onlyKeys : undefined,
+    entitlements,
   });
+}
+
+/** Rewrite stored usagejson when it no longer follows the entitlement JSON. */
+export async function syncStaleUsageForUser(user) {
+  if (!subscriptionEnforced()) return;
+  const login = primaryLoginForUser(user);
+  const appsubs = await findAppsubsForPrimaryLogin(login);
+  const entitlements = parseEntitlementsJson(appsubs?.entitlementsjson);
+  if (!entitlements) return;
+  if (validateUsageAgainstEntitlements(appsubs.usagejson, entitlements).ok) return;
+  await reconcileUsageForPrimary(login);
 }
 
 export async function findAppsubsForSubscriberEmail(email) {
