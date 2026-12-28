@@ -24,6 +24,7 @@ import {
   findAppsubsForSubscriberEmail,
   primaryLoginForUser,
   reconcileUsageForPrimary,
+  syncStaleUsageForUser,
   validateSubscriptionForUser,
 } from './subscription.js';
 import {
@@ -491,6 +492,11 @@ async function finishAuthResponse(res, userRow, extras = {}) {
   const sub = await validateSubscriptionForUser(userRow);
   if (!sub.ok) {
     return subscriptionBlockedResponse(res, sub);
+  }
+  try {
+    await syncStaleUsageForUser(userRow);
+  } catch (err) {
+    console.error('[appsubs] usagejson sync on sign-in failed:', err.message);
   }
   return res.json({
     token: signToken(userRow),
